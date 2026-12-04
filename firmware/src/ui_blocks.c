@@ -258,8 +258,8 @@ strip:
  * (draw_column): no rolling digits, as on MENU > LARGE's tall cards. */
 #define BK_L 4                                        /* the ink's margins in the tile: left, right */
 #define BK_R 3
-#define BK_LY 0                                       /* the label's line: S capitals rows 4..10 */
-#define BK_BASE 29                                    /* the value's and the unit's baseline: V capitals rows 15..28 */
+#define BK_LY 2                                       /* the label's line: S capitals rows 6..12 */
+#define BK_BASE 32                                    /* the value's and the unit's baseline: V capitals rows 18..31 */
 #define BK_GAP 3                                      /* the value's ink to the unit's */
 #define BK_GH 3                                       /* the gauge: the tile's last 3 rows */
 
@@ -296,7 +296,7 @@ static void draw_column_blocks(uint32_t c, const char *label, const char *val, c
     cv_rect(0, 0, COL_W, COL_H, fill);
     if (label[0]) {
         const aafont_t *lf = &AF_S;
-        int32_t ly = lf == &AF_M ? 0 : BK_LY, cy = ly + (lf == &AF_M ? AF_M_CAP_Y : AF_S_CAP_Y);
+        int32_t ly = BK_LY, cy = ly + (lf == &AF_M ? AF_M_CAP_Y : AF_S_CAP_Y);
         int32_t ch = lf == &AF_M ? AF_M_CAP_H : AF_S_CAP_H, lx = BK_L, lw = room;
         uint16_t lc = hot ? T_INK : T_MID;
         if (icon - ICON_TRK < NTRK) {                 /* the track's cushion before the label (DIM: the track silent) */

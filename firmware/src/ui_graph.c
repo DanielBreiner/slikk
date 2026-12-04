@@ -502,7 +502,7 @@ static void graph_grid(const track_t *t, uint16_t c)
     uint32_t l, i, len = (uint32_t)t->p[P_SLEN], base = ui.bank * 16u;
     uint64_t locks = motion_lock_steps(trk_index(t));
     int32_t y0 = 6;
-#define DG_P 18                                      /* ((the relayout) a lane every 18 px, 16 tall; was 14) */
+#define DG_P 17                                      /* ((the relayout) a lane every 17 px, 16 tall; was 14) */
 #define DG_H 16
     for (i = 0; i < 16u && base + i < len; i++)     /* a parameter lock: a mark over the step */
         if ((locks >> (base + i)) & 1u)
@@ -1456,8 +1456,8 @@ static const char *eng_abbr(const char *name)
 }
 
 /* a list's selected row: a THEME bar */
-#define LIST_H 13                                    /* (the relayout) a row's bar; LIST_ROWS of them, 14 px apart */
-#define LIST_Y(k) (6 + 14 * (int32_t)(k))
+#define LIST_H 15                                    /* (the relayout) a row's bar; LIST_ROWS of them, 16 px apart */
+#define LIST_Y(k) (3 + 16 * (int32_t)(k))
 static void list_bar(int32_t y)
 {
     cv_rrect(6, y, 224, LIST_H, 3, T_THEME, T_SURF);

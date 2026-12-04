@@ -69,8 +69,8 @@ static void draw_battery(int32_t bx)
 #define ROLL_FRAMES 9u
 #define ROLL_SNAP 3u                                    /* frames (~45 ms) */
 #define ROLL_BPM 4u                                     /* ui.roll[]: the four cards, then the header BPM */
-#define ROLL_Y 13                                       /* a card's value strip: rows 13..29, its figures (15..28) in the middle, */
-#define ROLL_H 17                                       /* the label (to row 11) above it, the gauge (31) below */
+#define ROLL_Y 16                                       /* a card's value strip: rows 16..32, its figures (18..31) in the middle, */
+#define ROLL_H 17                                       /* the label (to row 13) above it, the gauge (37) below */
 static const uint8_t ROLL_EASE[17] = {0, 45, 84, 118, 147, 172, 193, 210, 223, 234, 242, 247, 251, 253, 254, 255, 255};
 
 static int roll_digit(char c) { return c >= '0' && c <= '9'; }

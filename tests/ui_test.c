@@ -8645,10 +8645,10 @@ static int test_u3(void)
     ui_power_on();                                      /* N1: HOME, every track; the selected one's lane the band */
     go_home(); ui.force = 1; frame();
     ok = swap16(host_screen[(Y_GRAPH + 12u) * 240u + 234u]) == T_TRK(0) &&
-         swap16(host_screen[(Y_GRAPH + 152u) * 240u + 234u]) == T_SURF;
+         swap16(host_screen[(Y_GRAPH + 140u) * 240u + 234u]) == T_SURF;
     track_select(NTRK - 1u); ui.force = 1; frame();
     ok &= swap16(host_screen[(Y_GRAPH + 12u) * 240u + 234u]) == T_SURF &&
-          swap16(host_screen[(Y_GRAPH + 152u) * 240u + 234u]) == T_TRK(NTRK - 1u);
+          swap16(host_screen[(Y_GRAPH + 140u) * 240u + 234u]) == T_TRK(NTRK - 1u);
     bad += check("U3 N1: HOME shows all six, the selected one's lane the band (T1 at the top; T6 at the foot)", ok);
     ui_power_on();
     return bad;
