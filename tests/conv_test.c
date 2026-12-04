@@ -316,7 +316,7 @@ int main(int argc, char **argv)
     ok &= proj_pack(&st, &q);                      /* the music: SKF1 */
     memcpy(in[0].b, &st, sizeof st); in[0].len = sizeof st;
     {
-        persist_t s = per_from(PERSIST_MAGIC, 2);  /* Felucca's PER4 (no Skiff mark): 2.0 reads it */
+        persist_t s = per_from(PERSIST_MAGIC, 1);  /* Felucca's PER4 (no Skiff mark): 2.0 reads it */
         memcpy(in[1].b, &s, sizeof s); in[1].len = sizeof s;
     }
     {
@@ -400,7 +400,7 @@ int main(int argc, char **argv)
              up_used(2) && up_rec(2)->engine == ENGI_FM6 && !upf_get(2, pk);
         bad += check("  presets: the v2 FM6 sound keeps its patch, the DIGITAL one has its own", ok);
     }
-    ok = settings.palette == 2u && settings.lowcut == 1u;
+    ok = settings.palette == 1u && settings.lowcut == 1u;
     bad += check("  settings: the PER4's palette and low cut", ok);
 
     /* 4. Felucca 1.6's archive (felucca.c): FUNA projects (the music, slots 1 and 2), user presets of Felucca 1.2+ */

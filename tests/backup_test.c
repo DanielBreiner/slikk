@@ -213,13 +213,13 @@ int main(void)
     memset(&ps, 0, sizeof ps);
     settings_export(&ps);
     ps.lowcut = 2;                                       /* SPEAKER BASS+ */
-    ps.palette = palette_to_stored(3);
+    ps.palette = palette_to_stored(1);
     bad += check("settings with SPEAKER BASS+ restore", put_all(1, &ps, sizeof ps, st_crc32(&ps, sizeof ps)) == 0 &&
-                 settings.lowcut == 2u && fx_lowcut == 2u && settings.palette == 3u);
-    ps.palette = 13;                                     /* an older backup: its PAPER (old id 13) */
+                 settings.lowcut == 2u && fx_lowcut == 2u && settings.palette == 1u);
+    ps.palette = 11;                                     /* an older backup: its HI-CON (old id 11) */
     bad += check("settings of an older backup restore with the palette migrated",
-                 put_all(1, &ps, sizeof ps, st_crc32(&ps, sizeof ps)) == 0 && settings.palette == 2u);
-    ps.palette = palette_to_stored(3);
+                 put_all(1, &ps, sizeof ps, st_crc32(&ps, sizeof ps)) == 0 && settings.palette == 1u);
+    ps.palette = palette_to_stored(1);
     before = erases;
     ps.lowcut = 3;
     bad += check("settings with an unknown SPEAKER value are refused, nothing written",
@@ -258,12 +258,12 @@ int main(void)
         static persist_t po;
         static sks_t got;
         memset(&po, 0, sizeof po);
-        po.magic = PERSIST_MAGIC; po.palette = palette_to_stored(2); po.lowcut = 1; po.panel = panel;
+        po.magic = PERSIST_MAGIC; po.palette = palette_to_stored(1); po.lowcut = 1; po.panel = panel;
         po.favorites.factory[15][24] = 0xA5u;
         po.favorites.factory[15][26] = LAUNCH_BEAT;
         po.favorites.factory[9][0] = 4;                  /* (PHYS's third preset starred) */
         bad += check("(2.0) settings of a PER4 archive restore, stored as SKS1",
-                     put_all(1, &po, sizeof po, st_crc32(&po, sizeof po)) == 0 && settings.palette == 2u &&
+                     put_all(1, &po, sizeof po, st_crc32(&po, sizeof po)) == 0 && settings.palette == 1u &&
                      settings.lowcut == 1u && launch_mode() == LAUNCH_BEAT && favorites.factory[9][0] == 4u &&
                      st_load(OBJ_SETTINGS, &got, sizeof got) == (int)sizeof got && got.magic == SKS_MAGIC &&
                      got.s.launch == LAUNCH_BEAT && got.fav[9][0] == 4u && !memcmp(&got, &persist_saved, sizeof got));

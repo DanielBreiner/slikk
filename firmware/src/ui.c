@@ -139,9 +139,7 @@ static void theme_apply(void)                  /* settings.palette, and over it 
     ux_cpal = cpal_on() ? CPAL_COLS : 0;
     palette_set(settings.palette);
 }
-/* (Skiff #27) MENU > DISPLAY > PLAYHEAD LINE: HOME's selected lane without its THEME's figure at the playhead (NEON's
- * car, QUARK's collision, CRYPT's torch), the line only. A settings byte ([15][15]), 0 = the figure */
-#define ui_ph_line (favorites.factory[15][15])
+/* (Skiff #27) PLAYHEAD LINE's settings byte ([15][15]) is retired with its themes (the relayout): left as saved */
 /* (Skiff 1.3) MENU > SYSTEM > CPU 2 CORES: the second core from the next power-on (main.c, hal/fm1_cpu1.h), bit 0
  * of a settings byte ([15][5]); clear: one core, as 1.2. It clears itself when core 1 misreads or stops answering
  * ((2.7, #126) or the boot before ended in a crash or a hang; main.c). (2.5) CPU2_DEFAULT: the FM-1 starts on 2

@@ -19,9 +19,8 @@ blends at palette_set() time (src/gfx.c, the same integer maths as mix() here):
   KEY  = mix(BG, TEXT, 78 %)    a keycap's fill (a mid-light cushion; its label INK, unavailable: a DIM fill)
   INK  = BG: text on a selection or THEME fill
 Outside the palette: REC, a fixed red; the QR code's fixed black and white; the crash screen's fixed red.
-(Skiff, the review's R1) The palettes are the MENU's THEME: SKIFF (the default), HI-CON and PAPER (for reading in
-bright or dim light), CRYPT and NEON (their own font and widgets besides: src/gfx.c ux.crypt, ux.neon), QUARK (its own
-widgets: ux.quark). Saved settings name them by a
+(Skiff, the review's R1) The palettes are the MENU's THEME: SKIFF (the default) and HI-CON ((the relayout) PAPER, CRYPT,
+NEON and QUARK gone: a saved one loads as SKIFF). Saved settings name them by a
 tagged id (THEME_TAG + index). Earlier ids are migrated: PAL_TAG + an index into the eleven palettes before THEME
 (UI_PALETTE_MIGRATE11), and below 20 Felucca's oldest twenty (UI_PALETTE_MIGRATE20); a palette that is gone is SKIFF.
 --report prints the WCAG contrast of every pairing. The tool fails (exit 1) on any miss.
@@ -36,36 +35,21 @@ PALETTES = [
     # is the tracks' (TRACKS)
     ("SKIFF",  (12, 12, 12),    (30, 30, 30),    (255, 255, 255), (255, 255, 255), (255, 255, 255)),
     ("HI-CON", (0, 0, 0),       (40, 40, 40),    (255, 255, 255), (255, 232, 0),   (0, 230, 255)),
-    ("PAPER",  (244, 239, 228), (226, 218, 202), (34, 30, 24),    (10, 84, 70),    (172, 56, 8)),
-    # (Skiff) CRYPT, design/mock_crypt.py's B TORCHLIT: stone on the dark, bone text, amber values, flame for the one
-    # active thing; the tracks ember, gold, bone, blood, olive, mauve
-    ("CRYPT",  (10, 7, 5),      (34, 24, 16),    (236, 214, 172), (255, 176, 32),  (255, 222, 120)),
-    # (Skiff) NEON, design/mock_neon.py's A SUNSET: a purple night, glass, pink neon for values, cyan for the one
-    # active thing; the tracks pink, cyan, yellow, orange, violet, mint
-    ("NEON",   (12, 4, 26),     (30, 12, 50),    (244, 236, 255), (255, 88, 190),  (48, 224, 255)),
-    # (Skiff) QUARK, design/mock_quark.py's A COLLIDER: a detector's dark, cyan readouts, gold for the one active thing;
-    # the tracks the colour charges red, green, blue and their anticolours cyan, magenta, yellow
-    ("QUARK",  (3, 7, 12),      (10, 21, 32),    (216, 243, 255), (79, 209, 255),  (255, 224, 102)),
 ]
-SKIFF, CRYPT, NEON, QUARK = "SKIFF", "CRYPT", "NEON", "QUARK"
+SKIFF = "SKIFF"
+THEME_IDS = 6                      # (the relayout) THEME_TAG + 0..5 were stored: SKIFF HI-CON PAPER CRYPT NEON QUARK;
+                                   # the four gone load as SKIFF
 # the six tracks' colours (src/gfx.c T_TRK; (Skiff phase 6) T5, T6 too): a palette not named here gives every track
 # its THEME. Told apart by lightness as well as hue, and always drawn with the track's number (never the colour alone)
 TRACKS = {"SKIFF": [(255, 90, 54), (34, 195, 180), (255, 191, 0), (149, 128, 255),    # vermilion teal amber violet
-                    (255, 111, 174), (163, 230, 53)],                                 # pink lime
-          "CRYPT": [(236, 110, 50), (242, 182, 60), (222, 206, 166), (232, 88, 66),   # ember gold bone blood
-                    (172, 172, 92), (204, 134, 176)],                                 # olive mauve
-          "NEON": [(255, 64, 176), (48, 224, 255), (255, 222, 90), (255, 128, 56),    # pink cyan yellow orange
-                   (170, 100, 255), (80, 255, 170)],                                  # violet mint
-          "QUARK": [(255, 84, 96), (70, 220, 130), (90, 140, 255), (60, 220, 240),    # red green blue, anti: cyan
-                    (230, 96, 230), (250, 220, 80)]}                                  # magenta yellow
+                    (255, 111, 174), (163, 230, 53)]}                                 # pink lime
 NTRACKS = 6
 # the eleven palettes before THEME (index order: their ids PAL_TAG + index) and Felucca's oldest twenty (ids below 20)
 OLD11 = ["GREY", "GREEN", "AMBER", "ICE", "VIOLET", "ROSE", "PAPER", "HI-CON", "NIGHT", "MONO", "SKIFF"]
 OLD = ["GREEN", "AMBER", "CYAN", "RED", "MONO", "VIOLET", "PINK", "ICE", "WARM", "OCEAN", "DUSK", "HI-CON",
        "LIGHT", "PAPER", "SKY", "MINT", "LILAC", "ROSE", "SAND", "L-HICON"]
-OLD_TO_NEW = {"HI-CON": "HI-CON", "L-HICON": "HI-CON", "PAPER": "PAPER", "LIGHT": "PAPER", "SKY": "PAPER",
-              "MINT": "PAPER", "LILAC": "PAPER", "SAND": "PAPER", "ROSE": "PAPER"}   # (the twenty's ROSE was light)
-OLD11_TO_NEW = {"HI-CON": "HI-CON", "PAPER": "PAPER", "SKIFF": "SKIFF"}           # the rest: SKIFF
+OLD_TO_NEW = {"HI-CON": "HI-CON", "L-HICON": "HI-CON"}   # the rest: SKIFF ((the relayout) PAPER, the light ones' home, gone)
+OLD11_TO_NEW = {"HI-CON": "HI-CON", "SKIFF": "SKIFF"}           # the rest: SKIFF
 PAL_TAG = 64                       # (before THEME) stored id = PAL_TAG + an index into OLD11
 THEME_TAG = 128                    # stored id = THEME_TAG + index
 REC_DARK, REC_LIGHT = (255, 72, 72), (190, 24, 40)
@@ -187,9 +171,7 @@ def main():
             out.append("    {" + ", ".join(f"0x{x:04x}" for x in t) + f"}},   /* {p[0]} */")
         out += ["};", f"#define UI_NPALETTES {len(PALETTES)}u",
                 f"#define UI_SKIFF_INDEX {names.index(SKIFF)}u          /* Skiff's default (src/panel.c settings_init) */",
-                f"#define UI_CRYPT_INDEX {names.index(CRYPT)}u          /* CRYPT: its own font and widgets too */",
-                f"#define UI_NEON_INDEX {names.index(NEON)}u          /* NEON: CRYPT's font, its own widgets */",
-                f"#define UI_QUARK_INDEX {names.index(QUARK)}u          /* QUARK: Skiff's font, its own widgets */",
+                f"#define UI_THEME_IDS {THEME_IDS}u          /* THEME_TAG + 0..{THEME_IDS - 1} were stored; past NPALETTES: SKIFF */",
                 f"#define UI_THEME_TAG {THEME_TAG}u          /* stored id = UI_THEME_TAG + index */",
                 f"#define UI_PAL_TAG {PAL_TAG}u          /* before THEME: UI_PAL_TAG + an index into the eleven; below 20: "
                 "Felucca's oldest */"]

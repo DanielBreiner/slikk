@@ -20,7 +20,7 @@
  * operator boxes overlapping or touching, no route, loop, bus or label inside a box or touching one it does not
  * connect, no two nets (one gap's routes that share an operator, the output, the loop, the label) sharing or
  * touching a pixel, everything inside the panel.
- * Output: OUTDIR/ppm/<PALETTE>_<screen>.ppm for GREY MONO GREEN PAPER NIGHT, OUTDIR/report.txt (findings, ellipsised
+ * Output: OUTDIR/ppm/<PALETTE>_<screen>.ppm for SKIFF HI-CON, OUTDIR/report.txt (findings, ellipsised
  * free text, the draw cost), OUTDIR/text_audit.tsv (GREY, per screen: texts, icons and keycaps with their ink-box px,
  * the ellipsised ones, the texts closer than 2 px to their cell's edge, the words).
  * Alignment (gfx.c GFX_HOOK_ALIGN): every place where a text, icon or keycap is meant to sit centred (in a cell, a
@@ -235,7 +235,6 @@ static void hk_ink(uint16_t ink, uint16_t bg);
 #define GFX_HOOK_BACKDROP(x, y, w, h) hk_fill(x, y, w, h)   /* (Skiff: the dimmed page under a dialog, never read) */
 static void fm6_hook(uint32_t kind, uint32_t a, uint32_t b);
 #define FM6_CHART_HOOK(kind, a, b) fm6_hook(kind, a, b)
-static int8_t sp_face[4] = {-1, -1, -1, -1};     /* ((1.3) a tall card's face: (the relayout) LARGE gone, never set) */
 #define UI_TEST_NO_MAIN 1
 #include "ui_test.c"
 
@@ -1236,22 +1235,18 @@ static void setup(int s)
         ui.home = 1;
         ui.home_scope = 1;
         break;
-    case S_HOME_SCOPE_PLAY: {                        /* (2.5) .. the tracks playing, loud to silent (T5 muted): QUARK's
-                                                      * notes (T1's flying out, T3's chord held, T2's released and
-                                                      * fading), CRYPT's creatures, SKIFF's sea */
+    case S_HOME_SCOPE_PLAY: {                        /* (2.5) .. the tracks playing, loud to silent (T5 muted):
+                                                      * SKIFF's sea */
         static const int32_t PK[NTRK] = {30000, 12000, 6000, 1500, 20000, 0};
-        static const struct { uint8_t k, i, stage; int32_t env; uint16_t ms; } V[] = {
-            {0, 0, 2, 1 << 24, 60}, {2, 0, 2, 1 << 24, 900}, {2, 1, 2, 1 << 24, 900}, {2, 2, 2, 1 << 24, 900},
-            {1, 0, 3, 1 << 20, 1500}, {4, 0, 2, 1 << 24, 300}};
+        static const struct { uint8_t k, i, stage; int32_t env; } V[] = {
+            {0, 0, 2, 1 << 24}, {2, 0, 2, 1 << 24}, {2, 1, 2, 1 << 24}, {2, 2, 2, 1 << 24},
+            {1, 0, 3, 1 << 20}, {4, 0, 2, 1 << 24}};
         for (uint32_t k = 0; k < NTRK; k++)
             trk[k].peak = PK[k];
         trk[4].p[P_MUTE] = 1;
         for (uint32_t n = 0; n < NELEM(V); n++) {
             voice_t *v = &trk[V[n].k].v[V[n].i];
             v->active = 1; v->gate = V[n].stage < 3u; v->stage = V[n].stage; v->env = V[n].env; v->note = 57;
-            v->age = 100u + n;
-            scd.id[V[n].k][V[n].i] = (uint16_t)v->age;
-            scd.t0[V[n].k][V[n].i] = (uint16_t)(fm1_ms - V[n].ms);
         }
         scd.last = fm1_ms;
         ui.home = 1;
@@ -2103,9 +2098,7 @@ static void sweep_motion(void)
     lint();
     memset(&motion, 0, sizeof motion);
 }
-/* (1.3, Felucca #251) MENU > LARGE: a knob's values keep one face (L, M or S) over its whole range: a knob whose values
- * take two is a finding (BLOCKS' tiles keep a face per value: not counted) */
-static uint32_t sp_nknob, sp_njump;
+/* every column value of every page, linted ((1.3, Felucca #251) its one-face check went with LARGE: the relayout) */
 static void sweep_columns(void)
 {
     uint32_t e, i, c;
@@ -2126,37 +2119,18 @@ static void sweep_columns(void)
                 const param_desc_t *d = PAGES[i].scope == SC_GLOBAL || PAGES[i].scope == SC_TRACK || PAGES[i].scope == SC_ENGINE
                                         ? page_desc(cur_page(), c, &vp) : 0;
                 int32_t v, v0;
-                uint32_t mask = 0;
-                char ex[3][16] = {"", "", ""};
                 if (!d || !d->label || d->label[0] == '-' || PAGES[i].graph == GR_MOD) continue;
                 v0 = *vp;
                 for (v = d->min; v <= d->max; v++) {
                     *vp = (int16_t)v;
                     nscr = npend = 0;
                     ui.force = 1;
-                    sp_face[c] = -1;
                     draw_columns();
                     lint();
                     nsweep++;
-                    if (sp_face[c] >= 0) {
-                        if (!ex[sp_face[c]][0]) {
-                            char vv[12];
-                            const char *u;
-                            param_format(d, v, vv, &u);
-                            snprintf(ex[sp_face[c]], 16, "%s", vv);
-                        }
-                        mask |= 1u << sp_face[c];
-                    }
                     if (v - d->min > 300) v = d->max - 1;      /* wide ranges: the ends */
                 }
                 *vp = (int16_t)v0;
-                sp_nknob += mask != 0u;
-                if (mask & (mask - 1u)) {
-                    sp_njump++;
-                    nfind++;
-                    fprintf(rep, "FIND %-26s K%u %s: its values change size (big '%s' M '%s' S '%s')\n", cur_name, c + 1u,
-                            d->label, ex[0], ex[1], ex[2]);
-                }
             }
             draw(-1);                                    /* the whole page */
             lint();
@@ -2258,7 +2232,7 @@ static void roll_frames(const char *dir)
             }
             for (k = 0; k < 8u; k++) ui_draw();
         }
-        if (p == UI_SKIFF_INDEX || p == UI_CRYPT_INDEX || p == UI_NEON_INDEX || p == UI_QUARK_INDEX) {
+        if (p < NPALETTES) {
             ug_add(UI_PALETTES[p].name, "bpm_roll", bimg, sizeof bimg);
             ug_add(UI_PALETTES[p].name, "card_roll", cimg, sizeof cimg);
             if (dir) {
@@ -2587,7 +2561,7 @@ int main(int argc, char **argv)
     const char *out = argc > 1 ? argv[1] : "build/ui_new";
     char path[600];
     uint32_t p, s;
-    static const char *const SHOW[] = {"SKIFF", "HI-CON", "PAPER", "CRYPT", "NEON", "QUARK"};   /* ((Skiff, R1) THEME's) */
+    static const char *const SHOW[] = {"SKIFF", "HI-CON"};   /* ((Skiff, R1) THEME's; (the relayout) the two left) */
     if (getenv("SCREENS_DIR")) {                       /* ((fork) the screen library only (tools/screens/library.py) */
         rep = fopen("/dev/null", "w");
         return screens_out(getenv("SCREENS_DIR"));
@@ -2655,14 +2629,13 @@ int main(int argc, char **argv)
         }
     {   /* (Skiff #27) THEME CUSTOM: every screen in a set of the user's (a dusk: slate, warm white, orange, mint; the six
          * tracks' own), stored and in use as the editor's COLORS leaves it, in each look's faces and widgets, linted;
-         * OUTDIR/ppm/CUSTOM_<look>_<screen>.ppm. MENU > PLAYHEAD LINE: HOME without CRYPT's torch, NEON's car, QUARK's
-         * collision, PHLINE_<palette>_<screen>.ppm (design/mock_c27.py) */
+         * OUTDIR/ppm/CUSTOM_<look>_<screen>.ppm (design/mock_c27.py) */
         static const uint16_t CC[11] = {RGB(16, 24, 32), RGB(28, 40, 54), RGB(242, 232, 216), RGB(255, 154, 60),
                                         RGB(127, 224, 200), RGB(255, 107, 107), RGB(255, 209, 102), RGB(6, 214, 160),
                                         RGB(76, 201, 240), RGB(199, 125, 255), RGB(244, 162, 97)};
-        static const uint8_t LOOKS[4] = {UI_SKIFF_INDEX, UI_CRYPT_INDEX, UI_NEON_INDEX, UI_QUARK_INDEX};
+        static const uint8_t LOOKS[2] = {UI_SKIFF_INDEX, 1u};   /* (SKIFF, HI-CON) */
         uint32_t n0 = nfind, k, l;
-        for (l = 0; l < 4u; l++)
+        for (l = 0; l < 2u; l++)
             for (s = 0; s < S_COUNT; s++) {
                 char name[64], tag[24];
                 if (!FELUCCA_FM4 && (s == S_OP_ENV || (s >= S_ALG1 && s <= S_OP_LEVEL)))
@@ -2684,23 +2657,7 @@ int main(int argc, char **argv)
             }
         CPAL_BYTE = 0;
         ux_cpal = 0;
-        for (p = UI_CRYPT_INDEX; p <= UI_QUARK_INDEX; p++) {
-            static const int HOMES[2] = {S_HOME, S_SIX_HOME};
-            for (k = 0; k < 2u; k++) {
-                char name[64], tag[24];
-                snprintf(tag, sizeof tag, "PHLINE_%s", UI_PALETTES[p].name);
-                snprintf(name, sizeof name, "%s/%s", tag, S_NAME[HOMES[k]]);
-                cur_name = name;
-                setup(HOMES[k]);
-                ui_ph_line = 1;
-                pal(p);
-                draw(HOMES[k]);
-                lint();
-                write_ppm(out, tag, S_NAME[HOMES[k]]);
-            }
-        }
-        ui_ph_line = 0;
-        fprintf(rep, "(#27) THEME CUSTOM (every screen, four looks) and PLAYHEAD LINE (HOME): %u lint findings\n", nfind - n0);
+        fprintf(rep, "(#27) THEME CUSTOM (every screen, both looks): %u lint findings\n", nfind - n0);
     }
     {   /* every FM6 chart (the lint above, fmp_check, runs on each), in GREY: gray */
         uint32_t a, c0 = fmp_charts;
@@ -2774,10 +2731,6 @@ int main(int argc, char **argv)
     fprintf(rep, "\n%u lint findings, %u inks on their own colour, %u ellipsised free texts; %u column values swept; %u FM6 "
             "charts linted; %u cards linted with MOTION's icon\n", nfind, nink, nfree, nsweep, fmp_charts, nmotion);
     if (!nmotion) { fprintf(stderr, "ui_render: the MOTION sweep marked no card\n"); nfind++; }
-    fprintf(rep, "one face per knob (Felucca #251): %u knobs swept tall, %u whose values change size\n",
-            sp_nknob, sp_njump);
-    printf("ui_render: one face per knob: %u knobs swept, %u whose values change size\n", sp_nknob, sp_njump);
-    if (sp_nknob < 200u) { fprintf(stderr, "ui_render: the face sweep saw %u knobs only\n", sp_nknob); nfind++; }
     fclose(rep);
     printf("ui_render: %u screens x %u palettes + the page/value sweep; %u lint findings, %u ellipsised free texts (%u distinct), "
            "%u inks on their own colour; report %s\n",

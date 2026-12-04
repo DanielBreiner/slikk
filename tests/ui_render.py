@@ -5,7 +5,6 @@
   (the STEP page's piano roll scenes, roll_* step chance drum: also in build/ui_roll/<PALETTE>_<screen>.png)
   <PALETTE>/<screen>.png   240 x 240, true size
   sheet_<PALETTE>.png      every screen of one palette, 1x, with its name
-  (MENU > LARGE: LARGE_<PALETTE>/ and sheet_LARGE_<PALETTE>.png for SKIFF, CRYPT, NEON and QUARK)
 With SLOTDIR (ui_render.py OUTDIR SLOTDIR): its filmstrips of the rolling digits, SLOTDIR/*.ppm -> *.png.
 """
 import sys
@@ -17,9 +16,8 @@ out = Path(sys.argv[1] if len(sys.argv) > 1 else "build/ui_new")
 shots = {}
 for f in sorted((out / "ppm").glob("*.ppm")):
     pal, name = f.stem.split("_", 1)
-    styled = pal in ("LINE", "BLOCKS", "LARGE", "LARGE-LINE", "LARGE-BLOCKS",    # STYLE / MENU > LARGE renders,
-                     "CUSTOM", "PHLINE")                                         # (#27) THEME CUSTOM, PLAYHEAD LINE:
-                                                                                 # <STYLE>_<PALETTE>_<screen>
+    styled = pal in ("CUSTOM",)                                                  # (#27) THEME CUSTOM:
+                                                                                 # CUSTOM_<PALETTE>_<screen>
     if styled:
         p2, name = name.split("_", 1)
         pal = f"{pal}_{p2}"
@@ -29,19 +27,19 @@ for f in sorted((out / "ppm").glob("*.ppm")):
     shots.setdefault(pal, []).append((name, img))
     if styled:
         continue
-    if pal in ("SKIFF", "CRYPT") and (name.startswith("perform_") or name == "menu_hold"):   # the FX layer's screens
+    if pal in ("SKIFF", "HI-CON") and (name.startswith("perform_") or name == "menu_hold"):   # the FX layer's screens
         (out.parent / "ui_fx").mkdir(parents=True, exist_ok=True)
         img.save(out.parent / "ui_fx" / f"{pal}_{name}.png")
-    if pal in ("SKIFF", "CRYPT") and (name.startswith("layer_") or name.startswith("perform_")):   # the quick layers
+    if pal in ("SKIFF", "HI-CON") and (name.startswith("layer_") or name.startswith("perform_")):   # the quick layers
         (out.parent / "ui_layers").mkdir(parents=True, exist_ok=True)
         img.save(out.parent / "ui_layers" / f"{pal}_{name}.png")
     if name.startswith("roll_") or name in ("step", "chance", "drum"):   # the STEP page's piano roll (and the grid)
         (out.parent / "ui_roll").mkdir(parents=True, exist_ok=True)
         img.save(out.parent / "ui_roll" / f"{pal}_{name}.png")
-    if pal in ("SKIFF", "CRYPT") and (name.startswith("name_") or name in ("project_named", "user_foot")):
+    if pal in ("SKIFF", "HI-CON") and (name.startswith("name_") or name in ("project_named", "user_foot")):
         (out.parent / "ui_name").mkdir(parents=True, exist_ok=True)   # NAME (src/ui_name.c) and the names it shows
         img.save(out.parent / "ui_name" / f"{pal}_{name}.png")
-for pal in ("SKIFF", "CRYPT"):   # DIGITAL's 8 algorithm charts (+ OP LEVEL): x3, the panel, in build/ui_alg/
+for pal in ("SKIFF", "HI-CON"):   # DIGITAL's 8 algorithm charts (+ OP LEVEL): x3, the panel, in build/ui_alg/
     algs = [(n, im) for n, im in shots.get(pal, []) if n.startswith("alg_") or n == "op_level"]
     if not algs:
         continue

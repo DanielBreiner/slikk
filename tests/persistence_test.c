@@ -732,14 +732,14 @@ int main(void)
     reset();
     settings_init();
     {
-        const uint8_t amber[] = {0, 2};
+        const uint8_t amber[] = {0, 1};   /* (HI-CON) */
         song.playing = 1;
         bad += check("editor display change while playing is applied and reports deferred saving",
-                      ed_ui_set(amber, sizeof amber) == 4 && settings.palette == 2u && persist_pending == 1 && !erases);
+                      ed_ui_set(amber, sizeof amber) == 4 && settings.palette == 1u && persist_pending == 1 && !erases);
         song.playing = 0;
         settings_poll();
         bad += check("STOP commits the deferred palette setting",
-                      !persist_pending && erases == 1 && persist_saved.palette == palette_to_stored(2));
+                      !persist_pending && erases == 1 && persist_saved.palette == palette_to_stored(1));
         before = erases;
         bad += check("repeating an unchanged editor preference succeeds without erasing",
                       ed_ui_set(amber, sizeof amber) == 0 && erases == before);
@@ -747,7 +747,7 @@ int main(void)
         const uint8_t mono[] = {0, 0};
         bad += check("editor reports failed saving while preserving the previous flash setting",
                       ed_ui_set(mono, sizeof mono) == 3 && settings.palette == 0u && persist_pending == 2 &&
-                      persist_saved.palette == palette_to_stored(2));
+                      persist_saved.palette == palette_to_stored(1));
         erase_error = 0;
         fm1_ms += 1000;
         settings_poll();
@@ -759,7 +759,7 @@ int main(void)
     {   /* (Skiff #27) THEME CUSTOM's set over COLORS: applied at once; while playing written at STOP, as UI_SET's; what a
          * power cycle reads (the settings object in flash, as persist_boot) is the set in use, in its look (the THEME
          * firmware before shows); REMOVE is written too */
-        uint8_t a[2 + 26] = {1, UI_QUARK_INDEX}, raw[22];
+        uint8_t a[2 + 26] = {1, 1u}, raw[22];
         const uint8_t rm[1] = {2};
         uint16_t bg;
         uint32_t i, k;
@@ -771,22 +771,22 @@ int main(void)
         }
         bg = (uint16_t)(raw[0] | raw[1] << 8);
         song.playing = 1;
-        ok = ed_colors(a, sizeof a) == 4 && cpal_on() && T_BG == bg && ux.quark && persist_pending == 1;
+        ok = ed_colors(a, sizeof a) == 4 && cpal_on() && T_BG == bg && settings.palette == 1u && persist_pending == 1;
         song.playing = 0;
         settings_poll();
-        ok &= !persist_pending && persist_saved.palette == palette_to_stored(UI_QUARK_INDEX) &&
-              persist_saved.s.cpal == (3u | UI_QUARK_INDEX << 2) &&
+        ok &= !persist_pending && persist_saved.palette == palette_to_stored(1u) &&
+              persist_saved.s.cpal == (3u | 1u << 2) &&
               !memcmp(persist_saved.cpal_cols, raw, sizeof raw) && !memcmp(CPAL_COLS, raw, sizeof raw);
         memset(&favorites, 0, sizeof favorites); memset(&settings, 0, sizeof settings);   /* (a power cycle) */
         memset(&persist_saved, 0, sizeof persist_saved);
         ux_cpal = 0; palette_set(0);
         n = st_load(OBJ_SETTINGS, &p, sizeof p);
-        ok &= settings_import(&p, n) == 1 && !settings_init() && cpal_on() && settings.palette == UI_QUARK_INDEX &&
-              T_BG == bg && ux.quark;
+        ok &= settings_import(&p, n) == 1 && !settings_init() && cpal_on() && settings.palette == 1u &&
+              T_BG == bg;
         persist_saved = p;
         before = erases;
-        ok &= ed_colors(rm, 1) == 0 && erases > before && !cpal_stored() && T_BG == UI_PALETTES[UI_QUARK_INDEX].bg &&
-              persist_saved.s.cpal == 0u && persist_saved.palette == palette_to_stored(UI_QUARK_INDEX);
+        ok &= ed_colors(rm, 1) == 0 && erases > before && !cpal_stored() && T_BG == UI_PALETTES[1u].bg &&
+              persist_saved.s.cpal == 0u && persist_saved.palette == palette_to_stored(1u);
         bad += check("(#27) COLORS: stored while playing, written at STOP, in use after a power cycle; REMOVE written", ok);
     }
 #if BOARD_SMK37

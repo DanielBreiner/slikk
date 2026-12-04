@@ -241,7 +241,7 @@ static uint32_t span_face(uint32_t c, const card_span_t *sp, uint32_t (*face)(co
     static uint32_t key[4], got[4] = {3u, 3u, 3u, 3u};   /* (3: none yet) */
     uint32_t k = (uint32_t)(uintptr_t)sp->fn * 31u + (uint32_t)(uintptr_t)sp->p * 7u + (uint32_t)sp->lo * 131u +
                  (uint32_t)sp->hi * 8191u + (uint32_t)(uintptr_t)face * 524287u + (uint32_t)(uintptr_t)uf.f * 3u +
-                 song.sel * 977u + TSEL->eng_req * 4u + ux.neon;   /* (MOD DEST: the track's engine; the theme's faces) */
+                 song.sel * 977u + TSEL->eng_req * 4u;   /* (MOD DEST: the track's engine) */
     int32_t v;
     char t[16];
     const char *u;
@@ -519,10 +519,6 @@ static void draw_foot(void)
             return;
         ui.foot_sig = sig;
         cv_begin(240, foot_h(), T_BG);
-        if (ux.neon)
-            ne_rule(0, 1);
-        if (ux.quark)
-            qk_rule(0);
         cv_key_row(8, 232, ly - KC_TY, kh, 3, 7u, T_BG);
         cv_blit(0, foot_y());
         return;
@@ -572,10 +568,6 @@ static void draw_foot(void)
         return;
     ui.foot_sig = sig;
     cv_begin(240, foot_h(), T_BG);
-    if (ux.neon)                                       /* (Skiff N3) NEON: a neon rule over it */
-        ne_rule(0, 1);
-    if (ux.quark)                                      /* (Skiff Q2) QUARK: a dotted rule */
-        qk_rule(0);
     if (ui.ml.on && !act_cols()) {                    /* ((1.3) MIDI LEARN: what is picked and its CC, OCT+ DONE at the
                                                        * right, for the whole line (midi_learn.c ml_line) */
         char ln[24];
@@ -1138,44 +1130,7 @@ static void draw_splash(void)
                 SPL_PAD + SPL_PITCH + AF_M_CAP_H, "splash name + version SPL_PAD from the top");
     splash_band(SPL_X0 + SPL_SQ - (uint32_t)h, (uint32_t)h, lb - SPL_PITCH, SPLASH_LINES + 2, AL_B, 0, h - SPL_PAD,
                 "splash maker's baseline SPL_PAD from the bottom");
-    if (ux.crypt) {   /* (Skiff) CRYPT: a skull between two torches, between the bands (design/mock_crypt.py splash) */
-        cv_begin(SPL_SQ, 40, T_RAISE);
-        cr_torch(36, 8, 0, 2);
-        cr_spritez(SPL_SQ / 2 - 13, 6, SPR_SKULL, T_TEXT, T_RAISE, 3);
-        cr_torch(SPL_SQ - 46, 8, 1, 2);
-        cv_blit(SPL_X0, 98);
-    } else if (ux.quark) {   /* (Skiff Q2) QUARK: an atom in a collision's tracks (design/mock_quark.py splash), on the
-         * card as the other scenes are, whole ((1.0) no band of BG: it read as a squished box of another colour; 72 rows
-         * between the bands, not 40: the turned orbits were cut) */
-        uint32_t k;
-        cv_begin(SPL_SQ, 72, T_RAISE);
-        cv_cy0 = 0;
-        qk_burst(SPL_SQ / 2, 36, 6, 7u, 36, T_RAISE);
-        cv_rect(0, 0, SPL_PAD, 72, T_RAISE);              /* (the tracks kept off the margins) */
-        cv_rect(SPL_SQ - SPL_PAD, 0, SPL_PAD, 72, T_RAISE);
-        for (k = 0; k < 3u; k++) {                        /* the orbits a sixth of a turn apart, the far ones dimmer; */
-            uint32_t rot = k * 0x2AAAAAAAu, ph = 0x18000000u + k * 0x56000000u;   /* an electron on each */
-            int32_t ex = 30 * QK_COS(ph) / 32767, ey = 9 * QK_SIN(ph) / 32767;
-            qk_ellipse(SPL_SQ / 2, 36, 30, 9, rot, ux_mix(T_THEME, T_RAISE, 25 * k), 40);
-            qk_disc(SPL_SQ / 2 + (ex * QK_COS(rot) - ey * QK_SIN(rot)) / 32767,
-                    36 + (ex * QK_SIN(rot) + ey * QK_COS(rot)) / 32767, 1, T_ACCENT);
-        }
-        qk_disc(SPL_SQ / 2, 33, 2, T_TRK(0));             /* the nucleus: its quarks */
-        qk_disc(SPL_SQ / 2 + 3, 38, 2, T_TRK(1));
-        qk_disc(SPL_SQ / 2 - 3, 38, 2, T_TRK(2));
-        cv_blit(SPL_X0, 84);
-    } else if (ux.neon) {   /* (Skiff N3) NEON: the striped sun on the horizon, palms, the grid floor, the car on it
-         * (design/mock_neon.py splash) */
-        cv_begin(SPL_SQ, 40, T_RAISE);
-        ne_sun(SPL_SQ / 2, 24, 20, 0);
-        cv_rect(SPL_PAD, 24, SPL_SQ - 2 * SPL_PAD, 16, T_BG);   /* (SPL_PAD in, as the text: the square whole) */
-        ne_grid(SPL_PAD, SPL_SQ - SPL_PAD, 24, 40, T_THEME, T_BG);
-        cv_rect(SPL_PAD, 24, SPL_SQ - 2 * SPL_PAD, 1, T_THEME);
-        ne_palm(SPL_PAD + 4, 6, T_BG);
-        ne_palm(SPL_SQ - SPL_PAD - 22, 9, T_BG);
-        ne_car(SPL_SQ / 2 + 14, 30, SPR_CAR, 1, T_THEME, 30, T_BG);
-        cv_blit(SPL_X0, 98);
-    } else {   /* Skiff: the tracks' colours, a block each, between the bands (centred: 18 px in from each side; (phase 6)
+    {   /* the tracks' colours, a block each, between the bands (centred: 18 px in from each side; (phase 6)
          * six: 20 px, 24 apart, design/mock_p6.py splash) */
         uint32_t k;
         for (k = 0; k < NTRK; k++)

@@ -1512,21 +1512,15 @@ static int test_display_preferences(void)
     ui.menu_sel = MI_COLOR;
     ui.force = 1; ui_draw();
     memcpy(before, host_screen, sizeof before);
-    settings.palette = 1; palette_set(1);
+    settings.palette = 0; palette_set(0);
     press(B_OCTUP);
-    bad += check("THEME OCT+ previews the next palette (PAPER, light) without closing the menu",
-                 settings.palette == 2 && T_BG == UI_PALETTES[2].bg && ux.light && ui.menu == 1 && !song.octave &&
+    bad += check("THEME OCT+ previews the next palette (HI-CON) without closing the menu",
+                 settings.palette == 1 && T_BG == UI_PALETTES[1].bg && !ux.light && ui.menu == 1 && !song.octave &&
                  memcmp(before, host_screen, sizeof before) && !memcmp(sounds, trk, sizeof sounds));
-    bad += check("THEME KNOB 1 steps on to CRYPT, NEON, QUARK (all the pixel faces now), then wraps to SKIFF (R1: "
-                 "SKIFF HI-CON PAPER CRYPT NEON QUARK)",
-                 str_eq(MI_NAME[MI_COLOR], "THEME") && (turn(EN_K1, 1), settings.palette == UI_CRYPT_INDEX) && ux.crypt &&
-                 str_eq(UI_PALETTES[UI_CRYPT_INDEX].name, "CRYPT") && &AF_S == &AF_S_PX &&
-                 (turn(EN_K1, 1), settings.palette == UI_NEON_INDEX) && ux.neon && !ux.crypt && &AF_S == &AF_S_PX &&
-                 str_eq(UI_PALETTES[UI_NEON_INDEX].name, "NEON") &&
-                 (turn(EN_K1, 1), settings.palette == UI_QUARK_INDEX) && ux.quark && !ux.neon && &AF_S == &AF_S_PX &&
-                 str_eq(UI_PALETTES[UI_QUARK_INDEX].name, "QUARK") &&
-                 (turn(EN_K1, 1), settings.palette == UI_SKIFF_INDEX) && !ux.quark && !ux.crypt && !ux.neon && &AF_S == &AF_S_PX &&
-                 str_eq(UI_PALETTES[UI_SKIFF_INDEX].name, "SKIFF"));
+    bad += check("THEME KNOB 1 wraps to SKIFF ((the relayout) SKIFF HI-CON, both the pixel faces)",
+                 str_eq(MI_NAME[MI_COLOR], "THEME") && NPALETTES == 2u && &AF_S == &AF_S_PX &&
+                 (turn(EN_K1, 1), settings.palette == UI_SKIFF_INDEX) && &AF_S == &AF_S_PX &&
+                 str_eq(UI_PALETTES[UI_SKIFF_INDEX].name, "SKIFF") && str_eq(UI_PALETTES[1].name, "HI-CON"));
     settings.lowcut = 2;
     ui.menu_sel = MI_LOWCUT;
     press(B_OCTUP);
@@ -1590,7 +1584,7 @@ static int test_menu_tabs(void)
     bad += check("MENU tabs: DISPLAY CONTROL AUDIO SYSTEM MIDI ((1.3) MIDI appended), rows in a run, 6 shown fit the page; "
                  "tab gaps constant",
                  ok && MTAB_COUNT == 5u && str_eq(MTAB_NAME[0], "DISPLAY") && str_eq(MTAB_NAME[MTAB_MIDI], "MIDI") &&
-                 mtab_rows(MTAB_DISPLAY) == 6u && mtab_rows(MTAB_CONTROL) == 7u && mtab_rows(MTAB_AUDIO) == 9u &&   /* (#27; (2.0) RETURN; (2.5) KEEP SENDS; AUDIO: SYNC OUT, PPQN, INVERT) */
+                 mtab_rows(MTAB_DISPLAY) == 5u && mtab_rows(MTAB_CONTROL) == 7u && mtab_rows(MTAB_AUDIO) == 9u &&   /* ((the relayout) LARGE, PLAYHEAD gone; (2.0) RETURN; (2.5) KEEP SENDS; AUDIO: SYNC OUT, PPQN, INVERT) */
                  mtab_rows(MTAB_SYSTEM) == 6u + FELUCCA_CDC && mtab_rows(MTAB_MIDI) == 16u);   /* ((Skiff) SYSTEM: CPU
                                                          * CLOCK; (Skiff 2.0) USB SERIAL with the console only; (2.2)
                                                          * MIDI: CLOCK OUT, AUTO CHANNEL, NOTES OUT, CC OUT, THRU, REMOTE) */
@@ -1598,7 +1592,7 @@ static int test_menu_tabs(void)
     ui_power_on();
     hold(B_HOME);
     ok = ui.menu == 1 && ui.menu_sel == MI_COLOR && menu_tab() == MTAB_DISPLAY;
-    for (i = 0; i < 5u; i++) turn(EN_PRESET, 1);       /* ((Skiff #27) PLAYHEAD after COLOR; (the relayout) LARGE gone) */
+    for (i = 0; i < 4u; i++) turn(EN_PRESET, 1);       /* ((the relayout) LARGE, PLAYHEAD gone) */
     ok &= ui.menu_sel == MI_HINTS;
     turn(EN_PRESET, 1); ok &= ui.menu_sel == MI_COLOR;  /* (wraps within the tab) */
     turn(EN_PRESET, -1); ok &= ui.menu_sel == MI_HINTS;
@@ -5427,7 +5421,7 @@ static int test_screen_off(void)
 
     ui_power_on();                                    /* in the MENU: OCT+ / a knob step it */
     hold(B_HOME);
-    for (i = 0; i < 4u; i++) turn(EN_PRESET, 1);       /* ((Skiff #27) past PLAYHEAD; LARGE gone) */
+    for (i = 0; i < 3u; i++) turn(EN_PRESET, 1);       /* ((the relayout) LARGE, PLAYHEAD gone) */
     ok = ui.menu == 1 && ui.menu_sel == MI_SCROFF;
     press(B_OCTUP); ok &= scr_get() == 4u;
     press(B_OCTUP); ok &= scr_get() == 4u;           /* (stops at the end) */
@@ -8956,7 +8950,7 @@ static int test_style(void)
     ui_power_on();
     for (i = 0; i < MI_COUNT; i++)
         ok &= !str_eq(MI_NAME[i], "STYLE");
-    ok &= mtab_rows(MTAB_DISPLAY) == 6u && MI_ANIM == MI_PHEAD + 1u;   /* ((U4) HINTS, (#27) PLAYHEAD; LARGE gone) */
+    ok &= mtab_rows(MTAB_DISPLAY) == 5u && MI_ANIM == MI_COLOR + 1u;   /* ((U4) HINTS; LARGE, (#27) PLAYHEAD gone) */
     p.magic = SKS_MAGIC; p.panel = panel;
     settings_export(&p);
     for (i = 0; i < 4u; i++) {
@@ -10013,39 +10007,6 @@ static int test_six_tracks(void)
     return bad;
 }
 
-/* (Skiff #27, @tradiuz) MENU > DISPLAY > PLAYHEAD: THEME (the figure on HOME's selected lane at the playhead: CRYPT's
- * torch, NEON's car, QUARK's collision) or LINE (the playhead's line only); SKIFF, HI-CON and PAPER draw none either way */
-static int test_playhead_line(void)
-{
-    static uint16_t fig[240 * 240];
-    int bad = 0, ok;
-    uint32_t p, f0;
-    ui_power_on();
-    ok = str_eq(MI_NAME[MI_PHEAD], "PLAYHEAD") && MI_PHEAD == MI_COLOR + 1u && MI_TAB[MI_PHEAD] == MTAB_DISPLAY &&
-         menu_n(MI_PHEAD) == 2u && str_eq(menu_vname(MI_PHEAD, 0), "THEME") && str_eq(menu_vname(MI_PHEAD, 1), "LINE") &&
-         menu_get(MI_PHEAD) == 0u && !ui_ph_line && menu_step(MI_PHEAD, 1) == 1u && menu_step(MI_PHEAD, -1) == 0u;
-    bad += check("(#27) PLAYHEAD: a MENU > DISPLAY row after THEME, THEME (the default, stored 0) or LINE", ok);
-    ok = ui.home && !ui.home_scope;
-    song.playing = 1;
-    TSEL->seq_idx = 6;
-    for (p = 0; p < NPALETTES; p++) {
-        int figure = p == UI_CRYPT_INDEX || p == UI_NEON_INDEX || p == UI_QUARK_INDEX;
-        menu_put(MI_COLOR, p);
-        f0 = ui.frame;
-        menu_put(MI_PHEAD, 0); ui.force = 1; ui_draw();
-        memcpy(fig, host_screen, sizeof fig);
-        ui.frame = f0;
-        menu_put(MI_PHEAD, 1); ui.force = 1; ui_draw();
-        ok &= !memcmp(fig, host_screen, sizeof fig) == !figure;
-        if (!ok) { printf("  PLAYHEAD LINE on %s: %s\n", UI_PALETTES[p].name, figure ? "the same" : "changed"); break; }
-    }
-    menu_put(MI_PHEAD, 0);
-    menu_put(MI_COLOR, UI_SKIFF_INDEX);
-    song.playing = 0;
-    bad += check("(#27) PLAYHEAD LINE: HOME without the torch, the car, the collision; SKIFF, HI-CON, PAPER as they were", ok);
-    return bad;
-}
-
 /* ((2.7.1, #126) ui.c cpu_boot_byte: 2 CORES at 320 MHZ, the one-time move and the crash fallback, every case) */
 static int test_cpu_boot_byte(void)
 {
@@ -10181,7 +10142,6 @@ int main(void)
     bad += test_step_leds();
     bad += test_scale_leds();
     bad += test_screen_off();
-    bad += test_playhead_line();
     bad += test_fm6_charts();
 #if FELUCCA_FM4
     bad += test_fm_charts();                        /* (DIGITAL's charts: built with FELUCCA_FM4=1 only) */
