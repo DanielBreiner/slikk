@@ -22,7 +22,7 @@ a40f069fd1fb8a23 SKIFF_card_roll
 4eb20aa2fd2db846 SKIFF_chance
 2927994ca7a41e7a SKIFF_chance_flam
 ca3c8b364d355bc6 SKIFF_chord
-8eed5e00fdd530b9 SKIFF_chord_kit
+f178a70dd4756d3b SKIFF_chord_kit
 7094e5a6b2020535 SKIFF_chord_off
 c88952568dd25c7a SKIFF_chord_strum
 4630b77eba154701 SKIFF_chord_strum_alt
@@ -102,14 +102,14 @@ c2ee627834428f88 SKIFF_fx_reverb
 c2d6fb02779b2b48 SKIFF_global_swing
 5a58fbda0c267c4c SKIFF_head_beat_2
 b8890264f63f282c SKIFF_head_bpm_lock
-34812f9fbf6115a0 SKIFF_head_bpm_locked
+afc2453afccbdb6a SKIFF_head_bpm_locked
 1248b00583f329da SKIFF_head_bpm_turn
 5a58fbda0c267c4c SKIFF_head_downbeat
 0800c7bc39a1461a SKIFF_head_glo_turn
 5a58fbda0c267c4c SKIFF_head_play_rec
 285fd1752d967b49 SKIFF_head_project
 bcba04b72d4a9610 SKIFF_head_rec_other
-1931bd153f14b064 SKIFF_hint_free_take
+0476e39c184ef862 SKIFF_hint_free_take
 0c8851a28cc0560c SKIFF_home
 094aa10136356ff2 SKIFF_home_idle
 e9f085357b886c71 SKIFF_home_scope
@@ -130,7 +130,7 @@ ee4624c5147b9e33 SKIFF_layer_edit_user
 285785480f8529bc SKIFF_layer_glo_active
 eba06424d2024ca1 SKIFF_layer_glo_ext
 0800c7bc39a1461a SKIFF_layer_glo_peek
-092920da85a09ce9 SKIFF_layer_hint
+9f0ddaeb144f31b3 SKIFF_layer_hint
 4e394e2f3d0a826e SKIFF_layer_lock
 2d0a62ab05140cbd SKIFF_layer_lock_fx
 6f0617cb21750e44 SKIFF_layer_perform
@@ -160,9 +160,9 @@ b477a42b35985936 SKIFF_menu_speaker
 39ccf01a7cf9a24e SKIFF_menu_sync_r
 3253e632737bbf1e SKIFF_menu_syncinv
 1979b8b1619493f9 SKIFF_menu_system
-3e60c22a01290076 SKIFF_message
-ba37cb3305037c70 SKIFF_message_key
-12a0b3750da0b1d0 SKIFF_message_nofile
+1794ba2668270d0e SKIFF_message
+4fac7cc79b9d31b6 SKIFF_message_key
+0a2c597c9e3144e6 SKIFF_message_nofile
 211cab185b2a1d7b SKIFF_mixer
 72ad8bed31d6cb93 SKIFF_mixer_pan
 2c75630a7b06ff10 SKIFF_mock_dialog
@@ -175,7 +175,7 @@ a78ec52cadd53727 SKIFF_mock_seq
 1a8adf898138a28e SKIFF_mod
 34280c10aa0f96ae SKIFF_mod_env
 a45c05296ec18895 SKIFF_mod_grid
-a28f0457df1ef505 SKIFF_momentary
+47b7ffe2f815c30f SKIFF_momentary
 0a4d5fb46b5a6a51 SKIFF_motion
 1e62e29c0c755bcb SKIFF_motion_card
 4a458d46f4952d84 SKIFF_motion_locks
@@ -188,7 +188,7 @@ d451ab7ad6331a5e SKIFF_msg_no_long
 6f89a58e01793c22 SKIFF_name_123
 366b2d1d6ca1500c SKIFF_name_empty
 ccf2351504c87bb1 SKIFF_name_full
-6c69ca1347a87d51 SKIFF_name_playing
+e9d0e1ea648fd807 SKIFF_name_playing
 28a017f710259884 SKIFF_name_typing
 2b7e6fcf5f23a2ea SKIFF_name_user
 60f851fb389b2890 SKIFF_notes_chain
@@ -233,7 +233,7 @@ e0274118fcacbd41 SKIFF_shift_home
 97decb66a97622fb SKIFF_shift_song
 6ba0e3916502d851 SKIFF_shift_step
 307248e52344db84 SKIFF_six_edit
-890b93f667555884 SKIFF_six_edit_said
+8b9169c2a50fd0b2 SKIFF_six_edit_said
 a2e6d51c42d05230 SKIFF_six_fx
 972207e5544f761a SKIFF_six_glo
 406dedff088f593b SKIFF_six_home
@@ -262,7 +262,7 @@ b9c90867911437c3 SKIFF_song_sounds
 9914cadc27b09321 SKIFF_song_strip
 725bca37652c4850 SKIFF_song_tl
 249d52e6a2373d9d SKIFF_song_tl_chain
-6cfaa12c73d5acf5 SKIFF_song_tl_cut
+fe731661720593d7 SKIFF_song_tl_cut
 1f50ee56bcbcc4ae SKIFF_song_tl_end
 bf3a63ba9efaebcd SKIFF_song_tl_ins
 215b6ff32f493d06 SKIFF_song_tl_ins_all

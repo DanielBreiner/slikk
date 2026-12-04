@@ -5,14 +5,15 @@
 /* the header: the transport left, the state right. Left: the play state (stop, play, the song's disc; counting in, play
  * in the accent) or, a track armed, the REC mark in its place (filled: the selected track; outlined: another); the
  * selected track's bar.beat (16 of its steps a bar, 4 a beat, as its step pages count them; stopped, 1.1 in MID: PLAY
- * starts there); the BPM (M, the accent while it is being changed) and "BPM" (S) on its baseline. Right: a message or
- * a layer's label from HB_MSG_X or past the BPM (the octave and the battery give way); else the octave or the song
+ * starts there); the BPM (M, the accent while it is being changed) and "BPM" (S) on its baseline. A message: (the
+ * relayout) the whole line to the battery, the position and the BPM hidden (while the BPM turns: from HB_MSG_X or
+ * past the BPM). Right: a layer's label (the octave and the battery give way); else the octave or the song
  * row (head_group, shortened or dropped when the title leaves no room before the BPM: #70) and the battery. No
  * metronome, no BPM LOCK mark (a turn says BPM LOCKED), no rolling digits. The selected track is
  * the footer's (its cushion before the engine). Redrawn when a beat moves while playing. */
 #define HB_POS_X 22                                   /* bar.beat's pen */
 #define HB_BPM_X 52                                   /* the BPM's pen */
-#define HB_MSG_X 106                                  /* a message from here: 130 px to the edge */
+#define HB_MSG_X 106                                  /* a message while the BPM turns: from here, 130 px to the edge */
 /* (Skiff phase 5) before the title, in the selected track's colour: on SONG, playing with SONG on, "SONG ON"; on a SEQ
  * page that edits the pattern, which one: the entry the track is on, the pattern's number, how many entries name it
  * when more than one ("C \xB7 06 \xB7 2x", the mockup's; b: 16 bytes); ((2.0, #44) on a chain: its entries, the
@@ -163,6 +164,12 @@ static void draw_head_blocks(void)
     ui.head_sig = sig;
     cv_begin(240, H_HEAD, T_BG);
     cv_icon_mid(4, H_HEAD / 2, 16, id, ic, T_BG);
+    if (ui.msg_t && !ui.bpm_t) {                      /* ((the relayout) a message: the whole line from the play state
+                                                       * to the battery, the position and the BPM hidden while it shows */
+        draw_battery(HEAD_BAT_X);
+        head_msg(HB_POS_X, HEAD_BAT_X - 6 - HB_POS_X);
+        goto strip;
+    }
     GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
     cv_text(HB_POS_X, HEAD_MY, &AF_M, pos, song.playing ? T_TEXT : T_MID);
     GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
@@ -230,6 +237,7 @@ static void draw_head_blocks(void)
         if (song.octave)
             head_group(x, lx + 8);                     /* (#70) stay clear of the BPM */
     }
+strip:
     if (s_n) {                                        /* ((2.5, the user's 2B) a song playing: the strip, where it is; */
         uint32_t e, x;                                /* a notch at each of its track's entries' ends */
         cv_rect(0, H_HEAD - 3, 240, 3, T_LINE);
