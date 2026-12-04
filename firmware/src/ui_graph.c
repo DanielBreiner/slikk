@@ -23,6 +23,7 @@ static struct {                                     /* (fork, zoom) the timeline
 #define GOY 11                                       /* graphs drawn on a 100 px scale sit at y 11..111 */
 /* the height ADSR and LFO are drawn on: 100 px (draw_graph) */
 static int32_t graph_ht = 100;
+#define PH ((int32_t)graph_h())                      /* (the relayout v3) the panel's height: graphs drawn on it, from cv_oy 0 */
 
 /* (Skiff 2.0) a column under a curve from (x, y) to the foot */
 static void pg_under(int32_t x, int32_t y, int32_t top, int32_t foot, uint16_t fill)
@@ -64,7 +65,7 @@ static void graph_adsr(const track_t *t, uint16_t c)
 {
     const page_t *pg = cur_page();
     int32_t a = 4 + t->p[pg->id[0]] * 50 / 127, d = 6 + t->p[pg->id[1]] * 50 / 127, r = 6 + t->p[pg->id[3]] * 60 / 127;
-    int32_t top = 6 * graph_ht / 100, bot = 88 * graph_ht / 100, sus = t->p[pg->id[2]] * 1000 / 127;   /* 0..1000 */
+    int32_t top = 2, bot = graph_ht - 2, sus = t->p[pg->id[2]] * 1000 / 127;   /* 0..1000 */
     int32_t x0 = 12, x1 = x0 + a, x3 = 226 - r, i, px, py;
     int32_t e = 32768;                                                  /* exp(-4.6 u), Q15 */
 #define EGY(lvl) (bot - (lvl) * (bot - top) / 1000)
@@ -164,7 +165,7 @@ static void graph_steps(const track_t *t, uint16_t c)
 {
     uint32_t i, len = (uint32_t)t->p[P_SLEN], cur = fr.on ? NSTEP : ui.cursor;
     int32_t sm = graph_ht < 100;                     /* MENU > LARGE's strip: rows 14 px apart, bars 10 px */
-    int32_t bh = sm ? 10 : 14, pitch = sm ? 14 : 24, y0 = sm ? 2 : 4;
+    int32_t bh = sm ? 10 : 20, pitch = sm ? 14 : 30, y0 = sm ? 2 : 10;   /* ((the relayout v3) 20 px bars, 30 apart) */
     for (i = 0; i < NSTEP; i++) {
         int32_t x = bar_x(i), y = y0 + (int32_t)(i / 16u) * pitch;
         const step_t *st = &t->step[i];
@@ -188,8 +189,8 @@ static void graph_steps(const track_t *t, uint16_t c)
         int32_t y = y0 + (int32_t)((len + 15u) / 16u) * pitch - (pitch - bh) + 5, bot = (int32_t)graph_h() - cv_oy - 2;
         uint32_t d = (uint32_t)t->p[P_DIR] % NELEM(N_DIR);   /* (bot: the panel's foot, on this scale) */
         int lo = y + PR_CARD_H > bot;
-        if (y < 66)
-            y = 66;
+        if (y < 70)
+            y = 70;
         if (y > bot - (lo ? PR_LINE_H : PR_CARD_H))
             y = bot - (lo ? PR_LINE_H : PR_CARD_H);
         pr_card(228, y, "DIR", N_DIR[d], (int32_t)d, (int32_t)NELEM(N_DIR), c, lo);
@@ -551,7 +552,7 @@ static void graph_scale(const track_t *t, uint16_t c)
         uint32_t deg = (i + 12u - (uint32_t)t->p[P_ROOT]) % 12u;
         int32_t x = 13 + (int32_t)i * 18;
         uint16_t col = (mask >> deg) & 1u ? (deg == 0u ? T_ACCENT : c) : T_RAISE;
-        cv_rrect(x + 3, BLACK[i] ? 6 : 38, 10, 52, 3, col, T_SURF);
+        cv_rrect(x + 3, BLACK[i] ? 12 : 56, 10, 82, 3, col, T_SURF);   /* ((the relayout v3) the panel's height) */
     }
 }
 /* CHORD (SCL 2): the chord's name ("Cm7": the last one the track played; before any, the one on its ROOT from
@@ -640,7 +641,7 @@ static void graph_chord(const track_t *t, uint16_t c)
         int32_t x = 13 + (int32_t)(i * w);              /* (216 px of keys and their gaps: x 13 .. 227) */
         for (j = 0; j < n; j++)
             on |= nn[j] == note;
-        cv_rrect(x, BLACK[note % 12u] ? 36 : 62, (int32_t)w - 2, 48, w > 6u ? 3 : 2,
+        cv_rrect(x, BLACK[note % 12u] ? 38 : 74, (int32_t)w - 2, 60, w > 6u ? 3 : 2,
                  !on ? T_RAISE : note % 12u == (uint32_t)r % 12u ? T_ACCENT : c, T_SURF);
     }
 }
@@ -693,7 +694,7 @@ static void graph_follow(const track_t *t)
     for (i = 0; i < cnt; i++) {
         uint32_t note = lo + i, on = note >= s->lo && note <= s->hi && ((s->pc >> (note % 12u)) & 1u);
         int32_t x = 13 + (int32_t)(i * w);
-        cv_rrect(x, BLACK[note % 12u] ? 36 : 62, (int32_t)w - 2, 48, w > 6u ? 3 : 2,
+        cv_rrect(x, BLACK[note % 12u] ? 38 : 74, (int32_t)w - 2, 60, w > 6u ? 3 : 2,
                  !on ? T_RAISE : (by >= 128u ? note % 12u == by - 128u : note == by) ? T_ACCENT : T_TRK(l), T_SURF);
     }
 }
@@ -702,11 +703,11 @@ static void graph_fx(const track_t *t, uint16_t c)
 {
     uint32_t i;
     for (i = 0; i < 4u; i++) {
-        int32_t h = t->p[P_DIST + i] * 76 / 127, x = CARD_X(i) + 26;
-        cv_rrect(x, 6, 4, 82, 2, T_RAISE, T_SURF);
+        int32_t bot = PH - 12, len = bot - 12, h = t->p[P_DIST + i] * (len - 8) / 127, x = CARD_X(i) + 25;
+        cv_rrect(x, 12, 6, len, 3, T_RAISE, T_SURF);   /* ((the relayout v3) the panel's height, 12 px clear of its ends) */
         if (h > 3)
-            cv_rrect(x, 88 - h, 4, h, 2, c, T_RAISE);
-        cv_rrect(x - 4, 85 - h, 12, 6, 3, c, T_SURF);
+            cv_rrect(x, bot - h, 6, h, 3, c, T_RAISE);
+        cv_rrect(x - 5, bot - 4 - h, 16, 8, 4, c, T_SURF);
     }
 }
 /* (Skiff U3, R6) EDIT > LANES (DRUM): the eight lane levels as faders (FX's), the lane KNOB 1 picks white, the lanes'
@@ -742,8 +743,8 @@ static void graph_lanes(const track_t *t, uint16_t c)
     for (i = 0; i < 8u; i++) {
         int32_t x = 3 + 29 * (int32_t)i;
         int sel = i == ui.lane % 8u;
-        lane_fader_of(t, i, x, 82, 76, t->p[P_LN0 + i] * 70 / 127, sel, c);
-        lane_tile(t, i, x, 90, sel);
+        lane_fader_of(t, i, x, PH - 34, PH - 46, t->p[P_LN0 + i] * (PH - 52) / 127, sel, c);   /* ((v3) the panel's */
+        lane_tile(t, i, x, PH - 26, sel);                                                       /* height) */
     }
 }
 /* PAN as the MIXER writes it: C, L31, R100 (params.c F_BIPCT's); v holds 6 */
@@ -768,14 +769,15 @@ static void graph_lmix(const track_t *t, uint16_t c)
         int sel = i == l;
         uint16_t col = sel ? T_THEME : c;
         char v[6];
-        lane_fader_of(t, i, x, 62, 56, t->p[P_LN0 + i] * 53 / 127, sel, c);   /* (100 %: the cap on the track's top) */
-        cv_rect(x + 4, 71, 20, 2, T_RAISE);
-        cv_rect(x + 13, 69, 1, 7, T_RAISE);
-        cv_rect(px - 2, 69, 5, 7, col);
+        int32_t y1 = PH - 66;                        /* ((the relayout v3) the panel's height: the fader to y1, the pan */
+        lane_fader_of(t, i, x, y1, y1 - 12, t->p[P_LN0 + i] * (y1 - 18) / 127, sel, c);   /* row 10 px under, its */
+        cv_rect(x + 4, y1 + 13, 20, 2, T_RAISE);                                           /* words, the name's tile */
+        cv_rect(x + 13, y1 + 11, 1, 7, T_RAISE);
+        cv_rect(px - 2, y1 + 11, 5, 7, col);
         pan_txt(v, pan);
         GFX_HOOK_ALIGN(x, 0, x + 28, 0, AL_H, "lane pan centred under its fader");
-        cv_text_in(x, 78 + CAP_IN(S, 12), 28, &AF_S, v, sel ? T_TEXT : T_MID, T_SURF);
-        lane_tile(t, i, x, 92, sel);
+        cv_text_in(x, y1 + 22 + CAP_IN(S, 12), 28, &AF_S, v, sel ? T_TEXT : T_MID, T_SURF);
+        lane_tile(t, i, x, PH - 26, sel);
     }
 }
 /* SLICER page: the pattern's 16 steps, a 'x' step a full bar; a '.' step: GATE a bar as high as it stays
@@ -783,22 +785,23 @@ static void graph_lmix(const track_t *t, uint16_t c)
 static void graph_slicer(const track_t *t, uint16_t c)
 {
     uint32_t i, pat = sl_pattern(t), mode = (uint32_t)t->p[P_SLCR], cur = sl[t - trk].idx;
-    int32_t open = 70 - t->p[P_SLDEPTH] * 70 / 127;      /* px a closed GATE step keeps */
+    int32_t bot = PH - 22, bh = bot - 12;                /* ((the relayout v3) the bars 12 .. bot, the playhead under */
+    int32_t open = bh - 2 - t->p[P_SLDEPTH] * (bh - 2) / 127;   /* px a closed GATE step keeps */
     uint16_t col = mode == SL_OFF ? T_DIM : c;
     for (i = 0; i < 16u; i++) {
         int32_t x = bar_x(i), y;
         if ((pat >> i) & 1u) {
-            cv_rrect(x, 8, 9, 72, 2, mode == SL_OFF ? T_RAISE : col, T_SURF);
+            cv_rrect(x, 12, 9, bh, 2, mode == SL_OFF ? T_RAISE : col, T_SURF);
         } else if (mode == SL_STUT) {
-            for (y = 8; y < 80; y += 4)
+            for (y = 12; y < bot; y += 4)
                 cv_rect(x, y, 9, 1, col);
         } else {
-            cv_rrect(x, 77, 9, 3, 1, T_RAISE, T_SURF);
+            cv_rrect(x, bot - 3, 9, 3, 1, T_RAISE, T_SURF);
             if (open > 3)
-                cv_rrect(x, 80 - open, 9, open, 2, T_RAISE, T_SURF);
+                cv_rrect(x, bot - open, 9, open, 2, T_RAISE, T_SURF);
         }
         if (mode != SL_OFF && i == cur)
-            cv_rect(x, 84, 9, 2, T_ACCENT);
+            cv_rect(x, bot + 5, 9, 2, T_ACCENT);
     }
 }
 /* (Skiff) DUCK page (duck.c): the track's level over one bar of its source's steps (four beats; the source's DIV,
@@ -810,9 +813,12 @@ static void graph_duck(const track_t *t, uint16_t c)
     uint32_t src = (uint32_t)t->p[P_DKSRC], k = (uint32_t)(t - trk), i, x, nh = 0;
     uint32_t bar = 4u * beat_samples(), per, len, nb, rel, hit[NSTEP];
     const track_t *s;
-    cv_rect(8, 10, 224, 62, T_RAISE);
-    if (!src || src > NTRK || src - 1u == k)
+    int32_t bh = PH - 46;                            /* ((the relayout v3) the box 12 .. 12 + bh, the hits 8 px under */
+    if (!src || src > NTRK || src - 1u == k) {       /* ((the relayout v3) OFF: what to do, not an empty box) */
+        panel_note("DUCK OFF", "[K1] A TRACK TO DUCK UNDER", 0);
         return;
+    }
+    cv_rect(8, 12, 224, bh, T_RAISE);
     s = &trk[src - 1u];
     per = div_samples((uint32_t)s->p[P_SDIV]);
     len = s->p[P_SLEN] > 0 ? (uint32_t)s->p[P_SLEN] : 1u;
@@ -822,7 +828,7 @@ static void graph_duck(const track_t *t, uint16_t c)
         uint32_t l = step_lanes(&s->step[i % len]);
         if (drum_track(s) ? l & 1u : l) {
             hit[nh++] = i * per;
-            cv_rect(8 + (int32_t)(i * per / (bar / 224u)), 78, 3, 8, T_TRK(src - 1u));
+            cv_rect(8 + (int32_t)(i * per / (bar / 224u)), 20 + bh, 3, 10, T_TRK(src - 1u));
         }
     }
     for (x = 0; x < 224u; x++) {
@@ -832,9 +838,9 @@ static void graph_duck(const track_t *t, uint16_t c)
         if (nh) {
             uint32_t dt = j ? tau - hit[j - 1u] : tau + bar - hit[nh - 1u];
             if (dt < rel)
-                dip = 62u * (uint32_t)t->p[P_DKAMT] * ((rel - dt) / (rel / 1024u + 1u)) / (127u * 1024u);
+                dip = (uint32_t)bh * (uint32_t)t->p[P_DKAMT] * ((rel - dt) / (rel / 1024u + 1u)) / (127u * 1024u);
         }
-        cv_rect(8 + (int32_t)x, 10 + (int32_t)dip, 1, 62 - (int32_t)dip, c);
+        cv_rect(8 + (int32_t)x, 12 + (int32_t)dip, 1, bh - (int32_t)dip, c);
     }
 }
 /* MOD page: the four slots as rows "1 LFO > CUT +50%", the one KNOB 2..4 edit selected, slots that do
@@ -1510,9 +1516,10 @@ static void note_line(int32_t y, const char *s, uint16_t fg)   /* centred S; "[K
 static void panel_note(const char *a, const char *b, const char *c)
 {
     GFX_HOOK_ALIGN(0, 0, 240, 0, AL_H, "panel note centred");
-    cv_text_in(0, 30, 240, &AF_M, a, T_TEXT, T_SURF);
-    if (b) note_line(60, b, T_MID);
-    if (c) note_line(82, c, T_DIM);
+    int32_t y = (PH - 60) / 2 - cv_oy;               /* ((the relayout v3) the three lines centred in the panel */
+    cv_text_in(0, y, 240, &AF_M, a, T_TEXT, T_SURF);
+    if (b) note_line(y + 30, b, T_MID);
+    if (c) note_line(y + 52, c, T_DIM);
 }
 /* the same title led by an icon (16 px, the accent's: the header message's, ui_draw.c draw_head) in the middle of
  * the panel: the title's capitals centred up and down in it, the icon's ink on them; across, the pair centred by
@@ -2508,6 +2515,7 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
     cv_bg = T_SURF;                                  /* (text drawn with cv_text lands on it) */
     cv_oy = GOY + pad;                               /* graphs on a 100 px scale */
     if (fr.on) {
+        cv_oy = 0;
         graph_steps(t, c);                           /* ((2.5) a FREE TAKE's picker: the track's steps, as PATTERN's) */
     } else if (ui.home) {
         cv_oy = 0;
@@ -2517,19 +2525,20 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
             graph_tracks();                          /* Skiff: the four tracks (ui_home.c) */
     } else {
         switch (pg->graph) {
-        case GR_ADSR:
-            cv_oy = GOY;
-            graph_ht = 100 + 2 * pad;
+        case GR_ADSR:                                /* ((the relayout v3) the panel's height, 10 px clear of its ends) */
+            cv_oy = 10;
+            graph_ht = PH - 20;
             graph_adsr(t, c);
             graph_ht = 100;
             break;
         case GR_LFO:
-            cv_oy = GOY;
-            graph_ht = 100 + 2 * pad;
+            cv_oy = 10;
+            graph_ht = PH - 20;
             graph_lfo(t, c);
             graph_ht = 100;
             break;
         case GR_STEPS:
+            cv_oy = 0;
             graph_steps(t, c);
             break;
         case GR_FEEL:                                /* (Skiff 2.0) FEEL: the tiles, each step's value (a drum track: */
@@ -2547,6 +2556,7 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
                 graph_roll(t, c);
             break;
         case GR_SCALE:
+            cv_oy = 0;
             graph_scale(t, c);
             break;
         case GR_CHORD:
@@ -2558,12 +2568,15 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
             graph_follow(t);
             break;
         case GR_FX:
+            cv_oy = 0;
             graph_fx(t, c);
             break;
         case GR_SLCR:
+            cv_oy = 0;
             graph_slicer(t, c);
             break;
         case GR_DUCK:                                /* (Skiff) */
+            cv_oy = 0;
             graph_duck(t, c);
             break;
         case GR_MOD:                                 /* ((2.0, D 1A) from the panel's top, as the mockup) */
@@ -2605,9 +2618,11 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
             graph_events();
             break;
         case GR_LANES:                               /* (Skiff U3, R6) */
+            cv_oy = 0;
             graph_lanes(t, c);
             break;
         case GR_LMIX:                                /* ((2.0, #36) LANE MIX) */
+            cv_oy = 0;
             graph_lmix(t, c);
             break;
         case GR_DRIVE:                               /* (Skiff phase 9; U5, V1: ui_pgraph.c, from the panel's top) */
