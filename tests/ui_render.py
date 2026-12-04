@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
 """PPM -> PNG for the UI renders of tests/ui_render.c (Pillow). Under OUTDIR (default build/ui_new):
-  (the STEP page's piano roll scenes, roll_* step chance drum: also in build/ui_roll/<PALETTE>_<screen>.png)
-  <PALETTE>/<screen>.png   240 x 240, true size
-  sheet_<PALETTE>.png      every screen of one palette, 1x, with its name
+  (the STEP page's piano roll scenes, roll_* step chance drum: also in build/ui_roll/SKIFF_<screen>.png)
+  SKIFF/<screen>.png   240 x 240, true size ((the relayout) SKIFF's palette, the one look: THEME, HI-CON, CUSTOM gone)
+  sheet_SKIFF.png      every screen, 1x, with its name
 With SLOTDIR (ui_render.py OUTDIR SLOTDIR): its filmstrips of the rolling digits, SLOTDIR/*.ppm -> *.png.
 """
 import sys
@@ -14,32 +14,25 @@ from PIL import Image, ImageDraw
 
 out = Path(sys.argv[1] if len(sys.argv) > 1 else "build/ui_new")
 shots = {}
-for f in sorted((out / "ppm").glob("*.ppm")):
+for f in sorted((out / "ppm").glob("SKIFF_*.ppm")):     # (an older render's HI-CON_ and CUSTOM_ files: left alone)
     pal, name = f.stem.split("_", 1)
-    styled = pal in ("CUSTOM",)                                                  # (#27) THEME CUSTOM:
-                                                                                 # CUSTOM_<PALETTE>_<screen>
-    if styled:
-        p2, name = name.split("_", 1)
-        pal = f"{pal}_{p2}"
     (out / pal).mkdir(parents=True, exist_ok=True)
     img = Image.open(f).convert("RGB")
     img.save(out / pal / f"{name}.png")
     shots.setdefault(pal, []).append((name, img))
-    if styled:
-        continue
-    if pal in ("SKIFF", "HI-CON") and (name.startswith("perform_") or name == "menu_hold"):   # the FX layer's screens
+    if name.startswith("perform_") or name == "menu_hold":   # the FX layer's screens
         (out.parent / "ui_fx").mkdir(parents=True, exist_ok=True)
         img.save(out.parent / "ui_fx" / f"{pal}_{name}.png")
-    if pal in ("SKIFF", "HI-CON") and (name.startswith("layer_") or name.startswith("perform_")):   # the quick layers
+    if name.startswith("layer_") or name.startswith("perform_"):   # the quick layers
         (out.parent / "ui_layers").mkdir(parents=True, exist_ok=True)
         img.save(out.parent / "ui_layers" / f"{pal}_{name}.png")
     if name.startswith("roll_") or name in ("step", "chance", "drum"):   # the STEP page's piano roll (and the grid)
         (out.parent / "ui_roll").mkdir(parents=True, exist_ok=True)
         img.save(out.parent / "ui_roll" / f"{pal}_{name}.png")
-    if pal in ("SKIFF", "HI-CON") and (name.startswith("name_") or name in ("project_named", "user_foot")):
+    if name.startswith("name_") or name in ("project_named", "user_foot"):
         (out.parent / "ui_name").mkdir(parents=True, exist_ok=True)   # NAME (src/ui_name.c) and the names it shows
         img.save(out.parent / "ui_name" / f"{pal}_{name}.png")
-for pal in ("SKIFF", "HI-CON"):   # DIGITAL's 8 algorithm charts (+ OP LEVEL): x3, the panel, in build/ui_alg/
+for pal in ("SKIFF",):   # DIGITAL's 8 algorithm charts (+ OP LEVEL): x3, the panel, in build/ui_alg/
     algs = [(n, im) for n, im in shots.get(pal, []) if n.startswith("alg_") or n == "op_level"]
     if not algs:
         continue
@@ -64,7 +57,7 @@ for pal, items in shots.items():
         sheet.paste(img, (x, y))
         d.text((x, y + 242), name, fill=(235, 235, 235))
     sheet.save(out / f"sheet_{pal}.png")
-print(f"ui_render: PNGs in {out}/<palette>/ and {out}/sheet_<palette>.png")
+print(f"ui_render: PNGs in {out}/SKIFF/ and {out}/sheet_SKIFF.png")
 if len(sys.argv) > 2:
     for f in sorted(Path(sys.argv[2]).glob("*.ppm")):
         Image.open(f).convert("RGB").save(f.with_suffix(".png"))

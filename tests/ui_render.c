@@ -4,7 +4,7 @@
  * checks and the host draw cost.
  *   ui_render OUTDIR [SLOTDIR]   (run by tests/run_tests.sh; tests/ui_render.py makes the PNGs;
  *                                 SLOTDIR: filmstrips of the rolling digits, GREY MONO and GREEN)
- * Layout lint, over every screen below in every palette, every page of every engine and every value of every
+ * Layout lint, over every screen below ((the relayout) in SKIFF's palette, the one look), every page of every engine and every value of every
  * column: the ink box of every text and icon drawn (gfx.c GFX_HOOK_TEXT) as it lands on the screen. A finding:
  * a box off the screen, cut by its canvas, partly covered by a later strip or fill, overlapping another box, or
  * ellipsised when it is not free text (labels and values must fit; names and messages may be ellipsised), or
@@ -15,12 +15,12 @@
  * GREY: every pixel of every screen is RGB565 gray (R = B, G = 2 R). MONO (black and white, blended per channel):
  * every pixel is neutral (R = B, G within 2 of 2 R).
  * (Skiff U2: BLOCKS is the only look; FLAT and LINE, and LINE's dividers, are retired.)
- * Rolling digits: every frame of a header BPM roll and a card roll, up and down, in every palette (lint, GREY, MONO).
+ * Rolling digits: every frame of a header BPM roll and a card roll, up and down (lint).
  * FM6 charts (ui_graph.c graph_fm6, its parts through FM6_CHART_HOOK), every algorithm and every chart drawn: no two
  * operator boxes overlapping or touching, no route, loop, bus or label inside a box or touching one it does not
  * connect, no two nets (one gap's routes that share an operator, the output, the loop, the label) sharing or
  * touching a pixel, everything inside the panel.
- * Output: OUTDIR/ppm/<PALETTE>_<screen>.ppm for SKIFF HI-CON, OUTDIR/report.txt (findings, ellipsised
+ * Output: OUTDIR/ppm/SKIFF_<screen>.ppm, OUTDIR/report.txt (findings, ellipsised
  * free text, the draw cost), OUTDIR/text_audit.tsv (GREY, per screen: texts, icons and keycaps with their ink-box px,
  * the ellipsised ones, the texts closer than 2 px to their cell's edge, the words).
  * Alignment (gfx.c GFX_HOOK_ALIGN): every place where a text, icon or keycap is meant to sit centred (in a cell, a
@@ -28,7 +28,7 @@
  * line, a word on its keycap's, a unit on its value's baseline) declares its box; the ink drawn there (a text: its
  * glyphs' boxes across, its capitals' band up and down; an icon: its cell's nibbles; a keycap: its pill; also the
  * keycaps' labels in their pills, from the data, and rows of keys or bars against their panel) is measured against
- * it, on every screen above in FLAT and LINE and every palette, the page / value sweep, and align_sweeps (every value
+ * it, on every screen above, the page / value sweep, and align_sweeps (every value
  * each place can show). 0.5 px is the odd pixel left over (it goes left / up); 1 px or more is a finding.
  * OUTDIR/align.txt: per place, how often measured, the worst offsets and where.
  * (Skiff 2.0) With UI_GOLDEN=FILE, every picture written (and each roll film) is hashed and compared with FILE
@@ -540,7 +540,7 @@ static void audit_scene(const char *name)
 static void hk_ink(uint16_t ink, uint16_t bg)
 {
     if (ink != bg) return;
-    if (nink < 20u) fprintf(rep, "%s: ink %04x drawn on its own colour (%s)\n", cur_name, ink, UI_PALETTES[settings.palette % NPALETTES].name);
+    if (nink < 20u) fprintf(rep, "%s: ink %04x drawn on its own colour (%s)\n", cur_name, ink, "SKIFF");
     nink++;
 }
 /* (Skiff 2.0) the UI golden: an FNV-1a 64 of every picture written, compared at the end with the file UI_GOLDEN names
@@ -619,7 +619,7 @@ static void write_ppm(const char *dir, const char *pal, const char *name)
 }
 
 /* ------------------------------------------------------------------ the screens --- */
-static void pal(uint32_t p) { settings.palette = p; palette_set(p); }
+static void pal(void) { settings.palette = 0; palette_init(); }   /* ((the relayout) SKIFF's, the one look) */
 static void state(void)                          /* a playing song with steps on every track */
 {
     uint32_t i;
@@ -638,9 +638,6 @@ static void state(void)                          /* a playing song with steps on
         slc_man_save = smx_save = 0;                 /* ((#21) samples too) */
     }
 #endif
-    for (i = 0; i < SCOPE_N; i++)                 /* a stand-in signal for the scope */
-        scope_buf[i] = (int16_t)((int32_t)((i * 37u) % 128u) * 200 - 12800 + (int32_t)((i % 32u) < 16u ? 3000 : -3000));
-    scope_w = 0;
 }
 /* (2.0, #35) USR1 a kit, MY KIT: host_slot_make's sound under seven lanes' notes, none under BELL's */
 static void host_kit_make(void)
@@ -888,11 +885,6 @@ static void mock_state(int s)
     ui_power_on();
     usb.config = 0;
     song.batt_raw = 600;
-    for (i = 0; i < SCOPE_N; i++) {                  /* a saw with a little second harmonic */
-        double ph = fmod(i / 64.0, 1.0);
-        scope_buf[i] = (int16_t)((ph * 2.0 - 1.0) * 9000.0 + sin(i * 0.4908) * 2500.0);
-    }
-    scope_w = 0;
     song.playing = 1;
     song.g[G_BPM] = 124;
     clk_pos = 0; clk_step = 8; cin_total = cin_left = 0;   /* (as state()) */
@@ -1226,12 +1218,8 @@ static void setup(int s)
         TSEL->p[P_LRATE] = 56; TSEL->p[P_LFADE] = 60; TSEL->lfo_t = LFO_WIN * 7u / 10u;
         go_title("LFO");
         break;
-    case S_HOME_SCOPE:                               /* (Skiff N8) HOME tapped on HOME: the scope, a note in it (441 Hz
-                                                      * and two harmonics, as audio.c would have left it) */
-        for (uint32_t i = 0; i < SCOPE_N; i++)
-            scope_buf[i] = (int16_t)(12000.0 * sin(6.2831853 * i / 100.0) + 4500.0 * sin(6.2831853 * i / 50.0 + 0.7) +
-                                     1800.0 * sin(6.2831853 * i / 33.3 + 1.9));
-        scope_w = 0;
+    case S_HOME_SCOPE:                               /* (Skiff N8) HOME tapped on HOME: the scope, SKIFF's sea ((the
+                                                      * relayout) the output's trace, HI-CON's, gone) */
         ui.home = 1;
         ui.home_scope = 1;
         break;
@@ -1809,7 +1797,7 @@ static void setup(int s)
     case S_MENU_LEDS: ui.menu = 1; ui.menu_sel = MI_LEDS; settings_leds = LEDS_INV; break;
     case S_MENU_END: ui.menu = 1; ui.menu_sel = MI_COUNT - 1u; ui_prefs = 0xFF; ui_rec_prefs = 0x2A; break;   /* the last row,
                                                      * every flag set (CLICK ON, LEVEL HIGH, COUNT-IN 2 BARS) */
-    /* the MENU's tabs (1.0.5): menu DISPLAY (COLOR), menu_hold CONTROL, menu_speaker AUDIO, menu_system SYSTEM (USB
+    /* the MENU's tabs (1.0.5): menu DISPLAY (ANIM), menu_hold CONTROL, menu_speaker AUDIO, menu_system SYSTEM (USB
      * SERIAL); menu_slide: from DISPLAY to CONTROL with ANIM ON, the frame half way (draw) */
     case S_MENU_SYSTEM: ui.menu = 1; ui.menu_sel = (uint8_t)mtab_first(MTAB_SYSTEM); break;   /* ((Skiff 2.0) USB SERIAL, or a
                                                                                          * release's RESTORE LAST) */
@@ -2108,7 +2096,7 @@ static void sweep_columns(void)
             continue;                                    /* (DIGITAL without FELUCCA_FM4: no track has it) */
         for (i = 0; i < NPAGES; i++) {
             state();
-            pal(UI_SKIFF_INDEX);
+            pal();
             eng(e);
             ui.home = 0; ui.page = (uint8_t)i; page_entered();
             if (!page_visible(i)) continue;
@@ -2136,7 +2124,7 @@ static void sweep_columns(void)
             lint();
             sweep_motion();
         }
-        state(); pal(UI_SKIFF_INDEX); eng(e); go_home();   /* HOME's four knobs of this engine */
+        state(); pal(); eng(e); go_home();   /* HOME's four knobs of this engine */
         snprintf(name, sizeof name, "%s/HOME", ENGINES[e]->name);
         cur_name = name;
         draw(-1);
@@ -2145,7 +2133,7 @@ static void sweep_columns(void)
     }
     for (e = 0; e < 4u; e++) {                           /* the MOD page: every source and destination */
         int32_t v;
-        state(); pal(UI_SKIFF_INDEX); go_title("MOD");
+        state(); pal(); go_title("MOD");
         cur_name = "MOD sweep";
         for (v = 0; v < MD_N; v++) {
             TSEL->p[P_M1SRC] = (int16_t)(v % MS_N); TSEL->p[P_M1DST] = (int16_t)v; TSEL->p[P_M1AMT] = (int16_t)(e * 40 - 64);
@@ -2159,7 +2147,7 @@ static void sweep_columns(void)
 /* the rolling digits (ui_draw.c roll_*): GLOBAL, SELECT and KNOB 4 turned together, BPM 129 -> 130 in the header
  * and TUNE 19 -> 20 on a card, then back. Every frame is linted and (GREY, MONO) checked for gray; with a directory,
  * filmstrips of both (each frame side by side, x4: the static frame before, then the roll's frames) as
- * DIR/<PALETTE>_bpm_roll.ppm and DIR/<PALETTE>_card_roll.ppm, the up roll above the down roll. */
+ * DIR/SKIFF_bpm_roll.ppm and DIR/SKIFF_card_roll.ppm, the up roll above the down roll. */
 #define FS_N (1u + ROLL_FRAMES)                   /* frames per filmstrip row */
 #define FS_Z 4u                                   /* zoom */
 #define FS_GAP 2u                                 /* px between frames, before the zoom */
@@ -2202,15 +2190,15 @@ static void roll_frames(const char *dir)
     static uint8_t cimg[(FS_N * (COL_W + FS_GAP) + FS_GAP) * FS_Z * (2u * (COL_H + FS_GAP) + FS_GAP) * FS_Z * 3u];
     const uint32_t biw = (FS_N * (HW + FS_GAP) + FS_GAP) * FS_Z, bih = (2u * (HH + FS_GAP) + FS_GAP) * FS_Z;
     const uint32_t ciw = (FS_N * (COL_W + FS_GAP) + FS_GAP) * FS_Z, cih = (2u * (COL_H + FS_GAP) + FS_GAP) * FS_Z;
-    uint32_t p, row, k;
-    for (p = 0; p < NPALETTES; p++) {
+    uint32_t row, k;
+    {
         char name[64];
         memset(bimg, 90, sizeof bimg);
         memset(cimg, 90, sizeof cimg);
-        state(); song.playing = 0; pal(p);
+        state(); song.playing = 0; pal();
         song.g[G_BPM] = 129; song.g[G_SWING] = 19;
         go_title("GLOBAL");
-        snprintf(name, sizeof name, "%s/roll", UI_PALETTES[p].name);
+        snprintf(name, sizeof name, "SKIFF/roll");
         cur_name = name;
         draw(-1);
         for (k = 0; k < 8u; k++) { ui.hot_t = 0; ui.bpm_t = 0; ui_draw(); }   /* settled, nothing hot */
@@ -2232,13 +2220,11 @@ static void roll_frames(const char *dir)
             }
             for (k = 0; k < 8u; k++) ui_draw();
         }
-        if (p < NPALETTES) {
-            ug_add(UI_PALETTES[p].name, "bpm_roll", bimg, sizeof bimg);
-            ug_add(UI_PALETTES[p].name, "card_roll", cimg, sizeof cimg);
-            if (dir) {
-                roll_film_save(dir, UI_PALETTES[p].name, "bpm_roll", bimg, biw, bih);
-                roll_film_save(dir, UI_PALETTES[p].name, "card_roll", cimg, ciw, cih);
-            }
+        ug_add("SKIFF", "bpm_roll", bimg, sizeof bimg);
+        ug_add("SKIFF", "card_roll", cimg, sizeof cimg);
+        if (dir) {
+            roll_film_save(dir, "SKIFF", "bpm_roll", bimg, biw, bih);
+            roll_film_save(dir, "SKIFF", "card_roll", cimg, ciw, cih);
         }
     }
 }
@@ -2252,7 +2238,7 @@ static void roll_cost(void)
     uint64_t px_roll = 0, bl_roll = 0, nroll = 0, px_full = 0, bl_full = 0;
     for (i = 0; i < N; i++) {
         clock_t c0;
-        state(); song.playing = 0; pal(1);
+        state(); song.playing = 0; pal();
         song.g[G_BPM] = 129; song.g[G_SWING] = 19;
         go_title("GLOBAL");
         draw(-1);
@@ -2288,7 +2274,7 @@ static void align_sweeps(void)
     int32_t v;
     if (nul) rep = nul;                              /* (not lint scenes: their draws pile up) */
     {                                                   /* ((Skiff U2) BLOCKS, the only look) */
-        state(); pal(UI_SKIFF_INDEX);
+        state(); pal();
         cur_name = "sweep: cushions";
         for (k = 0; k < NTRK; k++)
             for (i = 0; i < 3u; i++) {
@@ -2347,7 +2333,7 @@ static void align_sweeps(void)
                 draw_countin();
             }
         cin_total = cin_left = 0;
-        state(); pal(UI_SKIFF_INDEX);
+        state(); pal();
         cur_name = "sweep: NAME";
         song.playing = 0; go_page(GR_USER); name_open(NK_USER_SAVE, 6);
         for (k = 0; k < 2u; k++) {                       /* ABC, 123: every key cycling, every letter typed next */
@@ -2374,7 +2360,7 @@ static void align_sweeps(void)
             cv_begin(240, H_GRAPH, T_SURF);
             graph_roll(TSEL, T_THEME);
         }
-        state(); pal(UI_SKIFF_INDEX);
+        state(); pal();
         cur_name = "sweep: drum kits";
         for (k = 0; k < 4u; k++) {
             drum(k);
@@ -2384,7 +2370,7 @@ static void align_sweeps(void)
                 graph_grid(TSEL, T_THEME);
             }
         }
-        state(); pal(UI_SKIFF_INDEX);
+        state(); pal();
         cur_name = "sweep: mixer";
         go_page(GR_TRK);
         for (v = 0; v < 128; v++) {
@@ -2445,8 +2431,8 @@ static void al_table(void)
             al_count, al_nst, al_fail, al_lost);
 }
 
-/* ((fork) the screen library, tools/screens/library.py) SCREENS_DIR set: every scene and every page, in SKIFF and HI-CON,
- * as SCREENS_DIR/ppm/<PAL>_scene_<name>.ppm and <PAL>_page_<engine>_<page>.ppm, and SCREENS_DIR/screens.tsv: what each
+/* ((fork) the screen library, tools/screens/library.py) SCREENS_DIR set: every scene and every page ((the relayout) in
+ * SKIFF's palette, the one look), as SCREENS_DIR/ppm/SKIFF_scene_<name>.ppm and SKIFF_page_<engine>_<page>.ppm, and SCREENS_DIR/screens.tsv: what each
  * shows (its surface: page, home, layer, shift, menu tab, dialog, name, about, system; its page and engine; flags) */
 static void scr_slug(char *d, uint32_t n, const char *s)
 {
@@ -2485,13 +2471,9 @@ static void scr_meta(FILE *t, const char *id, int s)
 }
 static int screens_out(const char *dir)
 {
-    static const char *const PALS[2] = {"SKIFF", "HI-CON"};
     char path[512], id[96], es[24], ps[24];
-    uint32_t s, q, p, e, i, pi[2] = {UI_SKIFF_INDEX, UI_SKIFF_INDEX};
+    uint32_t s, q, e, i;
     FILE *t;
-    for (p = 0; p < NPALETTES; p++)
-        for (q = 0; q < 2u; q++)
-            if (!strcmp(UI_PALETTES[p].name, PALS[q])) pi[q] = p;
     snprintf(path, sizeof path, "%s/screens.tsv", dir);
     if (!(t = fopen(path, "w"))) { fprintf(stderr, "cannot write %s\n", path); return 1; }
     fprintf(t, "id\tsurface\tengine\tfam\tpage\tflags\n");
@@ -2499,13 +2481,11 @@ static int screens_out(const char *dir)
         if (!FELUCCA_FM4 && (s == S_OP_ENV || (s >= S_ALG1 && s <= S_OP_LEVEL)))
             continue;
         snprintf(id, sizeof id, "scene_%s", S_NAME[s]);
-        for (q = 0; q < 2u; q++) {
-            setup((int)s);
-            pal(pi[q]);
-            draw((int)s);
-            write_ppm(dir, PALS[q], id);
-            if (!q) scr_meta(t, id, (int)s);
-        }
+        setup((int)s);
+        pal();
+        draw((int)s);
+        write_ppm(dir, "SKIFF", id);
+        scr_meta(t, id, (int)s);
     }
     for (i = 0; i < NPAGES; i++) {                    /* every page: an engine's own (EDIT) for each engine that has it, */
         int per = PAGES[i].scope == SC_ENGINE, done = 0;   /* the others once (ANALOG's, else the first that has it) */
@@ -2520,16 +2500,16 @@ static int screens_out(const char *dir)
                 for (j = 0; j < NPAGES; j++)
                     if (j != i && !strcmp(PAGES[j].title, PAGES[i].title)) { snprintf(ps + l, sizeof ps - l, "_%u", i); break; } }
             snprintf(id, sizeof id, "page_%s_%s", es, ps);
-            for (q = 0; q < 4u; q++) {                /* (2, 3: SHIFT held, its map of the page) */
+            for (q = 0; q < 2u; q++) {                /* (1: SHIFT held, its map of the page) */
                 state(); eng(e);
                 ui.home = 0; ui.page = (uint8_t)i; page_entered();
-                ui.shift = q >= 2u;
-                pal(pi[q & 1u]);
+                ui.shift = q != 0u;
+                pal();
                 draw(-1);
-                if (q >= 2u && done) continue;          /* (the map once a page) */
-                snprintf(id, sizeof id, "%s_%s_%s", q >= 2u ? "shift" : "page", es, ps);
-                write_ppm(dir, PALS[q & 1u], id);
-                if (!(q & 1u)) scr_meta(t, id, -1);
+                if (q && done) continue;                /* (the map once a page) */
+                snprintf(id, sizeof id, "%s_%s_%s", q ? "shift" : "page", es, ps);
+                write_ppm(dir, "SKIFF", id);
+                scr_meta(t, id, -1);
             }
             done = 1;
         }
@@ -2538,19 +2518,15 @@ static int screens_out(const char *dir)
         if (!eng_ok(e)) continue;
         scr_slug(es, sizeof es, ENGINES[e]->name);
         snprintf(id, sizeof id, "home_%s", es);
-        for (q = 0; q < 2u; q++) {
-            state(); eng(e); go_home(); pal(pi[q]);
-            draw(-1);
-            write_ppm(dir, PALS[q], id);
-            if (!q) scr_meta(t, id, -1);
-        }
+        state(); eng(e); go_home(); pal();
+        draw(-1);
+        write_ppm(dir, "SKIFF", id);
+        scr_meta(t, id, -1);
         if (e) continue;
-        for (q = 0; q < 2u; q++) {                   /* (SHIFT's map of HOME, once) */
-            state(); eng(e); go_home(); ui.shift = 1; pal(pi[q]);
-            draw(-1);
-            write_ppm(dir, PALS[q], "shift_home");
-            if (!q) scr_meta(t, "shift_home", -1);
-        }
+        state(); eng(e); go_home(); ui.shift = 1; pal();   /* (SHIFT's map of HOME, once) */
+        draw(-1);
+        write_ppm(dir, "SKIFF", "shift_home");
+        scr_meta(t, "shift_home", -1);
     }
     fclose(t);
     return 0;
@@ -2560,8 +2536,7 @@ int main(int argc, char **argv)
 {
     const char *out = argc > 1 ? argv[1] : "build/ui_new";
     char path[600];
-    uint32_t p, s;
-    static const char *const SHOW[] = {"SKIFF", "HI-CON"};   /* ((Skiff, R1) THEME's; (the relayout) the two left) */
+    uint32_t s;
     if (getenv("SCREENS_DIR")) {                       /* ((fork) the screen library only (tools/screens/library.py) */
         rep = fopen("/dev/null", "w");
         return screens_out(getenv("SCREENS_DIR"));
@@ -2583,7 +2558,7 @@ int main(int argc, char **argv)
     }
     if (audf) fprintf(audf, "screen\ttexts\ttext_px\ticons\ticon_px\tkeycaps\tkeycap_px\tellipsised\ttight\twords\ttight_list\n");
     {   /* the lint itself: an overlap, a value too wide for its column, a text past its canvas, one past its cell */
-        state(); pal(0); cur_name = "self-test";
+        state(); pal(); cur_name = "self-test";
         nscr = npend = 0;
         cv_begin(COL_W, COL_H, T_BG);
         cv_text(0, 0, &AF_S, "AAAA", T_TEXT);
@@ -2610,54 +2585,19 @@ int main(int argc, char **argv)
         fprintf(rep, "(self-test: %u findings above are expected)\n\n", nfind);
         nfind = 0;
     }
-    for (p = 0; p < NPALETTES; p++)
-        for (s = 0; s < S_COUNT; s++) {
-            char name[64];
-            uint32_t k;
-            if (!FELUCCA_FM4 && (s == S_OP_ENV || (s >= S_ALG1 && s <= S_OP_LEVEL)))
-                continue;                           /* (DIGITAL's own screens: FELUCCA_FM4=1 only) */
-            snprintf(name, sizeof name, "%s/%s", UI_PALETTES[p].name, S_NAME[s]);
-            cur_name = name;
-            setup((int)s);
-            pal(p);
-            if (p == UI_SKIFF_INDEX) aud = audf;
-            draw((int)s);
-            lint();
-            if (p == UI_SKIFF_INDEX) { audit_scene(S_NAME[s]); aud = 0; }
-            for (k = 0; k < sizeof SHOW / sizeof SHOW[0]; k++)
-                if (!strcmp(UI_PALETTES[p].name, SHOW[k])) write_ppm(out, SHOW[k], S_NAME[s]);
-        }
-    {   /* (Skiff #27) THEME CUSTOM: every screen in a set of the user's (a dusk: slate, warm white, orange, mint; the six
-         * tracks' own), stored and in use as the editor's COLORS leaves it, in each look's faces and widgets, linted;
-         * OUTDIR/ppm/CUSTOM_<look>_<screen>.ppm (design/mock_c27.py) */
-        static const uint16_t CC[11] = {RGB(16, 24, 32), RGB(28, 40, 54), RGB(242, 232, 216), RGB(255, 154, 60),
-                                        RGB(127, 224, 200), RGB(255, 107, 107), RGB(255, 209, 102), RGB(6, 214, 160),
-                                        RGB(76, 201, 240), RGB(199, 125, 255), RGB(244, 162, 97)};
-        static const uint8_t LOOKS[2] = {UI_SKIFF_INDEX, 1u};   /* (SKIFF, HI-CON) */
-        uint32_t n0 = nfind, k, l;
-        for (l = 0; l < 2u; l++)
-            for (s = 0; s < S_COUNT; s++) {
-                char name[64], tag[24];
-                if (!FELUCCA_FM4 && (s == S_OP_ENV || (s >= S_ALG1 && s <= S_OP_LEVEL)))
-                    continue;
-                snprintf(tag, sizeof tag, "CUSTOM_%s", UI_PALETTES[LOOKS[l]].name);
-                snprintf(name, sizeof name, "%s/%s", tag, S_NAME[s]);
-                cur_name = name;
-                setup((int)s);
-                for (k = 0; k < 11u; k++) {
-                    CPAL_COLS[2u * k] = (uint8_t)CC[k];
-                    CPAL_COLS[2u * k + 1u] = (uint8_t)(CC[k] >> 8);
-                }
-                CPAL_BYTE = (uint8_t)(3u | LOOKS[l] << 2);
-                settings.palette = LOOKS[l];
-                theme_apply();
-                draw((int)s);
-                lint();
-                write_ppm(out, tag, S_NAME[s]);
-            }
-        CPAL_BYTE = 0;
-        ux_cpal = 0;
-        fprintf(rep, "(#27) THEME CUSTOM (every screen, both looks): %u lint findings\n", nfind - n0);
+    for (s = 0; s < S_COUNT; s++) {                  /* ((the relayout) SKIFF's palette: THEME, HI-CON and CUSTOM gone) */
+        char name[64];
+        if (!FELUCCA_FM4 && (s == S_OP_ENV || (s >= S_ALG1 && s <= S_OP_LEVEL)))
+            continue;                               /* (DIGITAL's own screens: FELUCCA_FM4=1 only) */
+        snprintf(name, sizeof name, "SKIFF/%s", S_NAME[s]);
+        cur_name = name;
+        setup((int)s);
+        pal();
+        aud = audf;
+        draw((int)s);
+        lint();
+        audit_scene(S_NAME[s]); aud = 0;
+        write_ppm(out, "SKIFF", S_NAME[s]);
     }
     {   /* every FM6 chart (the lint above, fmp_check, runs on each), in GREY: gray */
         uint32_t a, c0 = fmp_charts;
@@ -2665,7 +2605,7 @@ int main(int argc, char **argv)
             char name[32];
             snprintf(name, sizeof name, "FM6 ALG %u", a);
             cur_name = name;
-            state(); pal(UI_SKIFF_INDEX); eng(ENGI_FM6); TSEL->p[P_E0] = (int16_t)a; go_title("EDIT 1");
+            state(); pal(); eng(ENGI_FM6); TSEL->p[P_E0] = (int16_t)a; go_title("EDIT 1");
             draw(-1);
             lint();
         }
@@ -2684,7 +2624,7 @@ int main(int argc, char **argv)
         for (k = 0; k < sizeof COST / sizeof COST[0]; k++) {
             clock_t c0;
             uint64_t px, nt;
-            setup(COST[k]); pal(1);
+            setup(COST[k]); pal();
             draw(COST[k]);
             px_visited = n_text = 0;
             c0 = clock();
@@ -2695,7 +2635,7 @@ int main(int argc, char **argv)
         }
         {
             clock_t c0;
-            setup(S_HOME); pal(1); draw(S_HOME);
+            setup(S_HOME); pal(); draw(S_HOME);
             px_visited = n_text = 0;
             c0 = clock();
             for (i = 0; i < N * 4; i++) { ui_draw(); nscr = npend = 0; }
@@ -2707,7 +2647,7 @@ int main(int argc, char **argv)
             for (k = 0; k < 3u; k++) {
                 clock_t c0;
                 double tg, ti;
-                setup(G[k]); pal(1); draw(G[k]);
+                setup(G[k]); pal(); draw(G[k]);
                 c0 = clock();
                 for (i = 0; i < N * 4; i++) { ui.force = 1; draw_graph(); ui.force = 0; nscr = npend = 0; }
                 tg = (double)(clock() - c0) / CLOCKS_PER_SEC / (N * 4) * 1e6;
@@ -2732,9 +2672,9 @@ int main(int argc, char **argv)
             "charts linted; %u cards linted with MOTION's icon\n", nfind, nink, nfree, nsweep, fmp_charts, nmotion);
     if (!nmotion) { fprintf(stderr, "ui_render: the MOTION sweep marked no card\n"); nfind++; }
     fclose(rep);
-    printf("ui_render: %u screens x %u palettes + the page/value sweep; %u lint findings, %u ellipsised free texts (%u distinct), "
+    printf("ui_render: %u screens + the page/value sweep; %u lint findings, %u ellipsised free texts (%u distinct), "
            "%u inks on their own colour; report %s\n",
-           (unsigned)(S_COUNT - (FELUCCA_FM4 ? 0 : 1 + S_OP_LEVEL - S_ALG1 + 1)), (unsigned)NPALETTES, nfind, nfree, nfree_seen, nink,
+           (unsigned)(S_COUNT - (FELUCCA_FM4 ? 0 : 1 + S_OP_LEVEL - S_ALG1 + 1)), nfind, nfree, nfree_seen, nink,
            path);
     printf("ui_render: alignment: %u measurements of %u places, %u off by 1 px or more%s\n", al_count, al_nst - 1u, al_fail,
            al_fail ? " (see align.txt)" : "");

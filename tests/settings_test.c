@@ -23,7 +23,6 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 #include "../firmware/src/gfx.c"
 #include "../firmware/src/panel.c"
 static void settings_save(void) {}
-static void theme_apply(void) { palette_set(settings.palette); }   /* (ui.c's: THEME CUSTOM is editor_test's) */
 #if __has_include("../firmware/src/favorites.c")
 #include "../firmware/src/favorites.c"
 #endif
@@ -39,27 +38,26 @@ int main(void)
     original.favorites.user = 1u << 31; original.favorites.filter = 1;
     p = original;
     assert(settings_import(&p, sizeof p) == 1); settings_init();
-    assert(settings.palette == UI_SKIFF_INDEX && fx_lowcut && settings.zoom && panel.enc[0] == 3);
-    assert(p.palette == palette_to_stored(UI_SKIFF_INDEX));       /* migrated in place */
-    {   /* (Skiff, R1) THEME: SKIFF HI-CON ((the relayout) PAPER CRYPT NEON QUARK gone: SKIFF). Every old id maps to one (the eleven before THEME: PAL_TAG +
-         * index; Felucca's twenty: below 20; a palette gone: SKIFF); THEME's ids round trip; anything else is SKIFF */
+    assert(!settings.palette && fx_lowcut && settings.zoom && panel.enc[0] == 3);
+    assert(p.palette == UI_THEME_TAG);                  /* SKIFF's id, in place ((the relayout) one look) */
+    {   /* (the relayout) THEME, HI-CON and CUSTOM gone: one look. Every id a record of before may hold (the eleven before
+         * THEME: PAL_TAG + index; Felucca's twenty: below 20; THEME's six: THEME_TAG + index) is taken, and written back
+         * as SKIFF's (THEME_TAG); anything else is refused by a backup (palette_stored_ok) */
         persist_t q = original;
-        assert(NPALETTES == 2u && !strcmp(UI_PALETTES[0].name, "SKIFF") && !strcmp(UI_PALETTES[1].name, "HI-CON"));
-        for (uint32_t i = 0; i < 20u; i++) assert(palette_from_stored(i) < NPALETTES);
-        assert(palette_from_stored(13) == UI_SKIFF_INDEX && palette_from_stored(11) == 1u && palette_from_stored(19) == 1u &&
-               palette_from_stored(0) == UI_SKIFF_INDEX);
-        assert(palette_from_stored(UI_PAL_TAG + 6u) == UI_SKIFF_INDEX && palette_from_stored(UI_PAL_TAG + 7u) == 1u &&   /* PAPER HI-CON */
-               palette_from_stored(UI_PAL_TAG + 10u) == UI_SKIFF_INDEX && palette_from_stored(UI_PAL_TAG + 0u) == UI_SKIFF_INDEX &&
-               palette_from_stored(UI_PAL_TAG + 9u) == UI_SKIFF_INDEX && palette_stored_ok(UI_PAL_TAG + 10u));   /* GREY MONO */
-        for (uint32_t i = 0; i < NPALETTES; i++) assert(palette_from_stored(palette_to_stored(i)) == i);
-        assert(palette_from_stored(40) == UI_SKIFF_INDEX && !palette_stored_ok(40) && palette_stored_ok(3) &&
-               !palette_stored_ok(UI_THEME_TAG + UI_THEME_IDS));
-        for (uint32_t i = 2; i < UI_THEME_IDS; i++) {      /* (the relayout) a saved PAPER CRYPT NEON QUARK: SKIFF */
-            q.palette = (uint8_t)(UI_THEME_TAG + i);
-            assert(palette_stored_ok(q.palette) && settings_import(&q, sizeof q) == 1 && settings.palette == UI_SKIFF_INDEX);
+        static const uint32_t OLD[] = {0, 11, 13, 19, UI_PAL_TAG + 0u, UI_PAL_TAG + 7u, UI_PAL_TAG + 10u, UI_THEME_TAG,
+                                       UI_THEME_TAG + 1u, UI_THEME_TAG + 5u};
+        for (uint32_t i = 0; i < sizeof OLD / sizeof OLD[0]; i++) {
+            q.palette = OLD[i];
+            assert(palette_stored_ok(q.palette) && settings_import(&q, sizeof q) == 1 && q.palette == UI_THEME_TAG &&
+                   !settings.palette);
+            memset(&s, 0, sizeof s); settings_export(&s);
+            assert(s.palette == UI_THEME_TAG);
         }
+        assert(!palette_stored_ok(40) && !palette_stored_ok(UI_PAL_TAG + 11u) && !palette_stored_ok(UI_THEME_TAG + UI_THEME_IDS));
         settings.magic = SETTINGS_MAGIC_OLD; settings.palette = 13; settings_init();   /* retained SET3 */
-        assert(settings.magic == SETTINGS_MAGIC && settings.palette == UI_SKIFF_INDEX);
+        assert(settings.magic == SETTINGS_MAGIC && !settings.palette && fx_lowcut);   /* (kept) */
+        settings.palette = 1; settings_init();           /* (retained HI-CON: kept settings, SKIFF) */
+        assert(!settings.palette && fx_lowcut);
         p = original; assert(settings_import(&p, sizeof p) == 1); settings_init();
     }
 #ifdef FELUCCA_FAVORITES
@@ -207,7 +205,7 @@ int main(void)
         memset(&s, 0, sizeof s); settings_export(&s); assert(s.s.prefs == (128u | 64u | 1u));
         p = original; assert(settings_import(&p, sizeof p) == 1);
     }
-    {   /* (2.0, Tier B 6) SKS1: Skiff's settings by name, the favourites alone (row 1's MIDI LEARN map and row 14's THEME
+    {   /* (2.0, Tier B 6) SKS1: Skiff's settings by name, the favourites alone (row 1's MIDI LEARN map and row 14's (retired) THEME
          * CUSTOM colours named), the room kept as read; Skiff's PER4 (bank.c's mark) read as it is, another firmware's
          * (no mark) for its own fields only */
         uint32_t i;
@@ -257,5 +255,5 @@ int main(void)
 #endif
     assert(settings_import(&p, 3) == 0 && settings_import(&p, -1) == 0);
     assert(settings_import(&p, sizeof p - 1) == 0);
-    puts("Settings: PER1/PER2/PER3 migration, palette ids, calibration, HOLD, LEDS, CLICK / COUNT-IN and independent feature preservation passed.");
+    puts("Settings: PER1/PER2/PER3 migration, palette ids (all SKIFF), calibration, HOLD, LEDS, CLICK / COUNT-IN and independent feature preservation passed.");
 }

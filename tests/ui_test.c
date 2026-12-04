@@ -95,9 +95,6 @@ static void host_pw_log(uint32_t s)
 }
 static void lcd_power(uint32_t s) { host_pw_log(s); }
 static void lcd_wake_now(void) { host_pw_log(3u); }
-#define SCOPE_N 512u                              /* audio.c: the HOME oscilloscope */
-static int16_t scope_buf[SCOPE_N];
-static uint32_t scope_w;
 static uint32_t host_blit_rows;                    /* rows blitted (what a frame draws) */
 static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *p)
 {
@@ -189,8 +186,8 @@ static void ui_power_on(void)
     ui.home = 1;
     ui.force = 1;
     panel = PANEL_DEFAULT;
-    settings.palette = UI_SKIFF_INDEX;
-    palette_set(UI_SKIFF_INDEX);
+    settings.palette = 0;
+    palette_init();
     transport_req = 0;
     panic_req = 0;
     mi_r = mi_w = midi_in_overflow = 0;
@@ -1509,18 +1506,15 @@ static int test_display_preferences(void)
     ui_power_on();
     memcpy(sounds, trk, sizeof sounds);
     hold(B_HOME);
-    ui.menu_sel = MI_COLOR;
     ui.force = 1; ui_draw();
     memcpy(before, host_screen, sizeof before);
-    settings.palette = 0; palette_set(0);
-    press(B_OCTUP);
-    bad += check("THEME OCT+ previews the next palette (HI-CON) without closing the menu",
-                 settings.palette == 1 && T_BG == UI_PALETTES[1].bg && !ux.light && ui.menu == 1 && !song.octave &&
-                 memcmp(before, host_screen, sizeof before) && !memcmp(sounds, trk, sizeof sounds));
-    bad += check("THEME KNOB 1 wraps to SKIFF ((the relayout) SKIFF HI-CON, both the pixel faces)",
-                 str_eq(MI_NAME[MI_COLOR], "THEME") && NPALETTES == 2u && &AF_S == &AF_S_PX &&
-                 (turn(EN_K1, 1), settings.palette == UI_SKIFF_INDEX) && &AF_S == &AF_S_PX &&
-                 str_eq(UI_PALETTES[UI_SKIFF_INDEX].name, "SKIFF") && str_eq(UI_PALETTES[1].name, "HI-CON"));
+    press(B_OCTDN);
+    bad += check("(the relayout) no THEME: the MENU opens on ANIM, OCT- steps it (OFF) without closing the menu, the look "
+                 "SKIFF's and the pixel faces",
+                 ui.menu_sel == MI_ANIM && MI_ANIM == 0u && (ui_prefs & PREF_ANIM_OFF) && ui.menu == 1 && !song.octave &&
+                 memcmp(before, host_screen, sizeof before) && !memcmp(sounds, trk, sizeof sounds) && T_BG == UI_BG &&
+                 &AF_S == &AF_S_PX && !settings.palette);
+    press(B_OCTUP);                                    /* (ON again: up is ON) */
     settings.lowcut = 2;
     ui.menu_sel = MI_LOWCUT;
     press(B_OCTUP);
@@ -1543,7 +1537,7 @@ static int test_display_preferences(void)
     k = ui.menu == 1 && settings.lowcut == 0u;         /* (OCT- at the first value: nothing, the menu stays) */
     press(B_HOME);
     bad += check("HOME leaves display preferences without changing musical state (OCT- no longer closes)",
-                 k && !ui.menu && settings.palette == UI_SKIFF_INDEX && !memcmp(sounds, trk, sizeof sounds));
+                 k && !ui.menu && !settings.palette && !(ui_prefs & PREF_ANIM_OFF) && !memcmp(sounds, trk, sizeof sounds));
     return bad;
 }
 
@@ -1584,20 +1578,20 @@ static int test_menu_tabs(void)
     bad += check("MENU tabs: DISPLAY CONTROL AUDIO SYSTEM MIDI ((1.3) MIDI appended), rows in a run, 6 shown fit the page; "
                  "tab gaps constant",
                  ok && MTAB_COUNT == 5u && str_eq(MTAB_NAME[0], "DISPLAY") && str_eq(MTAB_NAME[MTAB_MIDI], "MIDI") &&
-                 mtab_rows(MTAB_DISPLAY) == 5u && mtab_rows(MTAB_CONTROL) == 7u && mtab_rows(MTAB_AUDIO) == 9u &&   /* ((the relayout) LARGE, PLAYHEAD gone; (2.0) RETURN; (2.5) KEEP SENDS; AUDIO: SYNC OUT, PPQN, INVERT) */
+                 mtab_rows(MTAB_DISPLAY) == 4u && mtab_rows(MTAB_CONTROL) == 7u && mtab_rows(MTAB_AUDIO) == 9u &&   /* ((the relayout) LARGE, PLAYHEAD, THEME gone; (2.0) RETURN; (2.5) KEEP SENDS; AUDIO: SYNC OUT, PPQN, INVERT) */
                  mtab_rows(MTAB_SYSTEM) == 6u + FELUCCA_CDC && mtab_rows(MTAB_MIDI) == 16u);   /* ((Skiff) SYSTEM: CPU
                                                          * CLOCK; (Skiff 2.0) USB SERIAL with the console only; (2.2)
                                                          * MIDI: CLOCK OUT, AUTO CHANNEL, NOTES OUT, CC OUT, THRU, REMOTE) */
 
     ui_power_on();
     hold(B_HOME);
-    ok = ui.menu == 1 && ui.menu_sel == MI_COLOR && menu_tab() == MTAB_DISPLAY;
-    for (i = 0; i < 4u; i++) turn(EN_PRESET, 1);       /* ((the relayout) LARGE, PLAYHEAD gone) */
+    ok = ui.menu == 1 && ui.menu_sel == MI_ANIM && menu_tab() == MTAB_DISPLAY;
+    for (i = 0; i < 3u; i++) turn(EN_PRESET, 1);       /* ((the relayout) THEME, LARGE, PLAYHEAD gone) */
     ok &= ui.menu_sel == MI_HINTS;
-    turn(EN_PRESET, 1); ok &= ui.menu_sel == MI_COLOR;  /* (wraps within the tab) */
+    turn(EN_PRESET, 1); ok &= ui.menu_sel == MI_ANIM;   /* (wraps within the tab) */
     turn(EN_PRESET, -1); ok &= ui.menu_sel == MI_HINTS;
     turn(EN_PRESET, -1); ok &= ui.menu_sel == MI_SCROFF;
-    bad += check("MENU: PRESETS moves within the tab and wraps there (COLOR .. HINTS)", ok);
+    bad += check("MENU: PRESETS moves within the tab and wraps there (ANIM .. HINTS)", ok);
     turn(EN_ALGO, 1); ok = ui.menu_sel == MI_HOLD && menu_tab() == MTAB_CONTROL;
     turn(EN_PRESET, 1); turn(EN_PRESET, 1); ok &= ui.menu_sel == MI_BPMLOCK;
     turn(EN_ALGO, 1); ok &= ui.menu_sel == MI_LOWCUT && menu_tab() == MTAB_AUDIO;
@@ -1625,7 +1619,7 @@ static int test_menu_tabs(void)
     turn(EN_K2, -1); ok &= !(ui_prefs & PREF_USB_FIXED) && !fx_usb_fixed;
     bad += check("MENU: any of KNOB 1..4 changes the selected row's value in any tab, the menu stays", ok && ui.menu == 1);
 
-    /* OCT+ / OCT-: the next / previous value on every kind of row (as the knobs: stopping at the ends; COLOR wraps); each
+    /* OCT+ / OCT-: the next / previous value on every kind of row (as the knobs: stopping at the ends); each
      * new value draws the menu again (drawn: the value in the menu's signature) */
     ok = drawn = 1;
     for (i = 0; i < MI_VALUES; i++) {
@@ -1635,7 +1629,7 @@ static int test_menu_tabs(void)
                                                         * LEARN, LEARN CLEAR: actions, test_midi_learn) */
             continue;
         ui.menu_sel = (uint8_t)i;
-        for (j = 0; j <= n; j++)                       /* down to the first value (COLOR: round) */
+        for (j = 0; j <= n; j++)                       /* down to the first value */
             press(B_OCTDN);
         seen = (uint64_t)1 << menu_get(i);
         for (j = 0; j <= n; j++) {                     /* up through every value */
@@ -1656,27 +1650,22 @@ static int test_menu_tabs(void)
             ok &= menu_get(i) == want && ui.menu == 1;
             drawn &= menu_get(i) == v || ui.menu_sig != s0;
         }
-        v = menu_get(i);                               /* the ends: COLOR wraps, the rest stop */
-        if (i == MI_COLOR) {
-            menu_put(i, n - 1u); press(B_OCTUP); ok &= menu_get(i) == 0u;
-            press(B_OCTDN); ok &= menu_get(i) == n - 1u;
-        } else {
-            press(B_OCTDN); ok &= menu_get(i) == v;
-            for (j = 0; j < n; j++) press(B_OCTUP);
-            v = menu_get(i);
-            press(B_OCTUP); ok &= menu_get(i) == v && v != menu_step(i, -1);
-        }
+        v = menu_get(i);                               /* the ends: they stop ((the relayout) THEME, which wrapped, gone) */
+        press(B_OCTDN); ok &= menu_get(i) == v;
+        for (j = 0; j < n; j++) press(B_OCTUP);
+        v = menu_get(i);
+        press(B_OCTUP); ok &= menu_get(i) == v && v != menu_step(i, -1);
         want = menu_step(i, -1);                       /* a knob steps as OCT does */
         turn(EN_K3, -1); ok &= menu_get(i) == want && ui.menu == 1;
     }
     ui_prefs = 0; settings_hold = HOLD_DEF; settings_leds = LEDS_DIM;
-    settings.lowcut = 0; fx_lowcut = 0; menu_put(MI_COLOR, UI_SKIFF_INDEX);
+    settings.lowcut = 0; fx_lowcut = 0;
     song.g[G_CLOCK] = song.g[G_ROUTE] = 0;
     menu_put(MI_PREVIEW, 0);
     memset(&favorites.factory[15][6], 0, 6);            /* ((1.3) T1..T6 on channels 1..6 again) */
     MIDI_BYTE = AUTO_BYTE = 0;                          /* ((2.2) NOTES OUT ALL, CLOCK OUT ON, the rest OFF again) */
     CPU2_BYTE &= 7u;
-    bad += check("MENU: OCT+ / OCT- step every value row up / down (THEME wraps, the rest stop), the menu stays", ok);
+    bad += check("MENU: OCT+ / OCT- step every value row up / down (stopping at the ends), the menu stays", ok);
     bad += check("MENU: every value row's new value draws the menu again (its value in the signature; 1.3.1's STEP "
                  "PREVIEW and SCREEN OFF stayed as drawn)", drawn);
     ui.menu_sel = MI_TUNE;                              /* ((Skiff U3, R8) TUNE: cents, the unit's) */
@@ -2179,7 +2168,7 @@ static int test_presets_knob(void)
 static int test_product_ux(void)
 {
     int bad = 0, ok = 1;
-    uint32_t i, p, b;
+    uint32_t i, b;
     for (i = 0; i < NPAGES; i++) {
         ui_power_on(); set_engine_of(TSEL, 1);         /* (DIGITAL; without FELUCCA_FM4 FM6: no OP pages) */
         ui.home = 0; ui.page = (uint8_t)i; page_entered();
@@ -2315,9 +2304,9 @@ static int test_product_ux(void)
     }
     led_pos_init();
     ok = 1;
-    for (p = 0; p < NPALETTES; p++) for (b = 0; b < 1u; b++) {
+    for (b = 0; b < 1u; b++) {                         /* ((the relayout) SKIFF's palette alone) */
         uint16_t graph[240 * H_GRAPH], columns[240 * (Y_SEP_END - Y_LABEL)];
-        ui_power_on(); palette_set(p); settings.zoom = 1;
+        ui_power_on(); settings.zoom = 1;
         open_family(FAM_LFO); frame();                 /* ((U2) BLOCKS: ENV's graph marks the knob turned; LFO's not) */
         memcpy(graph, host_screen + Y_GRAPH * 240, sizeof graph);
         memcpy(columns, host_screen + Y_LABEL * 240, sizeof columns);
@@ -2331,7 +2320,7 @@ static int test_product_ux(void)
         }
         ok &= changed;
     }
-    bad += check("all palettes: active column is subtle, stable-size, no zoom over graph", ok);
+    bad += check("the active column is subtle, stable-size, no zoom over graph", ok);
     ui_power_on(); set_engine_of(TSEL, 4); open_family(FAM_EDIT);
     memset(&sample_wave, 0, sizeof sample_wave); last_note = 60;
     voice_t voices[NVOICE]; memcpy(voices, TSEL->v, sizeof voices);
@@ -4337,13 +4326,12 @@ static int test_bughunt_ui2(void)
         bad += check("NAME: PLAY stops a running transport (never starts), REC ignored, then OCT+ saves", ok);
     }
     {   /* 6. the piano roll's lowest C name ("C-1") stays inside the panel: nothing drawn left of x 3 */
-        uint32_t p, x, y, out = 0;
+        uint32_t x, y, out = 0;
         uint16_t bg;
-        for (p = 0; p < NPALETTES; p++) {
+        {
             track_t *t;
             uint8_t lo = 0, hi = 127;
             ui_power_on(); t = TSEL; track_defaults_steps(t); t->p[P_SLEN] = 16;
-            settings.palette = (uint8_t)p; palette_set(p);
             t->step[0].time = t->step[5].time = ST_NOTE; t->step[0].n = t->step[5].n = 1;
             t->step[0].note[0] = lo; t->step[5].note[0] = hi;
             go_page(GR_ROLL); cursor_set(0); ui.force = 1; frame(); frame();
@@ -4352,7 +4340,7 @@ static int test_bughunt_ui2(void)
                 for (x = 0; x < 3u; x++)
                     out += host_screen[y * 240u + x] != bg;
         }
-        bad += check("piano roll: the C-1 label stays inside the panel (every palette)", !out);
+        bad += check("piano roll: the C-1 label stays inside the panel", !out);
     }
     {   /* 7. EDIT: INIT is drawn in the cell after the engines, and that cell's white key is the one that inits */
         uint32_t p, ok = LY_INIT == NENG_SHOWN && LY_INIT < 16u;      /* (layer_edit: INIT in cell NENG_SHOWN) */
@@ -5421,7 +5409,7 @@ static int test_screen_off(void)
 
     ui_power_on();                                    /* in the MENU: OCT+ / a knob step it */
     hold(B_HOME);
-    for (i = 0; i < 3u; i++) turn(EN_PRESET, 1);       /* ((the relayout) LARGE, PLAYHEAD gone) */
+    for (i = 0; i < 2u; i++) turn(EN_PRESET, 1);       /* ((the relayout) THEME, LARGE, PLAYHEAD gone) */
     ok = ui.menu == 1 && ui.menu_sel == MI_SCROFF;
     press(B_OCTUP); ok &= scr_get() == 4u;
     press(B_OCTUP); ok &= scr_get() == 4u;           /* (stops at the end) */
@@ -8950,7 +8938,7 @@ static int test_style(void)
     ui_power_on();
     for (i = 0; i < MI_COUNT; i++)
         ok &= !str_eq(MI_NAME[i], "STYLE");
-    ok &= mtab_rows(MTAB_DISPLAY) == 5u && MI_ANIM == MI_COLOR + 1u;   /* ((U4) HINTS; LARGE, (#27) PLAYHEAD gone) */
+    ok &= mtab_rows(MTAB_DISPLAY) == 4u && MI_ANIM == 0u;   /* ((U4) HINTS; LARGE, (#27) PLAYHEAD, THEME gone) */
     p.magic = SKS_MAGIC; p.panel = panel;
     settings_export(&p);
     for (i = 0; i < 4u; i++) {
@@ -8982,7 +8970,6 @@ static int test_blocks(void)
     int bad = 0, ok;
     int32_t x, y, rows = 0;
     ui_power_on();
-    settings.palette = UI_SKIFF_INDEX; palette_set(UI_SKIFF_INDEX);
     ui.force = 1; frame();
     turn(EN_K1, 1);                                    /* HOME: CUT just turned */
     ok = ui.home && ui.hot_t && ui.hot_col == 0u;

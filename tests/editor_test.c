@@ -10,10 +10,10 @@ static unsigned char host_samples[3][0x14000];
 #ifndef FELUCCA_CDC
 #define FELUCCA_CDC 1                                    /* (as the firmware: MENU > USB SERIAL switches the console) */
 #endif
-/* (Skiff 2.0) the MENU settings an editor is offered: 18 ((2.5) 19: KEEP SENDS; (the relayout) 17: LARGE, PLAYHEAD gone);
- * without the console (FELUCCA_CDC=0, a release) one less, no USB SERIAL (the 9th): item i is the full list's MENU_I(i) */
-#define MENU_NI (17u - !FELUCCA_CDC)
-#define MENU_I(i) (FELUCCA_CDC || (i) < 8u ? (i) : (i) + 1u)
+/* (Skiff 2.0) the MENU settings an editor is offered: 18 ((2.5) 19: KEEP SENDS; (the relayout) 16: LARGE, PLAYHEAD, THEME gone);
+ * without the console (FELUCCA_CDC=0, a release) one less, no USB SERIAL (the 8th): item i is the full list's MENU_I(i) */
+#define MENU_NI (16u - !FELUCCA_CDC)
+#define MENU_I(i) (FELUCCA_CDC || (i) < 7u ? (i) : (i) + 1u)
 #define main hostsim_main
 #include "hostsim.c"
 #undef main
@@ -187,7 +187,7 @@ static int wide_ids(void)
 static int preferences(void)
 {
     int bad = 0;
-    uint8_t a[4] = {0, 1, 0, 0};                          /* (THEME: 1, HI-CON) */
+    uint8_t a[4] = {0, 1, 0, 0};                          /* (the palette, retired: 1) */
     reset();
     uint32_t n = request(ED_INFO, a, 0);
     bad += check("INFO (2.0) the song's tag last: 58 01 01 (LIST2, NEW, COPY+, CHAIN, ONCE, EMPTY, CLEAR UNUSED)",
@@ -201,7 +201,7 @@ static int preferences(void)
     bad += check("INFO explicitly tags display capabilities after SONG without changing command 33",
         ED_SONG == 33 && ED_UI_STATE == 34 && ED_FAV_SET == 38 &&
         host_wire[n - 9 - 37] == CHAIN_ROWS && host_wire[n - 9 - 36] == 0x55 &&
-        host_wire[n - 9 - 35] == 1 && host_wire[n - 9 - 34] == 25 &&   /* ((Skiff #27) bit 4: COLORS) */
+        host_wire[n - 9 - 35] == 1 && host_wire[n - 9 - 34] == 8 &&   /* (favorites; (the relayout) no palette, COLORS) */
         host_wire[n - 9 - 33] == 0x4d && host_wire[n - 9 - 32] == 1 &&
         host_wire[n - 9 - 31] == MOTION_MAX && host_wire[n - 9 - 30] == 1 &&
         host_wire[n - 9 - 29] == 0x42 && host_wire[n - 9 - 28] == 1 && host_wire[n - 9 - 27] == 3 &&
@@ -209,7 +209,7 @@ static int preferences(void)
         host_wire[n - 9 - 23] == 0 &&                        /* (no bank since 1.0.3) */
         host_wire[n - 9 - 22] == 0x53 && host_wire[n - 9 - 21] == 1 && host_wire[n - 9 - 20] == 3 &&
         host_wire[n - 9 - 19] == 0x50 && host_wire[n - 9 - 18] == 1 && host_wire[n - 9 - 17] == 3 &&   /* FM6 v2: no bank, preset patches */
-        host_wire[n - 9 - 16] == 0x4E && host_wire[n - 9 - 15] == 1 && host_wire[n - 9 - 14] == MENU_NI &&   /* MENU settings: 17 items ((Skiff U2) STYLE, FX LATCH gone; (2.0) RETURN; (2.5) KEEP SENDS; LARGE, (#27) PLAYHEAD gone) */
+        host_wire[n - 9 - 16] == 0x4E && host_wire[n - 9 - 15] == 1 && host_wire[n - 9 - 14] == MENU_NI &&   /* MENU settings: 16 items ((Skiff U2) STYLE, FX LATCH gone; (2.0) RETURN; (2.5) KEEP SENDS; LARGE, (#27) PLAYHEAD, THEME gone) */
         host_wire[n - 9 - 13] == 0x52 && host_wire[n - 9 - 12] == 1 && host_wire[n - 9 - 11] == 4 &&   /* RATCH */
         host_wire[n - 9 - 10] == 0x4C && host_wire[n - 9 - 9] == 1 && host_wire[n - 9 - 8] == 1 &&   /* 1.1 parameter locks */
         host_wire[n - 9 - 7] == 0x54 && host_wire[n - 9 - 6] == 1 && host_wire[n - 9 - 5] == 0x30 &&  /* (Skiff phase 6) T5, T6 */
@@ -218,14 +218,22 @@ static int preferences(void)
         host_wire[n - 7] == 0x4B && host_wire[n - 6] == 1 && host_wire[n - 5] == 8 &&    /* (Skiff W3) the kit, */
         host_wire[n - 4] == 0x57 && host_wire[n - 3] == 1 && host_wire[n - 2] == 127);   /* TRANSPORT .. PERFORM, (#21) SMP_MIX, (2.0) ties */   /* (Skiff W1) the step's FLAM
                                                                                           * COND NUDGE */
-    request(ED_UI_SET, a, 2);
-    bad += check("UI_SET updates the actual palette and reports RAM-only saving",
-        host_wire[5] == 3 && settings.palette == 1 && T_BG == UI_PALETTES[1].bg);
-    a[1] = NPALETTES; request(ED_UI_SET, a, 2);
-    bad += check("out-of-range palette leaves the display unchanged", host_wire[5] == 1 && settings.palette == 1);
+    {
+        uint16_t bg = T_BG;
+        request(ED_UI_SET, a, 2);
+        bad += check("(the relayout) the retired palette is not supported (rc 2), UI_STATE says 127, the look unchanged",
+            host_wire[5] == 2 && host_wire[8] == 8 && host_wire[9] == 127 && !settings.palette && T_BG == bg &&
+            T_BG == UI_BG);
+    }
+    n = request(ED_UI_PALETTES, 0, 0);
+    bad += check("(the relayout) UI_PALETTES: count 0", n == 7u && host_wire[4] == ED_UI_PALETTES && host_wire[5] == 0);
+    n = request(ED_COLORS, 0, 0);
+    a[0] = 1; a[1] = 0;
+    bad += check("(the relayout) COLORS (39, THEME CUSTOM) retired: rc 2 alone, whatever is asked",
+        n == 7u && host_wire[4] == ED_COLORS && host_wire[5] == 2 && request(ED_COLORS, a, 2) == 7u && host_wire[5] == 2);
     a[0] = 1; a[1] = 1; request(ED_UI_SET, a, 2);
     bad += check("the retired font weight is not supported (rc 2), UI_STATE says 127",
-        host_wire[5] == 2 && host_wire[8] == 25 && host_wire[10] == 127);
+        host_wire[5] == 2 && host_wire[8] == 8 && host_wire[10] == 127);
     a[0] = 2; request(ED_UI_SET, a, 2);
     bad += check("unsupported preference is reported without applying it", host_wire[5] == 2);
     a[0] = ENGI_DRUM; a[1] = 0; a[2] = 64; a[3] = 1;
@@ -928,17 +936,18 @@ static uint32_t menu_set(uint32_t id, int32_t v)            /* -> rc; host_wire[
 }
 static int menu_protocol(void)
 {
-    static const char *const WANT[17][2] = {   /* ((Skiff U2) STYLE, id 1, and FX LATCH, id 7, retired; LARGE, id 2; PLAYHEAD, id 19) */
-        {"THEME", 0}, {"ANIM", "ON,OFF"}, {"LEDS", "OFF,DIM LO,DIM HI,INV"},
+    static const char *const WANT[16][2] = {   /* ((Skiff U2) STYLE, id 1, and FX LATCH, id 7, retired; LARGE, id 2; PLAYHEAD, id 19;
+                                                * THEME, id 0) */
+        {"ANIM", "ON,OFF"}, {"LEDS", "OFF,DIM LO,DIM HI,INV"},
         {"HOLD", "0.3 s,0.4 s,0.5 s,0.6 s"}, {"KNOB ACCEL", "OFF,ON"}, {"BPM LOCK", "OFF,ON"},
         {"SPEAKER EQ", "FLAT,LOWCUT,BASS+"}, {"USB LEVEL", "MASTER,FIXED"}, {"USB SERIAL", "ON,OFF"},
         {"CLICK", "OFF,REC,ON"}, {"CLICK LEVEL", "LOW,MID,HIGH"}, {"COUNT-IN", "OFF,1 BAR,2 BARS"},   /* (1.1: appended) */
         {"RESTORE LAST", "ON,OFF"}, {"SCALE LEDS", "OFF,ON"},                                        /* (1.2) */
         {"SCREEN OFF", "NEVER,5 MIN,15 MIN,30 MIN,60 MIN"},
         {"RETURN", "SNAP,1 BEAT,1 BAR"}, {"KEEP SENDS", "OFF,ON"}};   /* ((2.0, D 2A) id 20; (2.5) id 21) */
-    static const int32_t DEF[17] = {-1, 0, 2, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 3, 2, 0};   /* (COLOR: the default palette) */
-    static const uint8_t TAB[17] = {0, 0, 0, 1, 1, 1, 2, 2, 3, 2, 2, 2, 3, 1, 0, 1, 1};   /* DISPLAY CONTROL AUDIO SYSTEM */
-    static const uint8_t ID[17] = {0, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21};   /* (1, 2, 7, 18, 19: none here) */
+    static const int32_t DEF[16] = {0, 2, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 3, 2, 0};
+    static const uint8_t TAB[16] = {0, 0, 1, 1, 1, 2, 2, 3, 2, 2, 2, 3, 1, 0, 1, 1};   /* DISPLAY CONTROL AUDIO SYSTEM */
+    static const uint8_t ID[16] = {3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21};   /* (0, 1, 2, 7, 18, 19: none here) */
     static const char *const TABN[4] = {"DISPLAY", "CONTROL", "AUDIO", "SYSTEM"};
     int bad = 0, ok = 1;
     uint32_t i, k, n;
@@ -955,11 +964,8 @@ static int menu_protocol(void)
         for (k = 0; k < it.nnames; k++) { if (k) strcat(joined, ","); strcat(joined, it.names[k]); }
         ok &= n > 10u && it.index == i && it.id == ID[w] && it.kind == 0 && it.min == 0 &&
               it.max + 1 == (int32_t)it.nnames && !strcmp(it.name, WANT[w][0]) &&
-              (WANT[w][1] ? !strcmp(joined, WANT[w][1]) : it.nnames == NPALETTES) &&
-              it.value == (DEF[w] < 0 ? (int32_t)settings.palette : DEF[w]) &&
+              !strcmp(joined, WANT[w][1]) && it.value == DEF[w] &&
               it.tab == TAB[w] && !strcmp(it.tabname, TABN[TAB[w]]) && !it.rest;
-        if (i == 0)
-            for (k = 0; k < NPALETTES; k++) ok &= !strcmp(it.names[k], UI_PALETTES[k].name);
         if (!ok) { printf("  MENU_DESC %u: %s [%s] value %d max %d tab %u %s\n", i, it.name, joined, it.value, it.max, it.tab, it.tabname); break; }
         if (jf) {
             fprintf(jf, "%s\n {\"id\":%u,\"kind\":%u,\"min\":%d,\"max\":%d,\"value\":%d,\"name\":\"%s\",\"names\":[", i ? "," : "",
@@ -969,10 +975,10 @@ static int menu_protocol(void)
         }
     }
     if (jf) { fprintf(jf, "]\n"); fclose(jf); }
-    bad += check("MENU_DESC: 17 items (1.0.4's 12 in the menu's order less STYLE, LARGE and FX LATCH, then 1.1's CLICK, CLICK LEVEL, COUNT-IN, 1.2's RESTORE LAST, SCALE LEDS, SCREEN OFF, (2.0) RETURN, (2.5) KEEP SENDS), ids 0, 3..6, 8..17, 20, 21, names, defaults", ok);
+    bad += check("MENU_DESC: 16 items (1.0.4's 12 in the menu's order less THEME, STYLE, LARGE and FX LATCH, then 1.1's CLICK, CLICK LEVEL, COUNT-IN, 1.2's RESTORE LAST, SCALE LEDS, SCREEN OFF, (2.0) RETURN, (2.5) KEEP SENDS), ids 3..6, 8..17, 20, 21, names, defaults", ok);
     bad += check("MENU_DESC (1.0.5): after the names each item's tab, index and name (DISPLAY CONTROL AUDIO SYSTEM)", ok);
     {   /* an older editor reads the names and stops: the tab is past them, nothing it reads moved */
-        uint32_t m = menu_desc(2, &it), p = 14, q;   /* (ANIM) */
+        uint32_t m = menu_desc(0, &it), p = 14, q;   /* (ANIM) */
         for (q = 0; q < 1u + it.nnames; q++) { while (host_wire[p]) p++; p++; }   /* name, the names */
         ok = m > 10u && host_wire[p] == 0 && !strcmp((const char *)host_wire + p + 1, "DISPLAY") &&
              p + 1u + 8u == m + 6u - 1u;
@@ -998,8 +1004,8 @@ static int menu_protocol(void)
     /* MENU_SET: each setting, applied as the menu applies it; RAM only here (no flash: rc 3) */
     reset();
     ui.force = 0;
-    ok = menu_set(0, 1) == 3 && host_wire[6] == 0 && ed_rv(host_wire + 7) == 1 && settings.palette == 1u &&
-         T_BG == UI_PALETTES[1].bg && ui.force;
+    ok = menu_set(0, 1) == 1u && host_wire[6] == 0 && !settings.palette && T_BG == UI_BG;   /* ((the relayout) id 0,
+                                                                                            * THEME: retired) */
     ok &= menu_set(1, 1) == 1u;                        /* ((Skiff U2) id 1, STYLE: retired, no such setting) */
     ok &= menu_set(2, 1) == 1u;                        /* ((the relayout) id 2, LARGE: retired) */
     ok &= menu_set(3, 1) == 3 && (ui_prefs & PREF_ANIM_OFF);
@@ -1022,19 +1028,17 @@ static int menu_protocol(void)
     ok &= menu_set(20, 0) == 3 && ret_mode() == RET_SNAP;   /* boot; SNAP) */
     ok &= menu_set(21, 1) == 3 && (MIDI_BYTE & 32u);   /* ((2.5) KEEP SENDS ON: [15][17] bit 5) */
     for (i = 0; i < MENU_NI; i++) {                     /* MENU_DESC reads them back */
-        static const int32_t SET[17] = {1, 1, 1, 3, 1, 1, 2, 1, 0, 2, 0, 2, 1, 1, 2, 0, 1};
+        static const int32_t SET[16] = {1, 1, 3, 1, 1, 2, 1, 0, 2, 0, 2, 1, 1, 2, 0, 1};
         menu_desc(i, &it);
         ok &= it.value == SET[MENU_I(i)];
     }
-    bad += check("MENU_SET: every setting applied as the menu does (palette, EQ, USB LEVEL, CLICK, COUNT-IN at once, RESTORE LAST, SCALE LEDS, SCREEN OFF, (2.0) RETURN, (2.5) KEEP SENDS), read back", ok);
+    bad += check("MENU_SET: every setting applied as the menu does (EQ, USB LEVEL, CLICK, COUNT-IN at once, RESTORE LAST, SCALE LEDS, SCREEN OFF, (2.0) RETURN, (2.5) KEEP SENDS), read back", ok);
     ok = menu_set(3, 0) == 3 && !(ui_prefs & PREF_ANIM_OFF) && (ui_prefs & PREF_ACCEL) && menu_set(10, 0) == 3 &&
          !fx_usb_fixed;
     bad += check("MENU_SET: a flag back to its default leaves the other flags", ok);
 
     /* clamping: the reply carries the device's value */
-    ok = menu_set(0, 50) == 3 && ed_rv(host_wire + 7) == (int32_t)NPALETTES - 1 && settings.palette == NPALETTES - 1u;
-    ok &= menu_set(0, -5) == 3 && ed_rv(host_wire + 7) == 0 && settings.palette == 0u;
-    ok &= menu_set(4, 99) == 3 && ed_rv(host_wire + 7) == 3 && settings_leds == LEDS_INV;
+    ok = menu_set(4, 99) == 3 && ed_rv(host_wire + 7) == 3 && settings_leds == LEDS_INV;
     ok &= menu_set(5, 8191) == 3 && ed_rv(host_wire + 7) == 3 && settings_hold == 3u;
     ok &= menu_set(14, 9) == 3 && ed_rv(host_wire + 7) == 2 && cin_bars == 2u;
     ok &= menu_set(12, -1) == 3 && ed_rv(host_wire + 7) == 0 && click_mode == CLICK_OFF;
@@ -1505,146 +1509,35 @@ static int song2_cmds(void)
     return bad;
 }
 
-/* ---- (Skiff #27) COLORS (39): THEME CUSTOM's colours; CUSTOM in THEME's list (UI_PALETTES, UI_SET, UI_STATE, MENU) ---- */
-#define CPAL_N 11u
-static const uint16_t CC[CPAL_N] = {0x0841, 0x2104, 0xFFFF, 0xF800, 0x07E0,                  /* BG SURF TEXT THEME ACCENT */
-                                    0x001F, 0xF81F, 0xFFE0, 0x07FF, 0x8410, 0xFC00};         /* the six tracks' */
-static uint32_t colors_req(uint32_t op, uint32_t look, const uint16_t *c, uint32_t n)   /* -> rc (99: no reply / wrong) */
+/* ---- (Skiff #27) THEME CUSTOM, retired by the relayout: a set stored by firmware before ([14][8..29], its flags
+ * [15][14] 3 | look << 2) is kept with the settings as saved, never read: the look SKIFF's; COLORS answers rc 2 ---- */
+static int tokens_skiff(void)
 {
-    uint8_t a[2 + 26], raw[22];
-    uint32_t i, k = 0;
-    if (op < 128u) a[k++] = (uint8_t)op;
-    if (op <= 1u) {
-        a[k++] = (uint8_t)look;
-        for (i = 0; i < CPAL_N; i++) { raw[2 * i] = (uint8_t)c[i]; raw[2 * i + 1] = (uint8_t)(c[i] >> 8); }
-        k += pack7(raw, sizeof raw, a + k);
-    }
-    k = request(ED_COLORS, a, n < k ? n : k);
-    return k == 5u + 3u + 26u + 1u && host_wire[4] == ED_COLORS ? host_wire[5] : 99u;
-}
-static int colors_are(const uint16_t *c)                    /* the reply's colours (pack7: 22 bytes, low byte first) */
-{
-    uint8_t raw[22];
-    uint32_t i;
-    if (ed_unpack7(host_wire + 8, 26, raw, sizeof raw) != sizeof raw) return 0;
-    for (i = 0; i < CPAL_N; i++)
-        if ((raw[2 * i] | raw[2 * i + 1] << 8) != c[i]) return 0;
-    return 1;
-}
-static int tokens_are(const uint16_t *c)                    /* the screen's tokens: c, the rest derived from it */
-{
-    uint32_t k, ok = T_BG == c[0] && T_SURF == c[1] && T_TEXT == c[2] && T_THEME == c[3] && T_ACCENT == c[4] &&
-        T_MID == ux_mix(c[0], c[2], UI_MID_PCT) && T_SEL == ux_mix(c[0], c[3], UI_SEL_PCT) && T_INK == c[0] &&
-        T_RAISE == ux_mix(c[1], c[2], UI_RAISE_PCT) && T_REC == (ux_luma(c[0]) > 128u ? UI_REC_LIGHT : UI_REC_DARK);
+    uint32_t k, ok = T_BG == UI_BG && T_SURF == UI_SURF && T_TEXT == UI_TEXT && T_THEME == UI_THEME &&
+        T_ACCENT == UI_ACCENT && T_MID == ux_mix(T_BG, T_TEXT, UI_MID_PCT) && T_INK == T_BG && T_REC == UI_REC;
     for (k = 0; k < UI_NTRK; k++)
-        ok &= T_TRK(k) == c[5 + k];
+        ok &= T_TRK(k) == UI_TRACKS[k];
     return ok;
 }
-static int tokens_builtin(uint32_t p)                       /* palette p's own */
-{
-    uint16_t c[CPAL_N];
-    uint32_t k;
-    c[0] = UI_PALETTES[p].bg; c[1] = UI_PALETTES[p].surf; c[2] = UI_PALETTES[p].text; c[3] = UI_PALETTES[p].theme;
-    c[4] = UI_PALETTES[p].accent;
-    for (k = 0; k < UI_NTRK; k++) c[5 + k] = UI_TRACKS[p][k];
-    return tokens_are(c);
-}
-static uint32_t palettes_listed(void)                       /* UI_PALETTES: the count; the last name CUSTOM or not */
-{
-    uint32_t n = request(ED_UI_PALETTES, 0, 0), p = 6, k = 0;
-    if (n < 8u) return 99u;
-    while (p < n - 1u && k + 1u < host_wire[5]) { while (host_wire[p]) p++; p++; k++; }
-    return host_wire[5] | (uint32_t)!strcmp((const char *)host_wire + p, "CUSTOM") << 8;
-}
-static int custom_colors(void)
+static int custom_retired(void)
 {
     int bad = 0, ok;
-    uint16_t bad_c[CPAL_N];
-    uint8_t a[4] = {0, 0, 0, 0};
-    menu_item_t it;
     sks_t p;
     uint32_t i;
     reset();
-    ok = colors_req(255, 0, 0, 0) == 0 && host_wire[6] == 0 && host_wire[7] == 0;
-    ok &= palettes_listed() == NPALETTES && menu_n(MI_COLOR) == NPALETTES && (request(ED_UI_STATE, 0, 0), host_wire[5] & ED_UI_COLORS);
-    bad += check("(#27) COLORS: none stored (flags 0), the 22 bytes in pack7; THEME lists its two; UI_STATE's caps say COLORS", ok);
-
-    ok = colors_req(0, 1u, CC, 99) == 0 && tokens_are(CC) && settings.palette == 0u &&
-         host_wire[6] == 0 && !CPAL_BYTE && !favorites.factory[14][8] && ui.force;
-    bad += check("(#27) COLORS op 0: shown at once in its look (HI-CON's, the colours as sent), nothing stored", ok);
-    ok = colors_req(3, 0, 0, 1) == 0 && tokens_builtin(0) && settings.palette == 0u;
-    bad += check("(#27) COLORS op 3: the preview dropped, SKIFF again", ok);
-
-    ok = colors_req(1, 1u, CC, 99) == 3 && host_wire[6] == 3 && host_wire[7] == 1u && colors_are(CC) &&
-         tokens_are(CC) && settings.palette == 1u && CPAL_BYTE == (3u | 1u << 2) &&
-         favorites.factory[14][8] == (CC[0] & 255u) && favorites.factory[14][9] == CC[0] >> 8 &&
-         favorites.factory[14][28] == (CC[10] & 255u) && favorites.factory[14][29] == CC[10] >> 8 &&
-         !favorites.factory[14][30] && !favorites.factory[14][7];
-    bad += check("(#27) COLORS op 1: stored ([14][8..29], low byte first; [15][14] 3 | look << 2) and in use (rc 3: RAM only here)", ok);
-    ok = palettes_listed() == (NPALETTES + 1u | 256u) && (request(ED_UI_STATE, 0, 0), host_wire[6] == NPALETTES);
-    menu_desc(0, &it);
-    ok &= it.max == (int32_t)NPALETTES && it.value == (int32_t)NPALETTES && !strcmp(it.names[NPALETTES], "CUSTOM") &&
-          menu_get(MI_COLOR) == NPALETTES && !strcmp(menu_vname(MI_COLOR, NPALETTES), "CUSTOM");
-    bad += check("(#27) THEME CUSTOM, last while stored: UI_PALETTES 3 names, UI_STATE and MENU_DESC say it is in use", ok);
-
-    a[0] = 0; a[1] = 1; request(ED_UI_SET, a, 2);           /* HI-CON */
-    ok = host_wire[5] == 3 && settings.palette == 1u && tokens_builtin(1) && cpal_stored() && !cpal_on() &&
-         colors_req(255, 0, 0, 0) == 0 && host_wire[6] == 1 && host_wire[7] == 1u && colors_are(CC) &&
-         menu_n(MI_COLOR) == NPALETTES + 1u;
-    a[1] = NPALETTES; request(ED_UI_SET, a, 2);             /* CUSTOM again: in its look */
-    ok &= host_wire[5] == 3 && settings.palette == 1u && cpal_on() && tokens_are(CC);
-    menu_put(MI_COLOR, 1u);                     /* the MENU's THEME: HI-CON, then a step on is CUSTOM */
-    ok &= settings.palette == 1u && tokens_builtin(1u) && menu_step(MI_COLOR, 1) == NPALETTES;
-    menu_put(MI_COLOR, menu_step(MI_COLOR, 1));
-    ok &= cpal_on() && settings.palette == 1u && tokens_are(CC) && menu_step(MI_COLOR, 1) == 0u &&
-          menu_step(MI_COLOR, -1) == 1u;
-    bad += check("(#27) THEME: CUSTOM and back by UI_SET and the MENU (it wraps round three), the set kept, CUSTOM in its look", ok);
-
-    for (i = 0; i < CPAL_N; i++) bad_c[i] = (uint16_t)~CC[i];
-    ok = colors_req(1, 0, bad_c, 1) == 1 && colors_req(1, 0, bad_c, 2 + 26 - 1) == 1 &&
-         colors_req(1, NPALETTES, bad_c, 99) == 1 && colors_req(4, 0, 0, 1) == 1;
-    {
-        uint8_t big[2 + 26 + 1] = {2, 0};
-        ok &= request(ED_COLORS, big, 2) && host_wire[5] == 1;   /* (op 2 with a byte more: not a remove) */
-        big[0] = 1;
-        ok &= request(ED_COLORS, big, sizeof big) && host_wire[5] == 1;   /* (a byte more than 22 in pack7) */
-        big[2] = 0x7F;                                       /* (the last group's mask: a top bit with no byte) */
-        big[2 + 24] = 0x7F;
-        ok &= request(ED_COLORS, big, 2 + 26) && host_wire[5] == 1;
-    }
-    ok &= colors_are(CC) && cpal_on() && tokens_are(CC) && CPAL_BYTE == (3u | 1u << 2);
-    bad += check("(#27) COLORS: a wrong length, look, op or pack7 answers rc 1, nothing changed", ok);
-
-    settings_export(&p);                                    /* the settings record a unit keeps */
-    ok = p.palette == palette_to_stored(1u) && p.s.cpal == CPAL_BYTE &&
-         !memcmp(p.cpal_cols, &favorites.factory[14][8], 22);   /* ((2.0) SKS1: CPAL_BYTE and the colours by name) */
+    favorites.factory[15][24] = 0xA5u;                      /* (Skiff's mark: its own settings) */
+    favorites.factory[15][14] = 3u | 1u << 2;               /* (a set stored and in use, HI-CON's look) */
+    for (i = 0; i < 22u; i++) favorites.factory[14][8u + i] = (uint8_t)(0x40u + i);
+    settings_export(&p);
+    ok = p.palette == UI_THEME_TAG && p.s.cpal == (3u | 1u << 2) && p.cpal_cols[0] == 0x40u && p.cpal_cols[21] == 0x55u;
     memset(&favorites, 0, sizeof favorites); memset(&settings, 0, sizeof settings); settings_init();
-    ok &= tokens_builtin(0) && settings_import(&p, sizeof p) == 1 && settings_init() == 0 && cpal_on() && tokens_are(CC);
-    bad += check("(#27) the set kept with the settings: its THEME field the look, read back in use", ok);
-
-    ok = colors_req(2, 0, 0, 1) == 3 && host_wire[6] == 0 && !CPAL_BYTE && settings.palette == 1u &&
-         tokens_builtin(1u) && palettes_listed() == NPALETTES && menu_n(MI_COLOR) == NPALETTES;
-    a[1] = NPALETTES; request(ED_UI_SET, a, 2);
-    ok &= host_wire[5] == 1 && settings.palette == 1u;
-    bad += check("(#27) COLORS op 2: removed, the look's own colours; CUSTOM gone from THEME (UI_SET 2: rc 1)", ok);
-
-    colors_req(1, 1u, CC, 99);
+    ok &= settings_import(&p, sizeof p) == 1 && settings_init() == 0 && tokens_skiff() && !settings.palette &&
+          favorites.factory[15][14] == (3u | 1u << 2) && favorites.factory[14][8] == 0x40u && favorites.factory[14][29] == 0x55u;
+    ok &= request(ED_COLORS, 0, 0) == 7u && host_wire[5] == 2 && tokens_skiff();
     settings_reset();
-    ok = settings.palette == UI_SKIFF_INDEX && tokens_builtin(0) && cpal_stored() && !cpal_on();
-    bad += check("(#27) RESET SETTINGS: THEME SKIFF, the set kept (CUSTOM still listed)", ok);
-
-    {   /* ((2.0) another firmware's settings: its bytes where the set lives are no set; settings_persist.c clears them) */
-        static persist_t f;
-        memset(&f, 0, sizeof f);
-        f.magic = PERSIST_MAGIC; f.palette = palette_to_stored(1u); f.panel = panel;
-        f.favorites.factory[15][14] = 3u | 1u << 2;   /* (no Skiff mark at [15][24]) */
-        memset(&f.favorites.factory[14][8], 0x5A, 22);
-        settings_import(&f, (int)sizeof f);
-        theme_apply();
-        ok = !cpal_stored() && !CPAL_COLS[0] && tokens_builtin(1u) && menu_n(MI_COLOR) == NPALETTES &&
-             colors_req(255, 0, 0, 0) == 0 && host_wire[6] == 0;
-    }
-    bad += check("(#27) another firmware's settings: no set read from its bytes", ok);
+    ok &= tokens_skiff() && favorites.factory[15][14] == (3u | 1u << 2) && favorites.factory[14][8] == 0x40u;
+    bad += check("(the relayout) THEME CUSTOM retired: a stored set kept with the settings as saved (SKS1 cpal, cpal_cols), "
+                 "unread: SKIFF's look; COLORS rc 2; RESET SETTINGS leaves it", ok);
     return bad;
 }
 
@@ -1652,7 +1545,7 @@ int main(void)
 {
     int bad = preferences() + motion_locks() + wide_ids() + framing() + uart_recovery() + steps() + samples() + smp_mix() + song_protocol() + malformed_saves() +
               fm6_patches() + user_preset_roundtrip() + live_sync() + usb_burst() + menu_protocol() + drum_kit_retired() +
-              light_tracks() + preset_more() + transport_names() + song_cmds() + song2_cmds() + custom_colors();
+              light_tracks() + preset_more() + transport_names() + song_cmds() + song2_cmds() + custom_retired();
     printf("%s\n", bad ? "EDITOR TEST FAILED" : "editor test passed");
     return bad != 0;
 }

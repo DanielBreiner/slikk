@@ -23,7 +23,6 @@ typedef struct {
     uint8_t sc;                         /* (Skiff 2.0) a pixel face (cv_alpha_px): its scale 1..3, | PX_BOLD; 0 = Barlow */
 } aafont_t;
 #define PX_BOLD 0x80u
-typedef struct { const char *name; uint16_t bg, surf, text, theme, accent; } ui_pal_t;
 typedef struct { uint16_t off; uint8_t w; const char *label; } kc_t;
 #include "ui_fonts.h"                   /* AF_S 12 px / 400, AF_M 15 px / 500, AF_L 28 px / 600 */
 #include "ui_pixfont.h"                 /* (Skiff) the pixel faces AF_S_PX .. (tools/gen_pixel_font.py) */
@@ -31,8 +30,8 @@ typedef struct { uint16_t off; uint8_t w; const char *label; } kc_t;
 #include "ui_keycaps.h"                 /* KC_*: the keycaps / badges (tools/gen_aa_keycaps.py), KNOB_* arcs */
 #define ELLIPSIS '\x85'                 /* the ellipsis glyph of AF_S and AF_M */
 
-/* (Skiff) the faces: Barlow Condensed's, or the pixel ones (palette_set: the relayout, every theme). From here on AF_S AF_M
- * AF_L AF_V name the theme's, and AF_x_CAP_Y / _CAP_H its capitals' rows (CAP_IN centres by them) */
+/* (Skiff) the faces: Barlow Condensed's, or the pixel ones (palette_init: the relayout, the pixel ones). From here on AF_S
+ * AF_M AF_L AF_V name the look's, and AF_x_CAP_Y / _CAP_H its capitals' rows (CAP_IN centres by them) */
 static const aafont_t *const UF_FACE[2][4] = {{&AF_S, &AF_M, &AF_L, &AF_V}, {&AF_S_PX, &AF_M_PX, &AF_L_PX, &AF_V_PX}};
 static const uint8_t UF_CAP[2][4][2] = {
     {{AF_S_CAP_Y, AF_S_CAP_H}, {AF_M_CAP_Y, AF_M_CAP_H}, {AF_L_CAP_Y, AF_L_CAP_H}, {AF_V_CAP_Y, AF_V_CAP_H}},
@@ -120,14 +119,13 @@ static uint8_t cv_flip;          /* cv_alpha_hc: the cell mirrored left <-> righ
 #define RGB(r, g, b) ((uint16_t)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
 
 /* ------------------------------------------------------------- theme --- */
-/* Five stored colours per palette, the rest derived with fixed blends (tools/gen_ui_palettes.py) */
+/* SKIFF's five colours, the rest derived with fixed blends (tools/gen_ui_palettes.py). ((the relayout) THEME, HI-CON
+ * and CUSTOM gone: one look) */
 static struct {
     uint16_t bg, surf, text, theme, accent;
     uint16_t mid, dim, line, sel, tint, ink, rec, raise, key, lane, grid;
-    uint16_t trk[UI_NTRK];       /* the tracks' colours (UI_TRACKS; a palette without its own: THEME) */
-    uint8_t light;               /* a light palette (none left since the relayout; CUSTOM may be one) */
-    uint8_t skiff;               /* (2.5) THEME SKIFF: its scope the logo's sea (ui_graph.c sk_sea) */
-    uint32_t gen;                /* bumped by palette_set (the text ramps follow) */
+    uint16_t trk[UI_NTRK];       /* the tracks' colours (UI_TRACKS) */
+    uint32_t gen;                /* bumped by palette_init (the text ramps follow) */
 } ux;
 /* The look (Skiff, DESIGN.md: BLOCKS; U2: the only one, FLAT and LINE retired): SURF tiles with square corners on the
  * BG, no dividers; the knob just turned: its label row a band of the accent (ui_draw.c draw_column); track cushions in
@@ -144,12 +142,11 @@ static struct {
 #define T_SEL ux.sel             /* selection and gauge fill */
 #define T_TINT ux.tint           /* a faint theme area */
 #define T_INK ux.ink             /* text on T_SEL / T_THEME */
-#define T_REC ux.rec             /* REC: fixed red (GREY, MONO: the accent) */
+#define T_REC ux.rec             /* REC: fixed red */
 #define T_RAISE ux.raise         /* a raised area on a surface: stubs, guides, slots, chips, button wells */
 #define T_KEY ux.key             /* a keycap's fill (its label: T_INK; unavailable: a T_DIM fill) */
 #define T_LANE ux.lane           /* the piano roll: an in-scale row (SURF -> THEME 10 %) */
 #define T_GRID ux.grid           /* the piano roll: a step line (SURF -> TEXT 6 %; beats and C rows: RAISE) */
-#define NPALETTES UI_NPALETTES
 
 /* a + (b - a) * pct / 100 per channel, rounded */
 static uint16_t ux_mix(uint16_t a, uint16_t b, int32_t pct)
@@ -162,30 +159,17 @@ static uint16_t ux_mix(uint16_t a, uint16_t b, int32_t pct)
     }
     return (uint16_t)out;
 }
-static uint32_t ux_luma(uint16_t c)        /* 0..255 */
-{
-    return ((c >> 11) * 255u / 31u * 54u + ((c >> 5) & 63u) * 255u / 63u * 183u + (c & 31u) * 255u / 31u * 19u) >> 8;
-}
 
-/* (Skiff #27) THEME CUSTOM's colours over the palette's: 11 RGB565, low byte first (BG SURF TEXT THEME ACCENT, the six
- * tracks'), the rest derived from them as from a palette's; 0: the palette's own (ui.c theme_apply) */
-static const uint8_t *ux_cpal;
-static void palette_set(uint32_t i)
+/* the tokens (at boot: settings_init) */
+static void palette_init(void)
 {
-    const ui_pal_t *p = &UI_PALETTES[i % NPALETTES];
     uint32_t k;
-    i %= NPALETTES;
-    ux.skiff = i == UI_SKIFF_INDEX;
-    uf.f = UF_FACE[1];                           /* (the relayout: every theme the pixel faces) */
+    uf.f = UF_FACE[1];                           /* (the relayout: the pixel faces) */
     uf.cap = UF_CAP[1];
-    ux.bg = p->bg; ux.surf = p->surf; ux.text = p->text; ux.theme = p->theme;
-    ux.accent = p->accent;
+    ux.bg = UI_BG; ux.surf = UI_SURF; ux.text = UI_TEXT; ux.theme = UI_THEME;
+    ux.accent = UI_ACCENT;
     for (k = 0; k < UI_NTRK; k++)
-        ux.trk[k] = UI_TRACKS[i][k];
-    if (ux_cpal) {                               /* (low byte first, as the settings record is) */
-        memcpy(&ux.bg, ux_cpal, 10u);            /* (BG .. ACCENT in a row) */
-        memcpy(ux.trk, ux_cpal + 10, 2u * UI_NTRK);
-    }
+        ux.trk[k] = UI_TRACKS[k];
     ux.mid = ux_mix(ux.bg, ux.text, UI_MID_PCT);
     ux.dim = ux_mix(ux.bg, ux.text, UI_DIM_PCT);
     ux.line = ux_mix(ux.bg, ux.text, UI_LINE_PCT);
@@ -196,21 +180,13 @@ static void palette_set(uint32_t i)
     ux.key = ux_mix(ux.bg, ux.text, UI_KEY_PCT);
     ux.lane = ux_mix(ux.surf, ux.theme, 10);
     ux.grid = ux_mix(ux.surf, ux.text, 6);
-    ux.light = ux_luma(ux.bg) > 128u;
-    ux.rec = ux.light ? UI_REC_LIGHT : UI_REC_DARK;
+    ux.rec = UI_REC;
     ux.gen++;                                    /* the text ramps change with the coverage curve */
 }
 
-/* settings store a tagged id, THEME's (Skiff, R1: UI_THEME_TAG + index); earlier ids are migrated: the eleven palettes
- * before THEME (UI_PAL_TAG + index) and Felucca's oldest twenty (below 20); a palette that is gone is SKIFF ((the
- * relayout) PAPER CRYPT NEON QUARK: their ids still read, as SKIFF) */
-static uint32_t palette_from_stored(uint32_t v)
-{
-    if (v >= UI_THEME_TAG && v - UI_THEME_TAG < NPALETTES) return v - UI_THEME_TAG;
-    if (v >= UI_PAL_TAG && v - UI_PAL_TAG < 11u) return UI_PALETTE_MIGRATE11[v - UI_PAL_TAG];
-    return v < 20u ? UI_PALETTE_MIGRATE20[v] : UI_SKIFF_INDEX;
-}
-static uint32_t palette_to_stored(uint32_t i) { return UI_THEME_TAG + i % NPALETTES; }
+/* settings store a palette id, kept as saved ((the relayout) THEME gone: written as SKIFF's, UI_THEME_TAG, so firmware
+ * before reads SKIFF; read never). A backup's is checked as before: THEME's (UI_THEME_TAG + index), the eleven palettes
+ * before THEME (UI_PAL_TAG + index), Felucca's oldest twenty (below 20) */
 static int palette_stored_ok(uint32_t v)
 {
     return v < 20u || (v >= UI_PAL_TAG && v - UI_PAL_TAG < 11u) || (v >= UI_THEME_TAG && v - UI_THEME_TAG < UI_THEME_IDS);
@@ -326,9 +302,8 @@ static void cv_rrect(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r, uint
 }
 
 /* ------------------------------------------------- 4-bit alpha blit --- */
-/* coverage curves: a little heavier for light ink on dark, lighter for dark ink on light */
+/* the coverage curve: a little heavier, for light ink on dark ((the relayout) the light one gone with the themes) */
 static const uint8_t CURVE_DARK[16] = {0, 24, 43, 62, 80, 97, 114, 130, 147, 163, 178, 194, 210, 225, 240, 255};
-static const uint8_t CURVE_LIGHT[16] = {0, 12, 27, 42, 58, 75, 91, 109, 126, 144, 162, 180, 199, 217, 236, 255};
 #define NRAMP 6u
 static struct {
     uint16_t fg[NRAMP], bg[NRAMP], v[NRAMP][16];   /* v: byte-swapped panel values */
@@ -339,7 +314,7 @@ static struct {
 static const uint16_t *ramp(uint16_t fg, uint16_t bg)
 {
     static const uint8_t SH[3] = {11, 5, 0}, MK[3] = {31, 63, 31};
-    const uint8_t *cv = ux.light ? CURVE_LIGHT : CURVE_DARK;
+    const uint8_t *cv = CURVE_DARK;
     uint32_t i, a, k;
     uint16_t *v;
     GFX_HOOK_INK(fg, bg);

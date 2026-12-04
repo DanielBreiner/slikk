@@ -1103,7 +1103,7 @@ static void draw_columns(void)
  * margins are measured to the capitals (the descender of "community" hangs into the bottom one, as off a baseline).
  * The square (176 x 176) is more than the canvas (CV_MAX, 240 x 124): it is filled straight on the screen and its
  * two text bands drawn on it as canvases, the top one from the square's top edge, the bottom one to its bottom edge.
- * In the saved palette (settings_init before it) */
+ * In SKIFF's palette (settings_init before it) */
 #define SPL_SQ 176                                  /* the square (even: centred exactly) */
 #define SPL_X0 ((240u - SPL_SQ) / 2u)               /* its top-left on the screen (x and y) */
 #define SPL_PAD 16                                  /* the text's inset: left (its ink), top and bottom (the capitals) */

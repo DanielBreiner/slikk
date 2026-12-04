@@ -181,7 +181,7 @@ static void fm1_main(void)
     if (flash_ok)
         ota_boot_cleanup();                             /* staging area left by an update */
 #endif
-    if (settings_init())                                /* a new unit: the SKIFF palette, and BPM LOCK on (DESIGN.md */
+    if (settings_init())                                /* a new unit: BPM LOCK on (DESIGN.md */
         ui_prefs |= PREF_BPM_LOCK;                      /* rule 3: the tempo with GLO held, #58) */
     usb_serial_apply();                                 /* (#67: the saved USB SERIAL before usb_start) */
     lcd_init();

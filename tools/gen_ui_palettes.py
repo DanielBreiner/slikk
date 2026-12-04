@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-"""The UI palettes (run by tools/build.py generate()).
+"""The UI palette, SKIFF's (run by tools/build.py generate()).
 
   gen_ui_palettes.py OUT.h [--report]
 
-A palette is five colours: BG (background), SURF (surface: dialogs, menu rows, mixer strips),
+The palette is five colours: BG (background), SURF (surface: dialogs, menu rows, mixer strips),
 TEXT, THEME (identity colour: values, curves, gauges, selection) and ACCENT (the one active
 thing: hot knob, cursor, playhead, a sounding step). The firmware derives the rest with fixed
-blends at palette_set() time (src/gfx.c, the same integer maths as mix() here):
+blends at palette_init() time (src/gfx.c, the same integer maths as mix() here):
   MID  = mix(BG, TEXT, 70 %)    labels, units, secondary text
   DIM  = mix(BG, TEXT, 42 %)    inactive, empty steps, disabled
   LINE = mix(BG, TEXT, 18 %)    1 px dividers, the faint gauge track
@@ -19,10 +19,11 @@ blends at palette_set() time (src/gfx.c, the same integer maths as mix() here):
   KEY  = mix(BG, TEXT, 78 %)    a keycap's fill (a mid-light cushion; its label INK, unavailable: a DIM fill)
   INK  = BG: text on a selection or THEME fill
 Outside the palette: REC, a fixed red; the QR code's fixed black and white; the crash screen's fixed red.
-(Skiff, the review's R1) The palettes are the MENU's THEME: SKIFF (the default) and HI-CON ((the relayout) PAPER, CRYPT,
-NEON and QUARK gone: a saved one loads as SKIFF). Saved settings name them by a
-tagged id (THEME_TAG + index). Earlier ids are migrated: PAL_TAG + an index into the eleven palettes before THEME
-(UI_PALETTE_MIGRATE11), and below 20 Felucca's oldest twenty (UI_PALETTE_MIGRATE20); a palette that is gone is SKIFF.
+(Skiff, the review's R1) The palettes were the MENU's THEME: SKIFF (the default) and HI-CON ((the relayout) PAPER, CRYPT,
+NEON and QUARK gone; then THEME, HI-CON and CUSTOM too: one look, SKIFF). Saved settings still hold a palette id (a
+tagged one, THEME_TAG + index; before THEME, PAL_TAG + an index into the eleven, and below 20 Felucca's oldest twenty):
+the firmware writes SKIFF's and takes any of those on import (UI_THEME_IDS .. UI_PAL_TAG: what a backup may hold),
+reading every one as SKIFF.
 --report prints the WCAG contrast of every pairing. The tool fails (exit 1) on any miss.
 """
 import argparse
@@ -34,25 +35,17 @@ PALETTES = [
     # Skiff's BLOCKS look (DESIGN.md): neutral tiles, white values, the one active thing inverted white; the colour
     # is the tracks' (TRACKS)
     ("SKIFF",  (12, 12, 12),    (30, 30, 30),    (255, 255, 255), (255, 255, 255), (255, 255, 255)),
-    ("HI-CON", (0, 0, 0),       (40, 40, 40),    (255, 255, 255), (255, 232, 0),   (0, 230, 255)),
 ]
 SKIFF = "SKIFF"
-THEME_IDS = 6                      # (the relayout) THEME_TAG + 0..5 were stored: SKIFF HI-CON PAPER CRYPT NEON QUARK;
-                                   # the four gone load as SKIFF
-# the six tracks' colours (src/gfx.c T_TRK; (Skiff phase 6) T5, T6 too): a palette not named here gives every track
-# its THEME. Told apart by lightness as well as hue, and always drawn with the track's number (never the colour alone)
+THEME_IDS = 6                      # THEME_TAG + 0..5 were stored: SKIFF HI-CON PAPER CRYPT NEON QUARK; all read as SKIFF
+# the six tracks' colours (src/gfx.c T_TRK; (Skiff phase 6) T5, T6 too). Told apart by lightness as well as hue, and
+# always drawn with the track's number (never the colour alone)
 TRACKS = {"SKIFF": [(255, 90, 54), (34, 195, 180), (255, 191, 0), (149, 128, 255),    # vermilion teal amber violet
                     (255, 111, 174), (163, 230, 53)]}                                 # pink lime
 NTRACKS = 6
-# the eleven palettes before THEME (index order: their ids PAL_TAG + index) and Felucca's oldest twenty (ids below 20)
-OLD11 = ["GREY", "GREEN", "AMBER", "ICE", "VIOLET", "ROSE", "PAPER", "HI-CON", "NIGHT", "MONO", "SKIFF"]
-OLD = ["GREEN", "AMBER", "CYAN", "RED", "MONO", "VIOLET", "PINK", "ICE", "WARM", "OCEAN", "DUSK", "HI-CON",
-       "LIGHT", "PAPER", "SKY", "MINT", "LILAC", "ROSE", "SAND", "L-HICON"]
-OLD_TO_NEW = {"HI-CON": "HI-CON", "L-HICON": "HI-CON"}   # the rest: SKIFF ((the relayout) PAPER, the light ones' home, gone)
-OLD11_TO_NEW = {"HI-CON": "HI-CON", "SKIFF": "SKIFF"}           # the rest: SKIFF
-PAL_TAG = 64                       # (before THEME) stored id = PAL_TAG + an index into OLD11
+PAL_TAG = 64                       # (before THEME) stored id = PAL_TAG + an index into the eleven palettes of then
 THEME_TAG = 128                    # stored id = THEME_TAG + index
-REC_DARK, REC_LIGHT = (255, 72, 72), (190, 24, 40)
+REC = (255, 72, 72)
 QR_LIGHT, QR_DARK, CRASH_BG, CRASH_INK = (255, 255, 255), (0, 0, 0), (160, 0, 0), (255, 255, 255)
 PCT = {"MID": 70, "DIM": 42, "LINE": 18, "SEL": 80, "TINT": 12, "KEY": 78}
 RAISE_PCT = 12                     # SURF -> TEXT
@@ -111,8 +104,8 @@ def derive(p):
              tint=mix(bg, theme, PCT["TINT"]), raise_=mix(surf, text, RAISE_PCT),
              key=mix(bg, text, PCT["KEY"]))
     d["ink"] = bg
-    d["light"] = luma(bg) > 128
-    d["rec"] = to565(REC_LIGHT if d["light"] else REC_DARK)
+    assert luma(bg) <= 128                            # a dark palette (gfx.c's ramps: the dark curve only)
+    d["rec"] = to565(REC)
     return name, d
 
 
@@ -136,7 +129,7 @@ def main():
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()
     fails = []
-    assert PALETTES[0][0] == SKIFF and len(OLD) == 20 and len(OLD11) == 11 and len(PALETTES) <= 100
+    assert len(PALETTES) == 1 and PALETTES[0][0] == SKIFF
     rows = [derive(p) for p in PALETTES]
     for name, d in rows:
         for f, b, lim, why in CHECKS:
@@ -156,35 +149,21 @@ def main():
             print(f"{name:8s} " + " ".join(f"{contrast(d[f], d[b]):5.1f}".ljust(12) for f, b, _, _ in CHECKS))
         print("minimum  " + " ".join(f"{lim:<12.2f}" for _, _, lim, _ in CHECKS))
     if a.out:
-        names = [p[0] for p in PALETTES]
-        out = ["/* generated by tools/gen_ui_palettes.py: the UI palettes (5 colours each, the rest derived) */",
-               "#pragma once", "#include <stdint.h>", "",
-               "/* ui_pal_t {name, bg, surf, text, theme, accent} (src/gfx.c) */",
-               "static const ui_pal_t UI_PALETTES[] = {"]
-        for p in PALETTES:
-            v = [to565(c) for c in p[1:]]
-            out.append(f'    {{"{p[0]}", ' + ", ".join(f"0x{x:04x}" for x in v) + "},")
-        out += ["};", "/* the six tracks' colours per palette (src/gfx.c T_TRK; a palette without its own: THEME) */",
-                f"#define UI_NTRK {NTRACKS}u", f"static const uint16_t UI_TRACKS[][UI_NTRK] = {{"]
-        for p in PALETTES:
-            t = [to565(c) for c in TRACKS[p[0]]] if p[0] in TRACKS else [to565(p[4])] * NTRACKS
-            out.append("    {" + ", ".join(f"0x{x:04x}" for x in t) + f"}},   /* {p[0]} */")
-        out += ["};", f"#define UI_NPALETTES {len(PALETTES)}u",
-                f"#define UI_SKIFF_INDEX {names.index(SKIFF)}u          /* Skiff's default (src/panel.c settings_init) */",
-                f"#define UI_THEME_IDS {THEME_IDS}u          /* THEME_TAG + 0..{THEME_IDS - 1} were stored; past NPALETTES: SKIFF */",
-                f"#define UI_THEME_TAG {THEME_TAG}u          /* stored id = UI_THEME_TAG + index */",
+        p = PALETTES[0]
+        v = [to565(c) for c in p[1:]]
+        out = ["/* generated by tools/gen_ui_palettes.py: the UI palette, SKIFF's (5 colours, the rest derived) */",
+               "#pragma once", "#include <stdint.h>", ""]
+        out += [f"#define UI_{k} 0x{x:04x}u" for k, x in zip(("BG", "SURF", "TEXT", "THEME", "ACCENT"), v)]
+        out += ["/* the six tracks' colours (src/gfx.c T_TRK) */", f"#define UI_NTRK {NTRACKS}u",
+                "static const uint16_t UI_TRACKS[UI_NTRK] = {" + ", ".join(f"0x{to565(c):04x}" for c in TRACKS[SKIFF]) + "};",
+                f"#define UI_THEME_IDS {THEME_IDS}u          /* THEME_TAG + 0..{THEME_IDS - 1} were stored (a backup may hold one) */",
+                f"#define UI_THEME_TAG {THEME_TAG}u          /* stored id = UI_THEME_TAG + index; SKIFF's: UI_THEME_TAG */",
                 f"#define UI_PAL_TAG {PAL_TAG}u          /* before THEME: UI_PAL_TAG + an index into the eleven; below 20: "
                 "Felucca's oldest */"]
         out += [f"#define UI_{k}_PCT {v}" for k, v in PCT.items()] + [f"#define UI_RAISE_PCT {RAISE_PCT}   /* SURF -> TEXT */"]
-        out += [f"#define UI_REC_DARK 0x{to565(REC_DARK):04x}u", f"#define UI_REC_LIGHT 0x{to565(REC_LIGHT):04x}u",
+        out += [f"#define UI_REC 0x{to565(REC):04x}u",
                 f"#define UI_QR_LIGHT 0x{to565(QR_LIGHT):04x}u", f"#define UI_QR_DARK 0x{to565(QR_DARK):04x}u",
-                f"#define UI_CRASH_BG 0x{to565(CRASH_BG):04x}u", f"#define UI_CRASH_INK 0x{to565(CRASH_INK):04x}u", "",
-                "/* the eleven palettes before THEME: " + " ".join(OLD11) + " */",
-                "static const uint8_t UI_PALETTE_MIGRATE11[11] = {" +
-                ", ".join(str(names.index(OLD11_TO_NEW.get(n, SKIFF))) for n in OLD11) + "};",
-                "/* Felucca's oldest twenty: " + " ".join(OLD) + " */",
-                "static const uint8_t UI_PALETTE_MIGRATE20[20] = {" +
-                ", ".join(str(names.index(OLD_TO_NEW.get(n, SKIFF))) for n in OLD) + "};", ""]
+                f"#define UI_CRASH_BG 0x{to565(CRASH_BG):04x}u", f"#define UI_CRASH_INK 0x{to565(CRASH_INK):04x}u", ""]
         Path(a.out).write_text("\n".join(out))
     for f in fails:
         print("FAIL", f)

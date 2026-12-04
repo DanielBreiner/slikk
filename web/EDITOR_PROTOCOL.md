@@ -757,7 +757,7 @@ this firmware sends 3. Requests name objects, never flash addresses.
 | id | object | size |
 | --- | --- | --- |
 | 0 | runtime: the music being played now, as a FUN9 project (1.0.x: FUN8, 3584; firmware before FM6: FUN7, 3388; Skiff: SKF1, 3840; Skiff phase 5: SKF2, 1280; phase 6: SKF3, 2048; 2.0: SKF4, 2560) | 3648 (Skiff: 3840; phase 5: 1280; phase 6: 2048; 2.0: 2560) |
-| 1 | settings (palette, speaker, HOLD time, favorites, panel calibration, ...; (Skiff 2.0) SKS1: `53 4B 53 31`, its layout in design/TIER_B.md section 6) | the settings record's size (2.0: 656; PER4 before: 572) |
+| 1 | settings (palette (the relayout: SKIFF's id written, any id read ignored), speaker, HOLD time, favorites, panel calibration, ...; (Skiff 2.0) SKS1: `53 4B 53 31`, its layout in design/TIER_B.md section 6) | the settings record's size (2.0: 656; PER4 before: 572) |
 | 2..5 | PROJECT slots 1..4 (FUN9; 1.0.x: FUN8, 3584; Skiff: the slot as stored, 3840: an SKF4, SKF3 or SKF2 in its first 2560, 2048 or 1280 bytes and 0 after, or a project the device has not converted; (2.0) the record alone, SKF3 or SKF4, and a slot of an older format (OLD FORMAT on the device) as flash keeps it) | 3648 (Skiff: 3840; 2.0: 2048 or 2560, an older format's own size), or 0 if empty |
 | 6, 7 | user preset banks (slots 1..16, 17..32) | the bank's size, or 0 if empty |
 | 8 | the FM6 patch bank of 1.0..1.0.2 (B1..B27). Since 1.0.3 always listed empty (see below); (2.0) `PUT` takes it only empty | 3472, or 0 if empty |
@@ -879,9 +879,10 @@ Only this complete tagged extension enables commands 34–38 ((Skiff #27) and 39
 from an experimental firmware is not a SONG or preference capability.
 Command 33 remains SONG. Older editors can ignore the additional INFO bytes.
 
-`uiCaps`: bit 0 palette, bit 1 font weight (retired: firmware since the 1.0 UI has one
-weight and no longer sets it), bit 2 reserved for a MIDI monitor, bit 3 favorites, (Skiff #27) bit 4 COLORS
-(THEME CUSTOM, cmd 39, below). This build advertises 25 (palette, favorites, COLORS).
+`uiCaps`: bit 0 palette (retired: (the relayout) one look, SKIFF), bit 1 font weight (retired: firmware since the
+1.0 UI has one weight and no longer sets it), bit 2 reserved for a MIDI monitor, bit 3 favorites, (Skiff #27) bit 4
+COLORS (THEME CUSTOM, cmd 39, below; retired). This build advertises 8 (favorites; before the relayout 25: palette,
+favorites, COLORS). An older editor keeps working: it sees no palette and no COLORS, and offers neither.
 
 | cmd | Request args | Reply args |
 | --- | --- | --- |
@@ -890,13 +891,13 @@ weight and no longer sets it), bit 2 reserved for a MIDI monitor, bit 3 favorite
 | 36 UI_PALETTES | none | count, count × name string |
 | 37 FAV_GET | engine, start v14, count 1..32 | rc; on success: engine, start v14, count, count × on/off |
 | 38 FAV_SET | engine, preset v14, on/off | rc; when applied: engine, preset v14, on/off |
-| 39 COLORS (Skiff #27) | none, or op [, look, pack7 colours] | rc, flags, look, pack7 colours (THEME CUSTOM, below) |
+| 39 COLORS (Skiff #27; retired) | anything | rc 2 alone (THEME CUSTOM, below) |
 
-UI_SET ids: 0 palette (0..count-1, the order of UI_PALETTES: GREY GREEN AMBER ICE VIOLET ROSE PAPER
-HI-CON NIGHT MONO; 1.0.2: GREY is the MONO of 1.0.1, MONO a new black and white palette; Skiff: SKIFF HI-CON (the
-relayout removed PAPER CRYPT NEON QUARK; a stored id of one loads as SKIFF), and (#27) CUSTOM last while a set is
-stored), 1 font (retired: rc 2), 2 reserved, 3 preset filter (0 all, 1 favorites). Unsupported state
-fields are 127.
+UI_SET ids: 0 palette (retired: rc 2; Felucca: 0..count-1, the order of UI_PALETTES: GREY GREEN AMBER ICE VIOLET
+ROSE PAPER HI-CON NIGHT MONO; Skiff before the relayout: SKIFF HI-CON PAPER CRYPT NEON QUARK, then SKIFF HI-CON, and
+(#27) CUSTOM last while a set was stored), 1 font (retired: rc 2), 2 reserved, 3 preset filter (0 all, 1 favorites).
+Unsupported state fields are 127: this build's palette and font bytes. (The relayout) UI_PALETTES answers count 0,
+no names.
 Both u28 signatures are four least-significant-first 7-bit bytes; compare them
 to refresh changed favorites and user slots. Factory references use stable
 engine/preset ids; engine NENGINES denotes a user slot. An empty user slot
@@ -993,41 +994,16 @@ SOUND), only as it was loaded (an edited one refused); op 9 puts any preset or u
 takes the entry's sound with it, a COPY+ copies it. The editor marks an entry with a sound as the device does, its
 tile's top right corner cut.
 
-## THEME CUSTOM (39; Skiff #27)
+## THEME CUSTOM (39; Skiff #27; retired)
 
-MENU › DISPLAY › THEME has the user's colours as its last value, CUSTOM, once the editor has stored a set (after
-Felucca 1.6's CUSTOM palette and its PALETTE_GET / PALETTE_SET by Leo Kuroshita; Skiff's 80 is PERFORM, so here one
-command does both). A set is eleven colours: BG SURF TEXT THEME ACCENT, then the six tracks' (T1..T6), each RGB565,
-22 bytes low byte first as the device stores them and sent as pack7 (26 bytes; Felucca sends three 7-bit bytes a
-colour, which costs the FM-1 more code), and a look: the built-in THEME (0..1, SKIFF HI-CON, the order of
-`UI_PALETTES`) whose faces and widgets it wears: BLOCKS, both (the relayout: PAPER CRYPT NEON QUARK, and with them
-their own faces and art, gone). The device derives the other tokens from the five as for its own palettes
-(`firmware/src/gfx.c` `palette_set`). `uiCaps`
-bit 4 says the device has it; firmware without it answers no COLORS.
-
-| cmd | Request args | Reply args |
-| --- | --- | --- |
-| 39 COLORS | none: the state; op 0 show: 0, look, pack7 colours; op 1 store: 1, look, pack7 colours; op 2 remove: 2; op 3 drop what is shown: 3 | rc, flags (bit 0 a set stored, bit 1 in use), look, then pack7 colours: the stored set (none stored: flags 0, look 0, the bytes as they are) |
-
-Op 0 shows the colours in that look at once and stores nothing (RAM only; the device's THEME, op 3 or a restart bring
-back the THEME in use). Op 1 stores them, makes CUSTOM the THEME in use and saves like `UI_SET` (rc 0 saved, 3 RAM
-only, 4 saved at STOP). Op 2 removes the set: the look's own colours are in use (THEME stays the look), saved the same
-way. rc 1: arguments (other than none, 1 or 28 bytes; an op past 3; a look past 5; pack7 that is not 22 bytes);
-nothing changes. **The device takes any colours**: the editor warns of those hard to read (`web/editor.html` `colorWarnings`:
-TEXT on BG and on SURF below 4.5:1, THEME and ACCENT on BG below 3:1, a track's colour on BG below 3:1; no
-THEME of the device's falls short). With colours nobody can read, the way back is op 2, or the device's MENU: hold HOME,
-THEME is the first row of the first tab (DISPLAY), a knob turn picks a built-in THEME.
-
-While a set is stored, CUSTOM is the last name of `UI_PALETTES` (cmd 36: count 7), `UI_SET` id 0 and `MENU_SET` id 0
-take 6, `UI_STATE`'s palette byte is 6 while it is in use, and MENU_DESC id 0 has seven values. With none stored: six,
-and `UI_SET` 0 with 6 answers rc 1.
-
-Stored with the settings (object 1: a full backup carries it), in favourites bytes no engine uses: the eleven colours
-low byte first at `factory[14][8..29]` (DRUM-X's row past its presets; `eng_drumx.c` keeps them at 64 at most),
-`factory[15][14]` bit 0 a set stored, bit 1 in use, bits 2..4 the look; read only once the old scenes are freed
-(`factory[15][24]` 0xA5, every unit since phase 5). In use, the settings' palette field is the look: firmware before
-shows that THEME and keeps the bytes, so a round trip through it loses nothing. Settings of before have the bytes 0:
-no set, nothing changes.
+(Skiff #27, after Felucca 1.6's CUSTOM palette and its PALETTE_GET / PALETTE_SET by Leo Kuroshita) COLORS stored the
+user's eleven colours from the editor (BG SURF TEXT THEME ACCENT, then the six tracks', RGB565, sent as pack7) and a
+look, SKIFF or HI-CON; MENU › DISPLAY › THEME then had CUSTOM as its last value. (The relayout) THEME is gone, and
+CUSTOM with it: one look, SKIFF. `uiCaps` no longer has bit 4, and COLORS answers rc 2 alone (nothing after it),
+whatever it is sent. The stored bytes (`factory[14][8..29]` the colours, `factory[15][14]` the flags and look) stay in
+the settings record as they were saved, unread; a backup carries them, and firmware of before reads them as it did.
+The record's palette field stays where it was: the firmware writes SKIFF's id there (so firmware of before starts on
+SKIFF), and takes any stored palette id on import and ignores it.
 
 ## MENU settings (72, 73; 1.0.4)
 
@@ -1056,7 +1032,7 @@ is told: no list of settings is fixed in the editor. INFO advertises `4E 01 coun
   both), and saved through the same settings record (`settings_save`; unchanged values write nothing). If the
   device shows the MENU page, it redraws with the new value. There is no push: an editor that wants to follow
   changes made on the device reads MENU_DESC again (for instance when its settings page opens).
-- CALIBRATION and ABOUT have no value and are not offered. COLOR (id 0) is the same setting as `UI_SET` id 0.
+- CALIBRATION and ABOUT have no value and are not offered.
 - **tab** (1.0.5): the MENU shows its settings in tabs (ALGORITHM steps between them on the device). After the
   names (kind 0) or the unit (kind 1) the reply carries the item's tab: its index (0.., the device's tab order,
   left to right) and its name (≤ 12 characters). An editor that wants the device's grouping shows the items by tab,
@@ -1067,59 +1043,58 @@ is told: no list of settings is fixed in the editor. INFO advertises `4E 01 coun
   A tab may hold items with no value that are not offered (this firmware: SYSTEM also holds CALIBRATION and ABOUT).
   For a kind it does not know, an editor cannot find the tab (it does not know that kind's bytes).
 
-This firmware (count 17; tabs 0 DISPLAY, 1 CONTROL, 2 AUDIO, 3 SYSTEM; 1.0.5 had the first 12, 1.1 the first 15, 1.2
+This firmware (count 16, the console build; 15 without USB SERIAL; tabs 0 DISPLAY, 1 CONTROL, 2 AUDIO, 3 SYSTEM; 1.0.5 had the first 12, 1.1 the first 15, 1.2
 before SCALE LEDS the first 16, before SCREEN OFF the first 17; Skiff before #27 the first 16, 2.0 to 2.2 the first 18; the SMK-37 build has
 KEY VELOCITY, id 18, before RETURN and no LEDS). (Skiff U2) STYLE, id 1, and FX LATCH, id 7, are retired:
 BLOCKS is the only look, and a locked FX layer (SHIFT + FX) latches. (The relayout) LARGE, id 2, is retired too: one
-layout for every screen; and PLAYHEAD, id 19, with the themes that drew a figure at the playhead. Their ids stay unused (a MENU_SET to one answers rc 1), and the indexes after them are lower
+layout for every screen; and PLAYHEAD, id 19, with the themes that drew a figure at the playhead; and THEME, id 0
+(Felucca's COLOR, the same setting as `UI_SET` id 0): one look, SKIFF, nothing to pick. Their ids stay unused (a MENU_SET to one answers rc 1), and the indexes after them are lower
 than before:
 
 | index | id | name | kind | values (min 0) | default | tab |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0 | 0 | THEME (Felucca's COLOR) | 0 | 0..1: SKIFF HI-CON (the order of `UI_PALETTES`; the relayout removed PAPER CRYPT NEON QUARK); (#27) 2 CUSTOM while a set is stored | SKIFF (a new unit) | 0 DISPLAY |
-| 1 | 3 | ANIM | 0 | 0 ON, 1 OFF | ON | 0 DISPLAY |
-| 2 | 4 | LEDS | 0 | 0 OFF, 1 DIM LO, 2 DIM HI, 3 INV (darkest first, as the menu steps them) | DIM HI | 0 DISPLAY |
-| 3 | 5 | HOLD | 0 | 0 "0.3 s", 1 "0.4 s", 2 "0.5 s", 3 "0.6 s" | 0.4 s | 1 CONTROL |
-| 4 | 6 | KNOB ACCEL | 0 | 0 OFF, 1 ON | OFF | 1 CONTROL |
-| 5 | 8 | BPM LOCK | 0 | 0 OFF, 1 ON | ON (Skiff: turned on once on every unit) | 1 CONTROL |
-| 6 | 9 | SPEAKER EQ | 0 | 0 FLAT, 1 LOWCUT, 2 BASS+ | FLAT | 2 AUDIO |
-| 7 | 10 | USB LEVEL | 0 | 0 MASTER, 1 FIXED | MASTER | 2 AUDIO |
-| 8 | 11 | USB SERIAL | 0 | 0 ON, 1 OFF | ON | 3 SYSTEM |
-| 9 | 12 | CLICK | 0 | 0 OFF, 1 REC, 2 ON (1.1) | OFF | 2 AUDIO |
-| 10 | 13 | CLICK LEVEL | 0 | 0 LOW, 1 MID, 2 HIGH (1.1) | MID | 2 AUDIO |
-| 11 | 14 | COUNT-IN | 0 | 0 OFF, 1 "1 BAR", 2 "2 BARS" (1.1) | OFF | 2 AUDIO |
-| 12 | 15 | RESTORE LAST | 0 | 0 ON, 1 OFF (1.2) | ON | 3 SYSTEM |
-| 13 | 16 | SCALE LEDS | 0 | 0 OFF, 1 ON (1.2) | OFF | 1 CONTROL |
-| 14 | 17 | SCREEN OFF | 0 | 0 NEVER, 1 "5 MIN", 2 "15 MIN", 3 "30 MIN", 4 "60 MIN" (1.1.5) | 30 MIN | 0 DISPLAY |
-| 15 | 20 | RETURN | 0 | 0 SNAP, 1 "1 BEAT", 2 "1 BAR" (Skiff 2.0) | 1 BAR | 1 CONTROL |
-| 16 | 21 | KEEP SENDS | 0 | 0 OFF, 1 ON (Skiff 2.5): ON, a sound load keeps the track's CHORUS DELAY REVERB sends | OFF | 1 CONTROL |
+| 0 | 3 | ANIM | 0 | 0 ON, 1 OFF | ON | 0 DISPLAY |
+| 1 | 4 | LEDS | 0 | 0 OFF, 1 DIM LO, 2 DIM HI, 3 INV (darkest first, as the menu steps them) | DIM HI | 0 DISPLAY |
+| 2 | 5 | HOLD | 0 | 0 "0.3 s", 1 "0.4 s", 2 "0.5 s", 3 "0.6 s" | 0.4 s | 1 CONTROL |
+| 3 | 6 | KNOB ACCEL | 0 | 0 OFF, 1 ON | OFF | 1 CONTROL |
+| 4 | 8 | BPM LOCK | 0 | 0 OFF, 1 ON | ON (Skiff: turned on once on every unit) | 1 CONTROL |
+| 5 | 9 | SPEAKER EQ | 0 | 0 FLAT, 1 LOWCUT, 2 BASS+ | FLAT | 2 AUDIO |
+| 6 | 10 | USB LEVEL | 0 | 0 MASTER, 1 FIXED | MASTER | 2 AUDIO |
+| 7 | 11 | USB SERIAL | 0 | 0 ON, 1 OFF | ON | 3 SYSTEM |
+| 8 | 12 | CLICK | 0 | 0 OFF, 1 REC, 2 ON (1.1) | OFF | 2 AUDIO |
+| 9 | 13 | CLICK LEVEL | 0 | 0 LOW, 1 MID, 2 HIGH (1.1) | MID | 2 AUDIO |
+| 10 | 14 | COUNT-IN | 0 | 0 OFF, 1 "1 BAR", 2 "2 BARS" (1.1) | OFF | 2 AUDIO |
+| 11 | 15 | RESTORE LAST | 0 | 0 ON, 1 OFF (1.2) | ON | 3 SYSTEM |
+| 12 | 16 | SCALE LEDS | 0 | 0 OFF, 1 ON (1.2) | OFF | 1 CONTROL |
+| 13 | 17 | SCREEN OFF | 0 | 0 NEVER, 1 "5 MIN", 2 "15 MIN", 3 "30 MIN", 4 "60 MIN" (1.1.5) | 30 MIN | 0 DISPLAY |
+| 14 | 20 | RETURN | 0 | 0 SNAP, 1 "1 BEAT", 2 "1 BAR" (Skiff 2.0) | 1 BAR | 1 CONTROL |
+| 15 | 21 | KEEP SENDS | 0 | 0 OFF, 1 ON (Skiff 2.5): ON, a sound load keeps the track's CHORUS DELAY REVERB sends | OFF | 1 CONTROL |
 
-The device's AUDIO tab shows SPEAKER EQ, USB LEVEL, CLICK, CLICK LEVEL, COUNT-IN (index 6, 7, 9, 10, 11).
+The device's AUDIO tab shows SPEAKER EQ, USB LEVEL, CLICK, CLICK LEVEL, COUNT-IN (index 5, 6, 8, 9, 10).
 CLICK: the metronome while the transport runs: OFF, REC (while a track is armed), ON (always); CLICK LEVEL its
 level; COUNT-IN: PLAY from stop with a track armed counts in that many bars first (internal clock only). The click
 goes to the headphones / speaker, never into USB audio or a recording (README: Metronome and count-in). Applied at
 once, as on the device.
 
-RESTORE LAST (id 15, 1.2; the SYSTEM tab shows USB SERIAL and RESTORE LAST, index 8 and 12): ON (the default)
+RESTORE LAST (id 15, 1.2; the SYSTEM tab shows USB SERIAL and RESTORE LAST, index 7 and 11): ON (the default)
 keeps the music as it is in an autosave while the device is stopped and idle, and brings it back at power-on; OFF
 writes no autosave and starts with the power-on sounds (README: Restore the last session).
 
 SCALE LEDS (id 16, 1.2, Discussion #127; the CONTROL tab shows HOLD, KNOB ACCEL, BPM LOCK and SCALE LEDS,
-index 3..5 and 13): ON shows the selected track's scale on the key LEDs outside the layers (README: Key LEDs).
+index 2..4 and 12): ON shows the selected track's scale on the key LEDs outside the layers (README: Key LEDs).
 Applied at once.
 
-SCREEN OFF (id 17, 1.1.5; the DISPLAY tab shows COLOR, ANIM, LEDS and SCREEN OFF, index 0..2 and 14):
+SCREEN OFF (id 17, 1.1.5; the DISPLAY tab shows ANIM, LEDS and SCREEN OFF, index 0, 1 and 13):
 after that long without input on the panel (a button, a key, a knob; not MIDI, not the editor) the screen goes
 dark while the sound, the sequencer, MIDI and USB go on; the next touch wakes it and does nothing else.
 NEVER keeps it on. A change counts from then (a MENU_SET to 5 MIN does not turn it off at once). Applied at once.
 
-Example (bytes in hex): `F0 7D 46 4C 48 02 F7` asks for index 2; the reply
-`F0 7D 46 4C 48 02 04 00 02 40 00 40 03 40 4C 45 44 53 00 4F 46 46 00 44 49 4D 20 4C 4F 00 44 49 4D 20 48 49 00 49 4E 56 00 00 44 49 53 50 4C 41 59 00 F7`
-is index 2 (3 before the relayout), id 4, kind 0, value 2 (`02 40`), min 0 (`00 40`), max 3 (`03 40`), "LEDS", then "OFF" "DIM LO"
+Example (bytes in hex): `F0 7D 46 4C 48 01 F7` asks for index 1; the reply
+`F0 7D 46 4C 48 01 04 00 02 40 00 40 03 40 4C 45 44 53 00 4F 46 46 00 44 49 4D 20 4C 4F 00 44 49 4D 20 48 49 00 49 4E 56 00 00 44 49 53 50 4C 41 59 00 F7`
+is index 1 (2 before the relayout's THEME removal, 3 before the relayout), id 4, kind 0, value 2 (`02 40`), min 0 (`00 40`), max 3 (`03 40`), "LEDS", then "OFF" "DIM LO"
 "DIM HI" "INV", then tab 0 "DISPLAY" (1.0.4 firmware: the same reply without `00 44 49 53 50 4C 41 59 00`). `F0 7D 46 4C 49 04 03 40 F7` sets LEDS to INV and answers `F0 7D 46 4C 49 00 04 03 40 F7` (rc 0).
-`F0 7D 46 4C 49 00 32 40 F7` (COLOR 50) answers `F0 7D 46 4C 49 00 00 0A 40 F7` (clamped to 10, SKIFF).
 `F0 7D 46 4C 49 0E 01 40 F7` sets COUNT-IN to 1 BAR and answers `F0 7D 46 4C 49 00 0E 01 40 F7` (1.1).
-`F0 7D 46 4C 48 12 F7` answers `F0 7D 46 4C 48 12 7F F7` (no index 18; before the relayout: none past 18, `13`; before Skiff U2: none past 17, `12`; before SCREEN OFF: none past 16, `11`; 1.2 before SCALE LEDS: none past 15, `10`; 1.1 firmware: none past 14, `0F`; 1.0.5: none past 11, `0C`).
+`F0 7D 46 4C 48 10 F7` answers `F0 7D 46 4C 48 10 7F F7` (no index 16; before the relayout's THEME removal: none past 17, `12`; before the relayout: none past 18, `13`; before Skiff U2: none past 17, `12`; before SCREEN OFF: none past 16, `11`; 1.2 before SCALE LEDS: none past 15, `10`; 1.1 firmware: none past 14, `0F`; 1.0.5: none past 11, `0C`).
 
 **USB SERIAL (id 11).** The menu applies it when it closes; a MENU_SET applies it about 200 ms after its reply
 (`usb_serial_apply`), so the reply leaves first (if the device shows the MENU at that moment: when it closes).

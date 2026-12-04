@@ -13,7 +13,7 @@ static struct {                                     /* (fork, zoom) the timeline
 } tlv;
 /* Felucca UI: the panel (Y_GRAPH .. Y_GRAPH + H_GRAPH) between the cards and the footer: a SURF area
  * (rounded, on BG) holding the page graphs (ADSR, LFO, steps, piano roll, drum grid, scale, FX, SLICER,
- * MOD, lists: presets, user presets, patterns, project slots, song), the HOME oscilloscope, the
+ * MOD, lists: presets, user presets, patterns, project slots, song), HOME's scope (the sea), the
  * instrument diagrams; the MIXER page draws four SURF columns instead. Each graph is redrawn only when
  * graph_signature() changes. The look:
  * curves THEME (2 px), guides and empty marks RAISE, captions MID / DIM, the active thing ACCENT,
@@ -2445,39 +2445,13 @@ static void sk_sea(void)
                 cv_rect(bx + i * SEA_Z, foot - hb * SEA_P - 4 * SEA_Z + 1 + r * SEA_Z, SEA_Z, SEA_Z, T_TEXT);
 }
 
-/* oscilloscope of the output, triggered on a rising zero crossing: a RAISE centre line, the trace 2 px (in silence
- * a flat line on it; MENU > SCREEN OFF keeps it from staying on the panel for hours) */
-static void graph_scope(uint16_t c)
+/* HOME's scope (HOME tapped on HOME; a page with no graph of its own): SKIFF's sea ((the relayout) the plain trace of
+ * the output, HI-CON's, gone with it) */
+static void graph_scope(void)
 {
-    static int16_t snap[SCOPE_N];
-    uint32_t w, i, trig = 0;
-    int32_t cy = (int32_t)cv_h / 2, py = cy, x, peak = 1500, a = cv_h >= H_GRAPH ? 46 : cy - 6;   /* (LARGE: the strip) */
     CAST_READ();                                     /* (Skiff Studio: the sound read here, the copy's at the same block) */
-    w = scope_w;
-    if (cv_h >= H_GRAPH && ux.skiff) {              /* (2.5) the tracks' levels: SKIFF's own */
-        scope_levels();
-        sk_sea();
-        return;
-    }
-    for (i = 0; i < SCOPE_N; i++) {
-        snap[i] = scope_buf[(w + i) & (SCOPE_N - 1u)];
-        if (snap[i] > peak)
-            peak = snap[i];
-        else if (-snap[i] > peak)
-            peak = -snap[i];
-    }
-    for (i = 1; i < SCOPE_N - 240u; i++)
-        if (snap[i - 1] < 0 && snap[i] >= 0) {
-            trig = i;
-            break;
-        }
-    cv_rect(PANEL_X0, cy, PANEL_W, 1, T_RAISE);
-    for (x = 0; x < PANEL_W; x++) {
-        int32_t y = cy - snap[trig + (uint32_t)x] * a / peak;    /* auto-scaled */
-        if (x)
-            cv_line_t(PANEL_X0 - 1 + x, py, PANEL_X0 + x, y, c, 2);
-        py = y;
-    }
+    scope_levels();
+    sk_sea();
 }
 
 #include "ui_pgraph.c"                               /* (Skiff U5, V1) the pages' own graphs */
@@ -2510,7 +2484,7 @@ static void draw_graph(void)
     } else if (ui.home) {
         cv_oy = 0;
         if (ui.home_scope)
-            graph_scope(c);
+            graph_scope();
         else
             graph_tracks();                          /* Skiff: the four tracks (ui_home.c) */
     } else {
@@ -2667,7 +2641,7 @@ static void draw_graph(void)
             else if ((pg->scope == SC_ENGINE || pg->id[0] == P_FM1_LEVEL) && t->eng_req % NENGINES == ENGI_DIGITAL)
                 graph_fm(t, c);                      /* (OP LEVEL too: the levels on the chart) */
 #endif
-            else { cv_oy = 0; graph_scope(c); }   /* (it centres itself in the canvas) */
+            else { cv_oy = 0; graph_scope(); }   /* (it centres itself in the canvas) */
             break;
         }
     }

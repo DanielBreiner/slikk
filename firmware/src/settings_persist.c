@@ -2,7 +2,8 @@
 /* Shared PER4 layout: each feature updates only its own fields, preserving
  * the other feature's saved preferences when either is built independently.
  * PER1/PER2 are upstream; PER3 added bold; PER4 added favorites.
- * palette: UI_PAL_TAG + index; an old id (below 20, earlier firmware) is migrated on import.
+ * palette: no longer used ((the relayout) THEME gone: one look); written as SKIFF's id (UI_THEME_TAG), so firmware
+ * before reads SKIFF; any id of before (palette_stored_ok) is taken on import and normalized to it.
  * bold: no longer used (one font weight); kept as it was saved, unless it holds the HOLD setting (panel.c).
  * zoom: no longer used (the large readout); kept as it was saved, unless it holds the LEDS setting (panel.c).
  * favorites.factory[15][28..31]: CLICK / CLICK LEVEL / COUNT-IN (1.1), STYLE (retired, Skiff U2: left as saved), MENU's flags, the layers seen (bytes no
@@ -25,14 +26,14 @@ typedef struct {
 } persist_t;
 #define PERSIST_MAGIC 0x50455234u
 /* (2.0) "SKS1": PER4's own fields, the favourites of engines 0..14 alone (their stars: row 1's MIDI LEARN map and row
- * 14's THEME CUSTOM colours are named below, 0 there), Skiff's settings by name, and 32 bytes of room: zeros, for a
+ * 14's THEME CUSTOM colours (retired) are named below, 0 there), Skiff's settings by name, and 32 bytes of room: zeros, for a
  * later 2.0's settings (kept as read, so one going back and forth keeps them). Firmware before 2.0 refuses it */
 typedef struct {                               /* Skiff's settings: favorites.factory[15][0..31] in RAM, in its order */
     uint8_t restore_slot, restore_clean[4];    /* RESTORE LAST: the slot + 1 (0 none), the music's value then (project.c) */
     uint8_t cpu;                               /* bit 0 CPU 2 CORES, 1 STEP PREVIEW, 2 CPU CLOCK 320 MHZ (ui.c CPU2_BYTE) */
     uint8_t mch[6];                            /* T1..T6 CHANNEL (ui.c ui_mch) */
     uint8_t smk_kv, smk_master;                /* (SMK-37) KEY VELOCITY, MASTER's level / 4 + 1 (ui.c SMK_*_BYTE) */
-    uint8_t cpal, playhead, ret, midi;         /* THEME CUSTOM's flags (CPAL_BYTE), (PLAYHEAD LINE, retired), RETURN (RET_BYTE),
+    uint8_t cpal, playhead, ret, midi;         /* (THEME CUSTOM's flags, PLAYHEAD LINE: retired, as saved), RETURN (RET_BYTE),
                                                 * (2.2) MENU > MIDI's switches (ui.c MIDI_BYTE) */
     uint8_t unit_g[3];                         /* the unit's CLOCK, MIDI IN, TUNE (ui.c ui_unit_g) */
     uint8_t ptag, hints_off, set_rev, rsv24;   /* PRESETS' LIST type, HINTS OFF, the one-time changes; (24: RAM's mark) */
@@ -45,7 +46,7 @@ typedef struct {
     uint8_t fav[15][32];                       /* each engine's starred presets */
     uint32_t fav_user, fav_filter;
     sks_skiff_t s;
-    uint8_t cpal_cols[22];                     /* THEME CUSTOM's colours (ui.c CPAL_COLS: favorites.factory[14][8..29]) */
+    uint8_t cpal_cols[22];                     /* (THEME CUSTOM's colours, retired: as saved; favorites.factory[14][8..29]) */
     uint8_t ml[30];                            /* MIDI LEARN's map (midi_learn.c ml_tab: favorites.factory[1][2..31]) */
     uint8_t room[32];
 } sks_t;
@@ -101,9 +102,8 @@ static int settings_import_per(persist_t *p, int n)
         p->favorites.factory[15][12] = 0;
 #endif
     p->magic = PERSIST_MAGIC;
-    p->palette = palette_to_stored(palette_from_stored(p->palette));
+    p->palette = UI_THEME_TAG;                     /* ((the relayout) SKIFF's, whatever was stored) */
     settings.magic = SETTINGS_MAGIC;
-    settings.palette = palette_from_stored(p->palette);
     settings.lowcut = p->lowcut;
     settings.zoom = p->zoom;
     settings_hold = (uint8_t)hold_from_stored(p->bold);
@@ -171,7 +171,7 @@ static int settings_import(void *b, int n)
 static void settings_export(sks_t *s)
 {
     s->magic = SKS_MAGIC;
-    s->palette = palette_to_stored(settings.palette);
+    s->palette = UI_THEME_TAG;                     /* ((the relayout) SKIFF's id: firmware before reads SKIFF) */
     s->lowcut = settings.lowcut;
     s->zoom = settings.zoom = leds_to_stored(settings.zoom, settings_leds);
     s->panel = panel;

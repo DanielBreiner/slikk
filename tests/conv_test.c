@@ -134,7 +134,7 @@ static persist_t per_from(uint32_t magic_, uint32_t palette)   /* Felucca's sett
 {
     persist_t p;
     memset(&p, 0, sizeof p);
-    p.magic = magic_; p.palette = palette_to_stored(palette); p.lowcut = 1; p.panel = PANEL_DEFAULT;
+    p.magic = magic_; p.palette = UI_THEME_TAG + palette;   /* ((the relayout) a THEME id: read as SKIFF) */ p.lowcut = 1; p.panel = PANEL_DEFAULT;
     return p;
 }
 #define NP_14 135u                                   /* ((2.1) 1.4's records by count: today's P_COUNT is past them */
@@ -400,8 +400,8 @@ int main(int argc, char **argv)
              up_used(2) && up_rec(2)->engine == ENGI_FM6 && !upf_get(2, pk);
         bad += check("  presets: the v2 FM6 sound keeps its patch, the DIGITAL one has its own", ok);
     }
-    ok = settings.palette == 1u && settings.lowcut == 1u;
-    bad += check("  settings: the PER4's palette and low cut", ok);
+    ok = !settings.palette && settings.lowcut == 1u;
+    bad += check("  settings: the PER4's low cut (its palette, HI-CON: SKIFF, the one look)", ok);
 
     /* 4. Felucca 1.6's archive (felucca.c): FUNA projects (the music, slots 1 and 2), user presets of Felucca 1.2+ */
     {

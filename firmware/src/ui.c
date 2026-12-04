@@ -124,21 +124,8 @@ static uint32_t up_gen;                      /* bumped on every user bank change
  * SHIFT, the step pages' PRESETS: STEP and KEYS: STEPS, a layer's first-tap HOLD [X]: SHORTCUTS, (U5) SHIFT's map)
  * goes; an action page's OCT+ / OCT- line stays (what they do now). A byte no engine uses, 0 = ON */
 #define ui_hints_off (favorites.factory[15][22])
-/* (Skiff #27, @tradiuz) MENU > DISPLAY > THEME CUSTOM: the user's colours from the web editor (editor_preferences.c
- * COLORS, after Felucca 1.6's CUSTOM palette, Leo Kuroshita), eleven: BG SURF TEXT THEME ACCENT and the six tracks',
- * RGB565 low byte first, in DRUM-X's favourites row past its presets ([14][8..29]); CPAL_BYTE bit 0 a set stored, bit 1
- * in use, bits 2..4 its look (the THEME whose faces and widgets it wears). In use, settings.palette is the look. ((2.0)
- * SKS1's cpal and cpal_cols: settings_persist.c; another firmware's bytes there never read as a set) */
-#define CPAL_BYTE (favorites.factory[15][14])
-#define CPAL_COLS (&favorites.factory[14][8])          /* (22 bytes: 5 + UI_NTRK colours) */
-static uint32_t cpal_bits(void) { return CPAL_BYTE; }
-#define cpal_stored() (cpal_bits() & 1u)
-#define cpal_on() ((cpal_bits() & 3u) == 3u)
-static void theme_apply(void)                  /* settings.palette, and over it the user's colours while in use */
-{
-    ux_cpal = cpal_on() ? CPAL_COLS : 0;
-    palette_set(settings.palette);
-}
+/* (Skiff #27, @tradiuz) THEME CUSTOM's bytes (the user's colours from the web editor: [14][8..29], its flags [15][14])
+ * are retired with THEME (the relayout: one look): left as saved, unread */
 /* (Skiff #27) PLAYHEAD LINE's settings byte ([15][15]) is retired with its themes (the relayout): left as saved */
 /* (Skiff 1.3) MENU > SYSTEM > CPU 2 CORES: the second core from the next power-on (main.c, hal/fm1_cpu1.h), bit 0
  * of a settings byte ([15][5]); clear: one core, as 1.2. It clears itself when core 1 misreads or stops answering

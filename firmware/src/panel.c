@@ -106,14 +106,13 @@ static int32_t panel_enc(uint32_t role)
     return s;
 }
 
-/* Keep the retained settings layout fixed. palette: the index into UI_PALETTES (SET3 held an index
- * into the 20 palettes of earlier firmware) */
+/* Keep the retained settings layout fixed. palette: the index into the palettes of before ((the relayout) THEME gone:
+ * kept 0, SKIFF's; SET3 held an index into the 20 palettes of earlier firmware) */
 #define SETTINGS_MAGIC 0x53455434u              /* "SET4" */
 #define SETTINGS_MAGIC_OLD 0x53455433u          /* "SET3" */
 struct { uint32_t magic, palette, lowcut, zoom; } settings __attribute__((section(".noinit")));
 
 static void settings_save(void);              /* project.c: flash copy (FELUCCA_FLASH) */
-static void theme_apply(void);                /* ui.c: the palette, (Skiff #27) THEME CUSTOM's colours over it */
 
 /* HOLD (menu): how long a button is held before its layer opens (ui_input.c). Saved in the settings record's
  * retired bold field as HOLD_TAG | index; any other value there (0 or 1 from older firmware) is the default */
@@ -160,16 +159,16 @@ static int settings_init(void)                 /* 1: no settings were kept (a ne
     int fresh = 0;
     if (settings.magic == SETTINGS_MAGIC_OLD && settings.palette < 20u) {
         settings.magic = SETTINGS_MAGIC;
-        settings.palette = palette_from_stored(settings.palette);
+        settings.palette = 0;
     }
-    if (settings.magic != SETTINGS_MAGIC || settings.palette >= NPALETTES) {
-        settings.magic = SETTINGS_MAGIC;
-        settings.palette = UI_SKIFF_INDEX;     /* Skiff's look (main.c: STYLE BLOCKS with it); Felucca's: GREY */
+    if (settings.magic != SETTINGS_MAGIC || settings.palette >= UI_THEME_IDS) {   /* (a palette index of before: kept */
+        settings.magic = SETTINGS_MAGIC;                                         /* settings, read as SKIFF) */
         settings.lowcut = 0;
         settings.zoom = 0;                     /* (retired: the LEDS setting, settings_persist.c) */
         fresh = 1;
     }
-    theme_apply();
+    settings.palette = 0;                      /* ((the relayout) one look, SKIFF's; Felucca's: GREY) */
+    palette_init();
     fx_lowcut = (uint8_t)(settings.lowcut % 3u);
     return fresh;
 }

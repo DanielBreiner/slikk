@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The palettes and the real canvas/text renderer (src/gfx.c): GREY stays gray in every token and blend, MONO is
- * black and white in every token (one grey: DIM LINE RAISE LANE) and neutral in every blend,
- * every palette's text contrast, the alpha blend, the ramp cache, the fonts' metrics and the ellipsis.
- * Optional: a palette sheet (PPM). */
+/* The palette, SKIFF's ((the relayout) THEME, HI-CON and CUSTOM gone: one look), and the real canvas/text renderer
+ * (src/gfx.c): its tokens as derived, its text contrast, the alpha blend, the ramp cache, the fonts' metrics and the
+ * ellipsis. Optional: a palette sheet (PPM). */
 #include <stdint.h>
 #include <stdio.h>
 #include <assert.h>
@@ -16,8 +15,8 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 { (void)x; (void)y; (void)w; (void)h; (void)p; }
 #include "../firmware/src/gfx.c"
 
-#define SHEET_W 960u
-#define SHEET_H (((NPALETTES + 3u) / 4u) * 124u)
+#define SHEET_W 240u
+#define SHEET_H 124u
 static uint16_t sheet[SHEET_W * SHEET_H];
 static unsigned channel(uint16_t c, unsigned n)
 { return n == 0 ? c >> 11 : n == 1 ? (c >> 5) & 63 : c & 31; }
@@ -43,12 +42,13 @@ int main(int argc, char **argv)
     static const uint8_t pd[] = {0x08, 0xf0};
     const aafont_t probe = {1, 1, 'A', 'A', 0, 0, pg, pd, 0, 0, 0};
     double worst = 100;
-    /* (Skiff, R1) THEME: SKIFF the default and HI-CON ((the relayout) PAPER CRYPT NEON QUARK gone) */
-    assert(NPALETTES == 2u && !strcmp(UI_PALETTES[0].name, "SKIFF") && UI_SKIFF_INDEX == 0u &&
-           !strcmp(UI_PALETTES[1].name, "HI-CON"));
-    for (unsigned p = 0; p < NPALETTES; p++) {
+    {
         uint16_t *tok = &ux.bg;
-        palette_set(p);
+        palette_init();
+        assert(T_BG == UI_BG && T_SURF == UI_SURF && T_TEXT == UI_TEXT && T_THEME == UI_THEME && T_ACCENT == UI_ACCENT &&
+               T_TRK(5) == UI_TRACKS[5] && T_REC == UI_REC && T_INK == T_BG && T_MID == ux_mix(T_BG, T_TEXT, UI_MID_PCT) &&
+               T_SEL == ux_mix(T_BG, T_THEME, UI_SEL_PCT) && T_RAISE == ux_mix(T_SURF, T_TEXT, UI_RAISE_PCT) &&
+               T_LANE == ux_mix(T_SURF, T_THEME, 10));
         /* text and the things read on the screen; the generator checks the same (tools/gen_ui_palettes.py) */
         struct { uint16_t fg, bg; double min; } c[] = {
             {T_TEXT, T_BG, 12.0}, {T_TEXT, T_SURF, 9.0}, {T_MID, T_BG, 5.0}, {T_MID, T_SURF, 4.0},
@@ -59,15 +59,13 @@ int main(int argc, char **argv)
         double min = 100;
         for (unsigned i = 0; i < sizeof c / sizeof c[0]; i++) {
             double r = contrast(c[i].fg, c[i].bg);
-            if (r < c[i].min) printf("%s: pairing %u contrast %.2f < %.2f\n", UI_PALETTES[p].name, i, r, c[i].min);
+            if (r < c[i].min) printf("SKIFF: pairing %u contrast %.2f < %.2f\n", i, r, c[i].min);
             assert(r >= c[i].min);
             if (r / c[i].min < min) min = r / c[i].min;
         }
         if (min < worst) worst = min;
-        printf("%-7s text %.1f:1, labels %.1f:1, values %.1f:1, selection %.1f:1\n", UI_PALETTES[p].name,
+        printf("SKIFF   text %.1f:1, labels %.1f:1, values %.1f:1, selection %.1f:1\n",
                contrast(T_TEXT, T_BG), contrast(T_MID, T_BG), contrast(T_THEME, T_BG), contrast(T_INK, T_SEL));
-        assert(!ux.light);                                     /* (both dark) */
-        assert(T_REC == (ux.light ? UI_REC_LIGHT : UI_REC_DARK));
         /* the blend: transparent, solid and an edge between the two, on two backgrounds */
         for (unsigned b = 0; b < 2; b++) {
             uint16_t under = b ? T_SEL : T_BG, ink = b ? T_INK : T_THEME;
@@ -79,9 +77,8 @@ int main(int argc, char **argv)
                 assert(m >= (a < z ? a : z) && m <= (a > z ? a : z));   /* no halo */
             }
         }
-        assert(text_w(&AF_S, UI_PALETTES[p].name) <= 60);     /* the THEME row's value */
         cv_begin(240, 124, T_BG);
-        cv_text(4, 2, &AF_M, UI_PALETTES[p].name, T_TEXT);
+        cv_text(4, 2, &AF_M, "SKIFF", T_TEXT);
         for (unsigned k = 0; k < 5; k++) cv_rect(150 + k * 16, 4, 12, 12, tok[k]);
         cv_text(4, 26, &AF_S, "LABEL", T_MID);
         cv_text(70, 22, &AF_M, "VALUE 127", T_THEME);
@@ -101,35 +98,20 @@ int main(int argc, char **argv)
         for (unsigned y = 0; y < 124; y++)
             for (unsigned x = 0; x < 240; x++) {
                 uint16_t v = swap16(cv_px[y * 240 + x]);
-                sheet[(p / 4 * 124 + y) * 960 + p % 4 * 240 + x] = v;
+                sheet[y * 240 + x] = v;
             }
     }
-    {   /* (Skiff #27) THEME CUSTOM: eleven colours (RGB565, low byte first) over any palette, which keeps its faces and
-         * widgets; the other tokens derived from them as from a palette's five; none: the palette's own again */
-        static const uint8_t cc[22] = {0xf8, 0xf7, 0xc0, 0xe6, 0x41, 0x08, 0x08, 0x51, 0x02, 0xa9,   /* PAPER-like: a light BG */
-                                       0x00, 0xf8, 0xe0, 0x07, 0x1f, 0x00, 0x1f, 0xf8, 0xe0, 0xff, 0x10, 0x84};
-        ux_cpal = cc;
-        for (unsigned p = 0; p < NPALETTES; p++) {
-            uint16_t *tok = &ux.bg;
-            palette_set(p);
-            for (unsigned k = 0; k < 5; k++) assert(tok[k] == (cc[2 * k] | cc[2 * k + 1] << 8));
-            for (unsigned k = 0; k < UI_NTRK; k++) assert(T_TRK(k) == (cc[10 + 2 * k] | cc[11 + 2 * k] << 8));
-            assert(T_MID == ux_mix(T_BG, T_TEXT, UI_MID_PCT) && T_DIM == ux_mix(T_BG, T_TEXT, UI_DIM_PCT) &&
-                   T_SEL == ux_mix(T_BG, T_THEME, UI_SEL_PCT) && T_RAISE == ux_mix(T_SURF, T_TEXT, UI_RAISE_PCT) &&
-                   T_LANE == ux_mix(T_SURF, T_THEME, 10) && T_INK == T_BG && ux.light && T_REC == UI_REC_LIGHT);
-        }
-        ux_cpal = 0;
-        palette_set(1);
-        assert(T_BG == UI_PALETTES[1].bg && T_TRK(5) == UI_TRACKS[1][5] && !ux.light);
-    }
-    /* the ramp cache follows the palette (a stale ramp would blend toward the old background) */
-    palette_set(1);
+    /* the ramp cache follows the tokens (a stale ramp would blend toward the old ink): palette_init's gen */
     cv_begin(3, 1, T_BG); cv_text(0, 0, &probe, "A", T_THEME);
-    uint16_t hicon = swap16(cv_px[1]);
-    palette_set(2);
+    uint16_t was = swap16(cv_px[1]);
+    ux.theme = UI_TRACKS[0];
+    ux.gen++;
     cv_begin(3, 1, T_BG); cv_text(0, 0, &probe, "A", T_THEME);
-    assert(swap16(cv_px[1]) != hicon);
-    /* fonts (the relayout): the pixel faces in every theme, S and M 1x bold, V 2x, L 3x, on Barlow's line heights;
+    assert(swap16(cv_px[1]) != was);
+    palette_init();
+    cv_begin(3, 1, T_BG); cv_text(0, 0, &probe, "A", T_THEME);
+    assert(swap16(cv_px[1]) == was);
+    /* fonts (the relayout): the pixel faces, S and M 1x bold, V 2x, L 3x, on Barlow's line heights;
      * tabular digits; the ellipsis; capitals only */
     assert(&AF_S == &AF_S_PX && &AF_M == &AF_M_PX && AF_S.sc == (1u | PX_BOLD) && AF_M.sc == (1u | PX_BOLD));
     assert(AF_S.h == 16 && AF_M.h == 20 && AF_L.h == 34);
@@ -153,6 +135,6 @@ int main(int argc, char **argv)
         }
         fclose(f);
     }
-    printf("Palettes: GREY gray, MONO black and white, contrast (worst margin x%.2f), (#27) THEME CUSTOM over each, blending, ramp cache, font metrics and ellipsis passed.\n", worst);
+    printf("Palette (SKIFF's): its tokens, contrast (worst margin x%.2f), blending, ramp cache, font metrics and ellipsis passed.\n", worst);
     return 0;
 }

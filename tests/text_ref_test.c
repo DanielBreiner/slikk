@@ -3,11 +3,11 @@
 /* The firmware's text (src/gfx.c cv_text) against the reference text path of the UI-redesign prototype that
  * drew the UI design screens (its aa_text / aa_blit4 / ramp_make,
  * restated below): pen in 1/16 px accumulated over the string, pair kerning by binary search, no extra tracking,
- * the 16-entry ramp with the light / dark coverage curve. Glyph placement has since moved on from the prototype's
+ * the 16-entry ramp with the (dark) coverage curve. Glyph placement has since moved on from the prototype's
  * (the glyph at the rounded pen) to horizontal phases (tools/aa_raster.py): of the two phase positions around
  * the pen, the one whose offset is nearer the previous glyph's, plus that phase's ink offset; a glyph with one
  * phase (figures, .) at the rounded pen as before; restated here too.
- * How close that lands to the font's own spacing is tests/text_spacing_test.py's question. Every string below, in S M L, THEME on SURF and TEXT on BG, in every palette: the end pen and every
+ * How close that lands to the font's own spacing is tests/text_spacing_test.py's question. Every string below, in S M L, THEME on SURF and TEXT on BG, in SKIFF's palette: the end pen and every
  * pixel must be identical (GREY expands its gray with G = 2 R, the gray rule; the prototype's G = 2 R + R / 16
  * differed by one green LSB there, and that is the only difference to the mock renders). */
 #include <math.h>
@@ -40,7 +40,7 @@ static uint16_t rv[16];
 static void ref_ramp(uint16_t fg, uint16_t bg)
 {
     static const uint8_t SH[3] = {11, 5, 0}, MK[3] = {31, 63, 31};
-    const uint8_t *cv = ux.light ? CURVE_LIGHT : CURVE_DARK;
+    const uint8_t *cv = CURVE_DARK;
     for (uint32_t a = 0; a < 16u; a++) {
         uint32_t out = 0;
         for (uint32_t k = 0; k < 3u; k++) {
@@ -149,8 +149,8 @@ int main(void)
 {
     const aafont_t *F[3] = {&AF_S, &AF_M, &AF_L};
     uint32_t n = 0, bad_px = 0, bad_pen = 0;
-    for (uint32_t p = 0; p < NPALETTES; p++) {
-        palette_set(p);
+    {
+        palette_init();
         for (uint32_t k = 0; k < 2u; k++)
             for (uint32_t f = 0; f < 3u; f++)
                 for (uint32_t s = 0; s < NSTR; s++) {
@@ -165,7 +165,7 @@ int main(void)
                     n++;
                 }
     }
-    printf("text: %u strings x fonts x palettes against the mock renderer: %u end pens and %u pixels differ %s\n",
+    printf("text: %u strings x fonts against the mock renderer: %u end pens and %u pixels differ %s\n",
            n, bad_pen, bad_px, bad_pen || bad_px ? "FAIL" : "ok");
     return bad_pen || bad_px ? 1 : 0;
 }

@@ -177,7 +177,7 @@ Edge, over USB MIDI).
 | **Sound** | per track: an envelope (in milliseconds or note values) and a second one for modulation (ENV 2), an LFO (free or synced to the tempo), one MOD page for where they go (the LFO's four depths, the envelope's three, a 4-slot modulation matrix), DIST in five types (INSERT's SOFT, HARD, FOLD, CRUSH, FUZZ) with a TONE, an INSERT (drives, a bitcrusher, phaser, flanger, chorus, (2.5) a filter from low-pass to high-pass) with MIX, the SLICER (16 patterns), DUCK (sidechain), SPREAD (the voices across the stereo field); a drum kit's lanes tuned, their decay set and (2.0) panned one by one; arpeggiator (14 modes), chord keys (9 chords, 5 voicings, (2.5) strummed), 16 scales; MONO, LEGATO, UNISON, glide |
 | **Effects** | chorus (CHORUS, FLANGER or PHASER, with FEEDBACK), delay and reverb (ROOM, SPRING or a stereo HALL) as sends; (2.5) the delay MONO, STEREO or PING, each track's PAN reaching it, and with STEREO or PING the chorus's CHORUS and FLANGER in stereo |
 | **Memory** | 4 projects, 32 user sounds, 3 user sample slots; the music comes back at power-on (RESTORE LAST); 6 levels of undo |
-| **Screen** | 240 × 240 colour; a graph on every page; HOME held shows every control's job; 2 themes and colours of your own; one pixel font |
+| **Screen** | 240 × 240 colour; a graph on every page; HOME held shows every control's job; one look (SKIFF); one pixel font |
 | **MIDI and USB** | USB MIDI in and out, TRS MIDI in; (2.2) everything the tracks play goes out on their channels (steps, arp, chords, ratchets), MIDI clock and Start / Stop out, a track as an external synth's (EXT), knob CCs out, remote buttons ((2.5) and knobs), a channel for the selected track, TRS-to-USB thru, Song Position in; clock from inside, USB or TRS; MIDI LEARN for any knob; Program Change; a stereo USB audio input to record the master on a computer ([MIDI implementation](#midi-implementation)) |
 | **Editor** | in the browser: sounds, steps, the mixer, the song lists, scenes and pattern pool, projects, the DRUM-X kit, the settings, PLAY, STOP and REC |
 | **Audio** | 44.1 kHz |
@@ -321,21 +321,13 @@ the modulators make it bite).
 </tr>
 </table>
 
-### Themes
-
-MENU › DISPLAY › THEME: **SKIFF** (each track its own colour, the default) or **HI-CON** (high contrast). Both draw
-the same bold pixel letters. **CUSTOM**, last, takes your own colours from the web editor (a theme's five and the six
-tracks'), in the look of SKIFF or HI-CON. A unit saved on PAPER, CRYPT, NEON or QUARK (removed in 2026-12) starts on
-SKIFF.
-
 ### The web editor
 
 The [Skiff Editor](https://illuminus5.github.io/skiff/webapp/editor/) (`web/editor.html`, Chrome or Edge over USB MIDI)
 edits a connected FM-1 live: the sounds and their presets, the steps, the mixer, the Song tab (each track's list, the
 scenes, the pattern pool; an Akai APC mini mk2 plugged into the computer launches them, its LEDs following the FM-1),
 the projects and their names, the DRUM-X kit and the MENU settings, with PLAY, STOP and REC
-at the top. It looks like the unit and follows its THEME, and sets THEME › CUSTOM's colours (Settings › Device
-display). It also keeps a library of sounds on the computer, imports
+at the top. It looks like the unit. It also keeps a library of sounds on the computer, imports
 FM6 patches from `.syx` files and saves complete backups. Its Samples tab fills the user sample slots from WAV files
 or a recording; (2.0) its Drum kit switch makes a slot a kit for DRUM: a WAV a lane, each with a level, the files'
 levels to each other kept. On 2.0 its Restore converts a backup of before (Skiff 1.x,
@@ -371,7 +363,7 @@ the page: click or tap the buttons and keys, drag or scroll a knob, Shift-click 
   ([Find a sound by type](#find-a-sound-by-type))
 - **FM6 from scratch** (1.1): every value of an FM6 patch on the unit (EDIT › OPERATOR and ALL OPS), INIT a bare
   sine, the sound saved as a user sound; the operators' envelopes drawn as they play, each carrier shaded by its
-  brightness, in every theme's own look
+  brightness
 - **Every page shows what it does:** the four knobs as cards across the top, and a graph of the page below:
   the envelope, MOD's routes as a grid, the delay's echoes, the reverb's tail, the swing grid, the glide,
   the oscillator and filter, the arpeggio. Hold **HOME** (SHIFT) and a map shows what every button, encoder
@@ -472,10 +464,10 @@ the page: click or tap the buttons and keys, drag or scroll a knob, Shift-click 
   (every list emptied, the patterns kept; SAVE held puts the song back) and CLEAR TRACKS (every track's steps, the
   sounds kept, each pattern kept in SAVE › PATTERNS to load back); the two CLEARs ask first. MENU › CONTROL › KEEP SENDS ON: a
   new sound keeps the track's CHORUS, DELAY and REVERB
-- **Screen and LEDs:** the BLOCKS look in a bold pixel font with Fukiai icons; two themes (SKIFF, HI-CON) and
-  CUSTOM; one layout for every screen; messages say the way out; idle buttons glow, what can be
+- **Screen and LEDs:** the BLOCKS look in a bold pixel font with Fukiai icons; one look, SKIFF, each track its own
+  colour (the relayout: no themes, no CUSTOM); one layout for every screen; messages say the way out; idle buttons glow, what can be
   pressed breathes, never blinks. (2.5) Where PRESETS does something special, a card of its own says what (DELAY's
-  MODE, PATTERN's DIR, INSERT's MIX); HOME tapped shows the voices: SKIFF its sea and boat, HI-CON a plain scope
+  MODE, PATTERN's DIR, INSERT's MIX); HOME tapped shows the voices: the sea and the boat
 - **USB and MIDI:** class-compliant MIDI in and out, TRS MIDI in, a stereo USB audio input to record the
   master on a computer; channels 1–6 play tracks 1–6 (MENU › MIDI IN CH1-6), and (1.3) each track can listen on a
   channel of its own (MENU › MIDI › T1–T6 CHANNEL); clock from internal, USB or TRS. (2.2) **NOTES OUT ALL**: every note
@@ -672,7 +664,7 @@ and BREAK 1.1's own break.
 
 ## Menu
 
-Hold **HOME** and let it go for the menu. It is in five tabs: **DISPLAY** (THEME, ANIM, LEDS, SCREEN OFF,
+Hold **HOME** and let it go for the menu. It is in five tabs: **DISPLAY** (ANIM, LEDS, SCREEN OFF,
 HINTS), **CONTROL** (HOLD, KNOB ACCEL, BPM LOCK, SCALE LEDS, STEP PREVIEW, RETURN, KEEP SENDS), **AUDIO** (SPEAKER EQ,
 USB LEVEL, CLICK, CLICK LEVEL, COUNT-IN, TUNE, SYNC OUT, SYNC PPQN, SYNC INVERT), **SYSTEM** (RESTORE LAST, CPU, CPU CLOCK, HARDWARE CALIBRATION, RESET
 SETTINGS, ABOUT) and **MIDI** (CLOCK, CLOCK OUT, MIDI IN, AUTO CHANNEL, T1–T6 CHANNEL, NOTES OUT, CC OUT, THRU, REMOTE,
@@ -685,10 +677,9 @@ every setting back as a new unit has it. The web editor's Settings tab reads and
 <details>
 <summary><b>Every setting</b></summary>
 
-- **THEME:** SKIFF (each track its own colour, the default) or HI-CON (high contrast); the web editor follows it;
-  and CUSTOM, last, once the web editor has stored colours of your own (1.4), in the look of SKIFF or HI-CON. A unit
-  on a palette or theme of before that is gone (PAPER, CRYPT, NEON, QUARK, GREY, GREEN, AMBER, ICE, VIOLET, ROSE,
-  NIGHT, MONO) starts on SKIFF
+- (The relayout) **THEME** is gone, and CUSTOM with it: one look, SKIFF, each track its own colour. A unit saved
+  on another theme, palette or colours of its own (HI-CON, PAPER, CRYPT, NEON, QUARK, CUSTOM, GREY, GREEN, AMBER,
+  ICE, VIOLET, ROSE, NIGHT, MONO) starts on SKIFF
 - **ANIM:** ON or OFF; OFF shows every change at once, without rolling digits, a gliding piano roll or
   the LED sweep at power-on
 - **LEDS:** OFF (no glow), DIM LO, DIM HI (default) or INV (the idle LEDs lit, the active ones dark; (2.7) REC

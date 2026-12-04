@@ -207,8 +207,8 @@ static void menu_head(void)
  *                   (mt_follow), the gaps kept
  *   rows    59..    one SURF panel (FLAT; LINE: none, a rule under the tabs), a row a label and its value, 1 px rules
  *                   between them; the selected row THEME with INK, as the browser's. A value THEME (M) at the right,
- *                   ON / OFF as a switch, COLOR its palette's five colours, CALIBRATION and ABOUT a chevron (OCT+
- *                   opens them)
+ *                   ON / OFF as a switch, CALIBRATION and ABOUT a chevron (OCT+ opens them) ((the relayout) THEME's
+ *                   five colours gone with it)
  *   keys   224      ALGO TAB, PRESETS ROW, OCT-/+ VALUE (any of KNOB 1..4 too; CALIBRATION, ABOUT: OCT+ OPEN). HOME
  *                   CLOSE is in the header: the four would not fit in S (cv_key_row drops words, from the last)
  * Drawn in two bands (the canvas holds 124 rows) split in a gap between two rows; while the tabs slide only their
@@ -339,21 +339,9 @@ static void menu_row(uint32_t k, uint32_t row)
         return;
     }
     GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V, "menu row value centred up/down");
-    if (row != MI_COLOR) {
+    {
         uint16_t vc = !sel && str_eq(v, "OFF") ? T_DIM : val;
         cv_text_r(MR_VR, vy, &AF_M, v, vc, bg);   /* ((Skiff) ON / OFF as words: OFF dim) */
-        return;
-    }
-    {   /* COLOR: the palette's name and its five colours (BG SURF TEXT THEME ACCENT), live */
-        uint32_t c;
-        const uint16_t *tok = &T_BG;
-        int32_t sy = y + HALF_UP(h - 12);
-        x0 = MR_VR - 74;
-        cv_text_r(x0 - 6, vy, &AF_M, v, val, bg);
-        for (c = 0; c < 5u; c++) {
-            cv_rrect(x0 + (int32_t)c * 15, sy, 12, 12, -3, T_RAISE, bg);       /* a rim for the dark ones */
-            cv_rrect(x0 + 1 + (int32_t)c * 15, sy + 1, 10, 10, -2, tok[c], T_RAISE);
-        }
     }
 }
 /* the rows' two bands meet at `split`: in the gap above a row (or below the last), each band at most 124 rows */
@@ -454,7 +442,7 @@ static void enc_drop(void)                             /* knob turns nobody take
 
 static void menu_close(void)
 {
-    settings_save();                                   /* palette / panel table, if changed */
+    settings_save();                                   /* the settings, if changed */
     ui.menu = 0;
     ui.force = 1;
     if (ui.home)                                       /* ((Skiff U3, N3) back where it was opened: was HOME always) */
@@ -500,8 +488,7 @@ static void menu_input(uint32_t oct)                  /* oct: ui_input.c oct_tap
     for (s = 0, k = 0; k < 4u; k++)                    /* KNOB 1..4, any of them */
         s += panel_enc(EN_K1 + k);
     if (!menu_act(ui.menu_sel)) {
-        /* a step (OCT+ the next value, OCT- the previous); COLOR previews the palette, STYLE is drawn so from the next
-         * frame (FX LATCH: the latched effects are off while the menu is up) */
+        /* a step (OCT+ the next value, OCT- the previous), drawn so from the next frame */
         s += (int32_t)up - (int32_t)dn;
         if (s)
             menu_put(ui.menu_sel, menu_step(ui.menu_sel, s));
