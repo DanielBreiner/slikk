@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skiff composing prototype (model C)</title>
+<style>
+:root { --bg: #8e8e93; --fg: #111; --dim: #2c2c2e; --rule: #5a5a5e;
+        --body: #1d1d1f; --tray: #141415; --part: #2a2a2d; --edge: #3a3a3e; --label: #d6d6d8;
+        --lit: #fff4d6; --green: #5fe08a; }
+html, body { background: var(--bg); margin: 0; color: var(--fg); font: 14px/1.45 -apple-system, system-ui, sans-serif; }
+main { display: grid; grid-template-columns: minmax(0, 1000px) 300px; gap: 24px; max-width: 1340px; margin: 0 auto; padding: 20px 16px; }
+@media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+.device { position: relative; width: 100%; aspect-ratio: 1000 / 624; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.device svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.device canvas { position: absolute; background: #000; }
+.hit { position: absolute; touch-action: none; cursor: pointer; border-radius: 10px; }
+.hit.knob { cursor: ns-resize; border-radius: 50%; }
+.face { transition: fill .05s; }
+.lit .face.btn { fill: var(--lit); }
+.lit text { fill: #1d1d1f; }
+.green .face.btn { fill: var(--green); }
+.green text { fill: #0d2414; }
+.face.key { fill: #0c0c0d; stroke: var(--edge); stroke-width: 1.5; }
+.slit { fill: #3a3a3c; transition: fill .05s; }
+.lit .slit { fill: #ececee; filter: drop-shadow(0 0 3px rgba(255, 255, 255, .6)); }
+@keyframes breath-slit { 0%, 100% { fill: #3a3a3c; } 50% { fill: #c8c8ca; } }
+.breath .slit { animation: breath-slit 1.13s ease-in-out infinite; }
+.held .face { stroke: var(--lit); stroke-width: 3; }
+.latched .face { stroke: #79b8ff; stroke-width: 3; }
+aside { background: #f2f2f4; border-radius: 12px; padding: 14px 16px; font-size: 13px; align-self: start; }
+aside h1 { font-size: 15px; margin: 0 0 6px; }
+aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #555; margin: 14px 0 4px; }
+aside p { margin: 4px 0; }
+aside table { border-collapse: collapse; width: 100%; }
+aside td { padding: 2px 4px 2px 0; vertical-align: top; }
+aside td:first-child { white-space: nowrap; font-weight: 600; }
+kbd { font: 600 11px ui-monospace, Menlo, monospace; border: 1px solid #aaa; border-radius: 3px; padding: 0 3px; background: #fff; }
+.bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+button { font: inherit; padding: 5px 10px; border-radius: 6px; border: 1px solid #999; background: #fff; cursor: pointer; }
+.count { font: 700 22px ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <div class="device" id="device">
+      <svg id="panel" viewBox="0 0 1000 624" aria-hidden="true"></svg>
+      <canvas id="screen" width="480" height="480" role="img" aria-label="The screen"></canvas>
+    </div>
+  </div>
+  <aside>
+    <h1>Composing prototype · model C</h1>
+    <p>A sketch of the redesign in <code>research/04-composing/03-interactions.md</code>, not the firmware. The sound is a
+      few simple chiptune voices. Only HOME (the song), SEQ (a part), PERFORM and the composing gestures work.</p>
+    <div class="bar">
+      <button id="example" type="button">Example song</button>
+      <button id="empty" type="button">Empty project</button>
+    </div>
+    <h2>Actions</h2>
+    <div class="bar"><span class="count" id="count">0</span><span>presses, keys and knob clicks</span><button id="reset" type="button">Reset</button></div>
+    <h2>On the song (HOME)</h2>
+    <table>
+      <tr><td>ALGORITHM</td><td>track (row)</td></tr>
+      <tr><td>PRESETS</td><td>section (column); past the last: + new</td></tr>
+      <tr><td>SELECT</td><td>zoom: SONG ⇄ SECTION</td></tr>
+      <tr><td>K1</td><td>the cell's part; NEW / COPY: OCT+ makes it</td></tr>
+      <tr><td>K2, K3</td><td>bars, repeats (SECTION: ending, its bars)</td></tr>
+      <tr><td>K4</td><td>loop the section</td></tr>
+      <tr><td>PLAY</td><td>from the cursor's section · GLO + PLAY: from the top</td></tr>
+      <tr><td>SEQ</td><td>open the cell's part · HOME: back</td></tr>
+      <tr><td>REC</td><td>record into the part (plays on)</td></tr>
+      <tr><td>Keys</td><td>play the track; while it plays, notes show outlined (TRYING)</td></tr>
+      <tr><td>SAVE</td><td>tap: save · hold: undo</td></tr>
+    </table>
+    <h2>HOME held (SHIFT) +</h2>
+    <table>
+      <tr><td>PRESETS</td><td>select more sections</td></tr>
+      <tr><td>OCT− / OCT+</td><td>copy / paste after the cursor</td></tr>
+      <tr><td>EDIT</td><td>delete (the gap closes)</td></tr>
+      <tr><td>PLAY</td><td>jump to the cursor's section on the next bar</td></tr>
+      <tr><td>SAVE / REC</td><td>keep / drop the outlined notes</td></tr>
+      <tr><td>ARP</td><td>lock PERFORM open</td></tr>
+    </table>
+    <p>EDIT held + PRESETS: move the section.</p>
+    <h2>PERFORM (ARP held)</h2>
+    <p>White keys launch sections, black keys 1–6 mute tracks (at the section's end). REC captures; stop, then OCT+
+      keeps what you played as the song, OCT− discards it.</p>
+    <h2>Computer keyboard</h2>
+    <p><kbd>Z</kbd>–<kbd>/</kbd> <kbd>Q</kbd>–<kbd>O</kbd> keys · <kbd>1</kbd>–<kbd>=</kbd> FX … REC (<kbd>7</kbd> HOME, <kbd>8</kbd> SAVE, <kbd>9</kbd> ARP, <kbd>0</kbd> SEQ, <kbd>-</kbd> PLAY, <kbd>=</kbd> REC, <kbd>5</kbd> EDIT, <kbd>6</kbd> GLO) ·
+      <kbd>[</kbd> <kbd>]</kbd> OCT · <kbd>↑</kbd><kbd>↓</kbd> SELECT · <kbd>←</kbd><kbd>→</kbd> ALGORITHM ·
+      <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> PRESETS · <kbd>Space</kbd> PLAY. Knobs: wheel or drag.
+      Shift-click a button to keep it held.</p>
+  </aside>
+</main>
+<script src="../../../web/panel.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
