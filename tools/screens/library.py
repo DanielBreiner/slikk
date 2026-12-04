@@ -7,12 +7,12 @@
 How:
   1. tests/ui_render.c with SCREENS_DIR set renders every scene (the renderer's hand-made states) and every page
      (each engine's own EDIT pages, the others once), each page with SHIFT held too, and HOME's cards per engine,
-     in SKIFF and HI-CON, to build/screens/ppm/, and writes build/screens/screens.tsv (what each one shows).
+     in SKIFF, to build/screens/ppm/, and writes build/screens/screens.tsv (what each one shows).
   2. This script groups them: a *screen* is a page, a layer, a menu tab, a dialog, the NAME keyboard ...; its
      *states* are the renders of it (default, SHIFT held, the scenes).
   3. Numbers are kept in tools/screens/numbers.tsv: a screen keeps its number for good, a new one gets the next
      free number of its section. Commit the file when it changes.
-  4. Writes build/screens/site/: index.html and a sprite sheet per section and palette.
+  4. Writes build/screens/site/: index.html and a sprite sheet per section.
 
 To recreate one state: its id is the renderer's (scene_<name>: tests/ui_render.c's S_NAME; page_<engine>_<page>,
 shift_<engine>_<page>, home_<engine>); the PPM is build/screens/ppm/<PALETTE>_<id>.ppm.
@@ -23,7 +23,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'build', 'screens')
 SITE = os.path.join(OUT, 'site')
 NUMBERS = os.path.join(ROOT, 'tools', 'screens', 'numbers.tsv')
-PALS = ['SKIFF', 'HI-CON']
+PALS = ['SKIFF']                            # (the relayout: one look, no themes)
 W = H = 240
 COLS = 12                                   # sprite sheet columns
 

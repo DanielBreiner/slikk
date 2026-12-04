@@ -11,7 +11,7 @@
    IDEA: a service manual's screen atlas, a contact sheet of the device's 240 x 240 display.
    PICTURE: the screens themselves, pixel for pixel, in rows by section.
    COLOUR and TYPE: the device's own: near-black, its orange, Barlow Condensed for numbers and titles.
-   LAYOUT: a sticky bar (search, palette, size), the sections' row of links, then section by section. */
+   LAYOUT: a sticky bar (search, size), the sections' row of links, then section by section. */
 :root{color-scheme:light dark;--bg:light-dark(#eceae5,#0d0e10);--panel:light-dark(#fff,#16181b);--ink:light-dark(#16181b,#ecebe7);
 --mid:light-dark(#5d6168,#8d9199);--line:light-dark(#d6d3cc,#26292e);--acc:#ff5a2c;--z:1}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -70,7 +70,6 @@ color:var(--ink);font:16px Barlow,sans-serif;cursor:pointer}
   <span class="count" id="count"></span>
   <div class="ctl">
     <input type="search" id="q" placeholder="Search: 10.4, SONG, refusal" aria-label="Search screens">
-    <div class="seg" role="group" aria-label="Palette"><button data-pal="SKIFF" aria-pressed="true">SKIFF</button><button data-pal="HI-CON" aria-pressed="false">HI-CON</button></div>
     <div class="seg" role="group" aria-label="Size"><button data-z="0.75" aria-pressed="false">S</button><button data-z="1" aria-pressed="true">1x</button><button data-z="1.5" aria-pressed="false">1.5x</button></div>
   </div>
 </div>
@@ -86,7 +85,7 @@ color:var(--ink);font:16px Barlow,sans-serif;cursor:pointer}
 const D=/*DATA*/null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let pal='SKIFF',z=1,flat=[];
-try{pal=localStorage.getItem('lib-pal')||pal;z=+(localStorage.getItem('lib-z')||z)}catch(e){}
+try{z=+(localStorage.getItem('lib-z')||z)}catch(e){}
 const main=document.getElementById('main'),nav=document.getElementById('nav');
 for(const s of D.sections)for(const sc of s.screens)for(const st of sc.states)flat.push({s,sc,st});
 document.getElementById('count').textContent=`${D.sections.reduce((a,s)=>a+s.screens.length,0)} screens, ${D.total} states`;
@@ -106,7 +105,7 @@ function render(){
         sts.map(st=>`<button class="tile" data-i="${flat.findIndex(f=>f.st===st)}" aria-label="${esc(st.n+' '+st.label)}"><div class="shot" style="${bg(s.n,st.cell,'var(--z)')}"></div>`+
         `<div class="cap"><span class="num">${esc(st.n)}</span><span class="lab">${esc(st.label)}</span>${chips(st.flags)}</div></button>`).join('')+'</div></div>'}).join('');
     return scr?`<section class="sec" id="s${s.n}"><h2><span class="num">${s.n}</span>${esc(s.title)}</h2><p class="note">${esc(s.note)}</p>${scr}</section>`:''}).join('')||'<p class="empty">Nothing matches.</p>';
-  for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.pal?b.dataset.pal===pal:+b.dataset.z===z);
+  for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',+b.dataset.z===z);
   if(location.hash){const el=document.getElementById(location.hash.slice(1));if(el&&!render.done)el.scrollIntoView()}
   render.done=1;
 }
@@ -121,8 +120,8 @@ document.getElementById('close').onclick=()=>dlg.close();
 document.getElementById('copy').onclick=async e=>{try{await navigator.clipboard.writeText(flat[cur].st.id);e.target.textContent='Copied'}catch(x){e.target.textContent='Copy failed'}setTimeout(()=>e.target.textContent='Copy id',1200)};
 dlg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(cur-1);if(e.key==='ArrowRight')show(cur+1)});
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-for(const b of document.querySelectorAll('.seg button'))b.onclick=()=>{if(b.dataset.pal)pal=b.dataset.pal;else z=+b.dataset.z;
-  try{localStorage.setItem('lib-pal',pal);localStorage.setItem('lib-z',z)}catch(e){}render()};
+for(const b of document.querySelectorAll('.seg button'))b.onclick=()=>{z=+b.dataset.z;
+  try{localStorage.setItem('lib-z',z)}catch(e){}render()};
 let tq;document.getElementById('q').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(render,150)});
 window.addEventListener('hashchange',()=>{const el=document.getElementById(location.hash.slice(1));if(el)el.scrollIntoView()});
 render();
