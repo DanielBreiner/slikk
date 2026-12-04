@@ -89,7 +89,7 @@ static const char *head_title(const char *pn)
 }
 /* ((fork) a problem holds the whole top bar (the owner: black on red was too loud; red words, a red rule): a refusal
  * (MSG_NO) its why in REC's red, the way out after it in the text's; MSG_WARN what was done, then what was not in red.
- * Both in M when they fit, else in S */
+ * Always in S (the owner: M when it fit read as bold, its size said nothing) */
 static void head_problem(const char *a, const char *b, uint32_t k)
 {
     char w[48];
@@ -98,13 +98,13 @@ static void head_problem(const char *a, const char *b, uint32_t k)
     const aafont_t *f;
     kc_words(w, sizeof w, b, 1);
     gap = w[0] ? 12 : 0;
-    f = text_w(&AF_M, a) + gap + text_w(&AF_M, w) <= 228 ? &AF_M : &AF_S;
-    sig = str_hash(str_hash(0x9B0Bu + k * 7u + (uint32_t)(f == &AF_M), a), w);
+    f = &AF_S;
+    sig = str_hash(str_hash(0x9B0Bu + k * 7u, a), w);
     if (!ui.force && sig == ui.head_sig)
         return;
     ui.head_sig = sig;
     cv_begin(240, H_HEAD, T_BG);
-    y = f == &AF_M ? HEAD_MY : HEAD_SY;
+    y = HEAD_SY;
     GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
     x = cv_free_text(6, y, f, a, k == MSG_WARN ? T_TEXT : T_REC, T_BG, 228);
     if (w[0] && x + gap < 228) {

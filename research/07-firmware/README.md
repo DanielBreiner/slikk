@@ -402,7 +402,7 @@ refusals and conditions that last alike, and a refusal's reason or way out showe
 - **Note** (something happened): as before, a word right of the BPM for 1.5 s; a hint after it (HOLD SAVE: UNDO)
   as its second part.
 - **Refusal** (you tried, it didn't happen): `ui_no(why, way)`. The whole top bar, as INSERT's problem bar: the
-  reason in REC's red, the way out beside it in the text colour, a red rule under it; M when both fit, else S.
+  reason in REC's red, the way out beside it in the text colour, a red rule under it; always in the small font (S).
   It stays until a key, a knob or a note after its first second (the gesture that was refused going on doesn't
   take it away), 10 s at most; a newer message comes over it. About 70 sites, every refusal there was.
   `ui_warn(done, not)` is the same bar for a result that did not do all of it: CUT BARS 7-8 / NOT COPIED:
