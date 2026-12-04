@@ -390,7 +390,44 @@ set and no message is showing (`ui_blocks.c draw_head_blocks`). The two messages
 
 **Known.**
 - The red line where it goes in is faint where it meets the bar cursor's dotted line; the outlines carry it.
-- Only INSERT uses the problem bar so far. The inventory lists the other lasting problems that should.
+- Only INSERT uses the problem bar so far. The inventory lists the other lasting problems that should (done:
+  the next section).
+
+## Messages: notes, refusals and states (done, 2026-12-04)
+
+From the inventory (research/04-model/messages-inventory.md): one channel, a 1.5 s word, carried notes,
+refusals and conditions that last alike, and a refusal's reason or way out showed alone, 1.5 s after it.
+
+**Three kinds.**
+- **Note** (something happened): as before, a word right of the BPM for 1.5 s; a hint after it (HOLD SAVE: UNDO)
+  as its second part.
+- **Refusal** (you tried, it didn't happen): `ui_no(why, way)`. The whole top bar, as INSERT's problem bar: the
+  reason in REC's red, the way out beside it in the text colour, a red rule under it; M when both fit, else S.
+  It stays until a key, a knob or a note after its first second (the gesture that was refused going on doesn't
+  take it away), 10 s at most; a newer message comes over it. About 70 sites, every refusal there was.
+  `ui_warn(done, not)` is the same bar for a result that did not do all of it: CUT BARS 7-8 / NOT COPIED:
+  MID-PATTERN, LOADED SCENE 3 / AUTOMATION FULL, SAVED / UNTIL POWER OFF.
+- **State** (something is wrong now, and changes what you hear or keep while you do nothing): a mark that
+  stays while it lasts. Only three: NO SAMPLE in red on HOME's lane and the no-file icon in the header (the
+  selected track) while a track plays a sine for a missing sample; the BPM's unit as the clock it follows
+  (USB, TRS), red once PLAY stopped for want of pulses; the project's letter box red when there is no flash.
+  The owner's call: a limit you meet only when you try (PATTERNS FULL, 16 ENTRIES FULL, AUTOMATION FULL) is
+  no state, a permanent 64/64 would be noise; it is a refusal with its way out.
+
+**Texts.** Mid-pattern names the pattern's edges: "T1: BAR 7 MID-PATTERN / USE BAR 5 OR 9". 16 ENTRIES FULL /
+REC + EDIT: DELETE ONE. NO REST FITS / ONLY ON A 16TH STEP. CLOCK EXTERNAL (and TAP, RESTART) / MENU > MIDI >
+CLOCK. INSERT OPEN / OCT+ PUT IN OCT- CANCEL. IN USE is USED BY n ENTRIES from both paths.
+
+**Checked.** All host suites (song_tl's new refusal-channel cases), the renders (290 screens x 6 palettes, 0
+lint findings; scenes msg_no, msg_no_long, msg_no_key, msg_warn, state_nosample, state_clock, state_ram). In the
+emulator (average sample): SHIFT + EDIT on bar 2 said "T2: BAR 2 MID-PATTERN / USE BAR 1 OR 5", held past 5 s
+without input, gone at the next knob turn.
+
+**Known.**
+- The 10 s cap counts frames; the emulator's frames run a little faster than the unit's, so it ends sooner there.
+- The "nothing to act on" texts (NOTHING TO ..., NO NOTES, NO LOCKS, EMPTY SLOT) keep their words; they are
+  refusals on the channel now, but still twenty ways to say one thing.
+- Boot states (NO 320 MHZ, CORE 2 FAILED, SESSION NOT RESTORED) are refusals held until a key, not marks.
 
 ## Later stages
 

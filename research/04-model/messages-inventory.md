@@ -1,5 +1,9 @@
 # Every message the firmware shows
 
+> **Status (2026-12-04):** acted on. Refusals go through `ui_no` / `ui_warn` (reason and way out together, held
+> until you act), three states got marks. See research/07-firmware/README.md, "Messages: notes, refusals and
+> states". The tables below are the snapshot before that.
+
 Research input for finding #2, "state you can't see". Snapshot of the working tree on `ux/research`, 2026-12-04. Line numbers will drift while other sessions edit code. Read from the code only. Nothing was checked on the unit or in the emulator.
 
 ## How a message is shown
