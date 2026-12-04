@@ -1110,7 +1110,10 @@ static void layer_perf(void)
         GFX_HOOK_ALIGN(0, y, 0, y + PR_H, AL_V, "perform track number on its row's middle");
         cv_text_on(6, y + CAP_IN(M, PR_H), &AF_M, d, cb ? T_INK : col, g);
         for (p = 0; p < BANK_SLOTS; p++) {
-            char s[2] = {(char)('A' + p), 0};
+            char s[3] = {(char)('A' + p), 0, 0};
+#if SKIFF_TL
+            s[0] = (char)(p >= 9u ? '1' : '1' + p), s[1] = (char)(p >= 9u ? '0' + (p + 1u) % 10u : 0);   /* ((fork) 1 .. 16) */
+#endif
             uint32_t st = p == nx ? PC_NEXT : p == cur ? PC_ON : ent_on(k, p) ? PC_KEPT : PC_EMPTY;
             perf_cell(PR_X(p), y, s, st, st == PC_ON ? tile : cb ? T_INK : col, cb ? col : muted ? T_TEXT : T_INK,
                       cb ? T_INK : T_MID, cb ? ux_mix(col, T_INK, 55) : T_DIM, g, 0);   /* (on DIM: TEXT, the far end
@@ -1456,7 +1459,18 @@ static void shift_map(smap_t *m)
         m[6 + i] = ALL[i < 3u && sel ? 6u + i : i];
     if (sel)                                         /* ((2.0) there SHIFT + EDIT deletes, ui_input.c sel_delete) */
         m[11] = (smap_t){"+ EDIT", "DELETE", 2};
-    if (g == GR_SONG) {                              /* ((2.5) SONG: + PLAY the song from the entry, + EDIT empties it) */
+    if (g == GR_SONG && SKIFF_TL) {                  /* ((fork, model C) SONG's bars: song_tl.c) */
+        m[0] = (smap_t){"PRESETS", "BAR", 1};
+        m[3] = (smap_t){"+ ALGO", "ZOOM", 2};          /* (zoom: ui_graph.c tl_zoom; the keys as anywhere) */
+        m[4] = (smap_t){"+ KNOB 3", "BY STEP", 2};     /* ((fork, LENGTH) ui_input.c song_len_fine; OCTAVE as
+                                                     * anywhere) */
+        m[6] = (smap_t){"+ PLAY", "FROM BAR", 2};
+        m[7] = (smap_t){"+ PRESETS", "BARS", 2};
+        m[8] = (smap_t){"+ OCT-", "COPY", 2};
+        m[9] = (smap_t){"+ OCT+", "PASTE", 2};
+        m[10] = (smap_t){"HOLD SAVE", "UNDO", 0};
+        m[11] = (smap_t){"+ EDIT", "CUT", 2};
+    } else if (g == GR_SONG) {                       /* ((2.5) SONG: + PLAY the song from the entry, + EDIT empties it) */
         m[6] = (smap_t){"+ PLAY", "FROM HERE", 2};
         m[11] = (smap_t){"+ EDIT", "CLEAR", 2};
     }
@@ -1465,9 +1479,9 @@ static void shift_map(smap_t *m)
          * PRESETS, PARA EDIT, BT SAVE, SEQ REC REC, KNOB BANK SHIFT. PLAY stays PLAY: the SMK prints a play sign there,
          * which the screen's fonts don't have */
         static const char *const FM[] = {"PRESETS", "SELECT", "GLO + SELECT", "ALGO", "EDIT + REC", "HOLD SAVE",
-                                         "+ SAVE", "+ REC", "KEYS + REC", "+ PRESETS", "+ EDIT"};
+                                         "+ SAVE", "+ REC", "KEYS + REC", "+ PRESETS", "+ EDIT", "+ ALGO"};
         static const char *const SMK[] = {"K4", "K2", "GLOBE + K2", "K3", "PARA + SEQ REC", "HOLD BT",
-                                          "+ BT", "+ SEQ REC", "KEYS + SEQ REC", "+ K4", "+ PARA"};
+                                          "+ BT", "+ SEQ REC", "KEYS + SEQ REC", "+ K4", "+ PARA", "+ K3"};
         uint32_t j;
         for (i = 0; i < 12u; i++)
             for (j = 0; j < NELEM(FM); j++)

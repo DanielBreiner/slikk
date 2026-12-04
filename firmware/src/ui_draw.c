@@ -398,6 +398,10 @@ static void draw_column_tall(uint32_t c, const char *label, const char *val, con
         cv_rrect(5, LG_GY, gw, 3, 1, T_BG, T_SURF);
         cv_rrect(5, LG_GY, fx < 3 ? 3 : fx, 3, 1, hot ? T_ACCENT : vc == T_DIM ? T_DIM : T_THEME, T_BG);
     }
+    if (card_warn) {                                    /* ((fork) VR_WARN: outlined in REC's red, 2 px) */
+        cv_frame(0, 0, COL_W, LG_CARD_H, T_REC);
+        cv_frame(1, 1, COL_W - 2, LG_CARD_H - 2, T_REC);
+    }
     cv_blit((uint32_t)CARD_X(c), Y_LABEL);
 }
 
@@ -415,7 +419,7 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
     char key[48];
     int hot = c == ui.hot_col && ui.hot_t, named = fmt_named, mot = card_mot_next && label[0], strip, snap;
     uint16_t vc = vr == VR_LIVE ? (hot ? T_ACCENT : T_THEME) : vr == VR_DIM ? T_DIM : vr == VR_ACCENT ? T_ACCENT
-                : vr == VR_MID ? T_MID : T_THEME;
+                : vr == VR_MID ? T_MID : vr == VR_WARN ? T_REC : T_THEME;
     uint32_t kind = large_kind();                       /* MENU > LARGE: tall (draw_column_tall), or the label in M */
     int blocks = kind != LK_TALL;                       /* Skiff: BLOCKS' tile (ui_blocks.c), its values snap; LARGE's
                                                          * tall card: the older one */
@@ -449,7 +453,9 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
     key[n + 5] = (char)('A' + (ratio < 0 ? 0 : ratio / 32));       /* a pixel under the same text, the card not redrawn) */
     key[n + 6] = (char)(icon == ICON_NONE ? '~' : '!' + icon % 90u);
     key[n + 7] = (char)('0' + hot + 2 * mot + 4 * (int)kind);
-    key[n + 8] = 0;
+    key[n + 8] = (char)('a' + (vr == VR_WARN));          /* ((fork) its outline) */
+    key[n + 9] = 0;
+    card_warn = vr == VR_WARN;
     uw = unit[0] ? text_w(&AF_S, unit) + 3 : 0;
     if (text_w(vf, val) + uw > room)
         vf = &AF_S;
@@ -535,6 +541,10 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
             cv_rrect(5, 38, gw, 3, 1, T_BG, T_SURF);
             cv_rrect(5, 38, fx < 3 ? 3 : fx, 3, 1, hot ? T_ACCENT : vc == T_DIM ? T_DIM : T_THEME, T_BG);
         }
+    }
+    if (!strip && card_warn) {                          /* ((fork) VR_WARN: outlined in REC's red, 2 px) */
+        cv_frame(0, 0, COL_W, COL_H, T_REC);
+        cv_frame(1, 1, COL_W - 2, COL_H - 2, T_REC);
     }
     cv_oy = 0;
     cv_blit((uint32_t)CARD_X(c), Y_LABEL + (strip ? ROLL_Y : 0));
@@ -667,10 +677,12 @@ static void draw_foot(void)
         char ha[24], hb[16];
         foot_hint(ha, hb);
         sig += str_hash(str_hash(act_ready() ? 7u : 3u, ha), hb) + (uint32_t)ui.act2 * 7717u + (uint32_t)ui.ev_del * 1931u;
+        if (pg->graph == GR_SONG)                      /* ((fork, INSERT) its hints */
+            sig += tli.on ? 0x1A5u + tli.all * 31u + (tli.rc != 0u) * 3u : 0u;
         if (pg->graph == GR_SONG)                      /* ((Skiff phase 5) SONG's: the whole of it, EDIT's; (2.0, #30) */
             sig += str_hash(5u, song_act_name()) + (uint32_t)bank_used(song.sel, sg.entry) * 6007u +   /* the entry's */
                    ent_at48(song.sel % NTRK, sg.entry % NENT) * 13u +   /* ((2.5, 2B) its bars) */
-                   ent_len48(song.sel % NTRK, sg.entry % NENT) * ent_reps(song.sel % NTRK, sg.entry % NENT) * 7u +
+                   ent_span48(song.sel % NTRK, sg.entry % NENT) * 7u +
                    (uint32_t)lists.snd[song.sel % NTRK][sg.entry % NENT][0] * 131u +                     /* sound */
                    (uint32_t)lists.snd[song.sel % NTRK][sg.entry % NENT][1] * 7u + up_gen * 0x3BD1u;
     }
@@ -708,20 +720,25 @@ static void draw_foot(void)
         cv_blit(0, foot_y());
         return;
     }
-    if (act_cols() && pg->graph == GR_SONG) {         /* (Skiff phase 5) SONG: what OCT+ does, then EDIT CLEAR (not with
+    if (act_cols() && pg->graph == GR_SONG && SKIFF_TL && tli.on) {   /* ((fork, INSERT) OCT+ keeps it, OCT- (or HOME)
+                                                       * takes it out again; KNOB 4 PUSHES */
+        khint_t kh[2] = {{KC_OCTUP, "PUT IN"}, {KC_OCTDN, "CANCEL"}};
+        cv_key_row(8, foot_hint_r(ti), ly - KC_TY, kh, 2, !tli.rc ? 3u : 2u, T_BG);   /* (OCT+ off while it can't) */
+    } else if (act_cols() && pg->graph == GR_SONG) {  /* (Skiff phase 5) SONG: what OCT+ does, then EDIT CLEAR (not with
                                                        * a pick), side by side (the mockup's), the title right */
         khint_t kh[1] = {{KC_OCTUP, song_act_name()}};   /* ((Skiff U2) CLEAR: KNOB 2's, no EDIT) */
         uint32_t n = 1u;
         int32_t r = foot_hint_r(ti), w = kh_w(kh[0].key, kh[0].act);
         char sn[40], so[24];
-        uint32_t ek = song.sel % NTRK, ee = sg.entry % NENT, el = ent_len48(ek, ee) * ent_reps(ek, ee), ea;
+        uint32_t ek = song.sel % NTRK, ee = sg.entry % NENT, el = ent_span48(ek, ee), ea, eb0, eb1;
         cv_key_row(8, 8 + w < r ? 8 + w : r, ly - KC_TY, kh, n,
                    (act_ready() ? 1u : 0u) | (bank_used(song.sel, sg.entry) ? 2u : 0u), T_BG);
         str_cpy(so, "SOUND ", sizeof so);              /* ((2.0, #30, the user's pick 2A) no pick: the entry's sound */
         esnd_name(lists.snd[ek][ee], so + 6);           /* named after it) */
         sn[0] = 0;
         if (el) {                                       /* ((2.5, the user's 2B) its bars in the song, before it */
-            ea = ent_at48(ek, ee);
+            (void)ent_block(ek, ee, &eb0, &eb1);         /* ((fork) the whole entry: a chain all of it */
+            ea = ent_at48(ek, eb0);
             str_cpy(sn, "BARS ", sizeof sn);
             fmt_int(sn + 5, (int32_t)(ea / 192u) + 1);
             str_cpy(sn + str_len(sn), "-", sizeof sn - str_len(sn));
@@ -979,9 +996,27 @@ static void draw_columns(void)
                                                          * the selected track's entry picked; its pattern (KNOB 2's pick
                                                          * while there is one), its repeats; SONG */
         uint32_t k = song.sel % NTRK, e = sg.entry % NENT, p = song_pick();
-        uint32_t v = p ? p : lists.ent[k][e][0], r = (uint32_t)lists.ent[k][e][1] + 1u;
-        val[0] = (char)('A' + e);
-        val[1] = 0;
+        uint32_t v = p ? p : ent_val(k, e), r = (uint32_t)lists.ent[k][e][1] + 1u;
+        if (SKIFF_TL && tli.on) {                        /* ((fork, INSERT) INSERT (where) PATTERN LENGTH PUSHES */
+            uint32_t d, U = tli_unit(&d);
+            if (tli.len)
+                (void)ent_name(val, e);
+            else
+                str_cpy(val, "--", sizeof val);
+            draw_column(0, "INSERT", val, "", tli.len ? VR_THEME : VR_DIM, -1, ICON_AUTO);
+            if (tli.pick == PAT_REST || tli.pick == SPICK_NEW)
+                str_cpy(val, tli.pick == PAT_REST ? "REST" : "NEW", sizeof val);
+            else
+                pat_num(val, tli.pick - 1u);
+            draw_column(1, "PATTERN", val, "", VR_LIVE, -1, ICON_AUTO);
+            reps_txt(val, tli.reps, tli.end, U ? U : 1u);
+            draw_column(2, tli.pick == PAT_REST ? "BARS" : "LENGTH", val, tli.pick == PAT_REST ? "" : "x", VR_LIVE,
+                        (int32_t)(tli.reps * 1000u / 16u), ICON_AUTO);
+            draw_column(3, "PUSHES", tli.all ? "ALL" : "TRACK", "", tli.blk ? VR_WARN : VR_LIVE, tli.all ? 1000 : 0,
+                        ICON_AUTO);                      /* (KNOB 4; ALL with tracks mid-pattern: why it can't go in) */
+            return;
+        }
+        (void)ent_name(val, e);                         /* ((fork) 1ST .. 16TH) */
         draw_column(0, "ENTRY", val, "", VR_LIVE, ((int32_t)e * 2 + 1) * 1000 / 32, ICON_AUTO);
         if (v >= SPICK_NEW || v == PAT_REST)            /* ((#28) REST: below 01, its gauge empty; (2.0) NEW, COPY+; (#30)
                                                          * SOUND, NO SOUND: no gauge) */
@@ -996,9 +1031,15 @@ static void draw_columns(void)
                     v == PAT_REST ? 0 : v ? (int32_t)(v * 1000u / NPAT) : -1, ICON_AUTO);
         fmt_int(val, (int32_t)r);                        /* ((1.2.1, #12) an empty entry's too: a rest's length) */
         if (r > 16u)                                     /* ((2.0, #44) on CHAIN into the next: below 1x, no gauge */
-            draw_column(2, "REPS", "CHAIN", "", VR_LIVE, -1, ICON_AUTO);
-        else
-            draw_column(2, "REPS", val, "x", VR_LIVE, (int32_t)(r * 1000u / 16u), ICON_AUTO);
+            draw_column(2, SKIFF_TL ? "LENGTH" : "REPS", "CHAIN", "", VR_LIVE, -1, ICON_AUTO);
+        else {
+            if (ent_end(k, e)) {                         /* ((fork, LENGTH) its last pass (round) ends early: "1.5" */
+                uint32_t b0, b1;
+                (void)ent_block(k, e, &b0, &b1);
+                reps_txt(val, r, ent_end(k, e), blk_round(k, b0, b1, 0));
+            }
+            draw_column(2, SKIFF_TL ? "LENGTH" : "REPS", val, "x", VR_LIVE, (int32_t)(r * 1000u / 16u), ICON_AUTO);
+        }
         draw_column(3, "SONG", lists.song == SONG_ONCE ? "ONCE" : lists.song ? "ON" : "OFF", "", VR_LIVE,
                     lists.song ? 1000 : 0, ICON_AUTO);   /* ((2.0, #47) OFF ON ONCE) */
         return;
@@ -1415,8 +1456,14 @@ static void confirm_text(char *a, char *b)
                                                          * rest: draw_confirm, ui_blocks.c) */
         char l[3][32];
         int gone;
+#if SKIFF_TL
+        str_cpy(a, "CLEAR ", 24);                       /* ((fork) "CLEAR 3RD ENTRY?") */
+        ent_name(a + 6, k);
+        str_cpy(a + str_len(a), " ENTRY?", 24 - str_len(a));
+#else
         str_cpy(a, "CLEAR ENTRY A?", 24);
         a[12] = (char)('A' + k % NENT);
+#endif
         (void)song_clear_text(k, l, &gone);
         str_cpy(b, l[0], 24);
         break;
@@ -1424,14 +1471,14 @@ static void confirm_text(char *a, char *b)
     case CF_ERASE_BANK:                                 /* (Skiff phase 5) the pool view: "CLEAR PATTERN 23?" */
         str_cpy(a, "CLEAR PATTERN ", 24);
         pat_num(a + 14, k);
-        str_cpy(a + 16, "?", 8);
+        str_cpy(a + str_len(a), "?", 24 - str_len(a));
         str_cpy(b, "no entry uses it", 24);
         break;
     case CF_EMPTY_BANK: {                               /* ((2.0, #46) "EMPTY PATTERN 21?", the entries it empties */
         uint32_t n = pool_refs(k);
         str_cpy(a, "EMPTY PATTERN ", 24);
         pat_num(a + 14, k);
-        str_cpy(a + 16, "?", 8);
+        str_cpy(a + str_len(a), "?", 24 - str_len(a));
         if (n) {                                        /* "2 entries go quiet" */
             fmt_int(b, (int32_t)n);
             str_cpy(b + str_len(b), n == 1u ? " entry goes quiet" : " entries go quiet", 40 - str_len(b));

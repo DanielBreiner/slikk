@@ -581,7 +581,8 @@ static int live_rec_sel(void)
 static void song_edit(void)
 {
     uint32_t k = song.sel % NTRK, e = sg.entry % NENT;
-    char b[8] = {'T', (char)('1' + k), ' ', (char)('A' + e), 0};
+    char b[8];
+    ent_tag(b, k, e);
     if (ent_rest(k, e))
         (void)song_clear_at(k, e);
     else if (ent_pat(k, e) == PAT_NONE)
@@ -1469,11 +1470,65 @@ static uint32_t spick_pos(uint32_t v, uint32_t own)
     return v == SPICK_NEW && !own ? 1u : v == PAT_REST ? 2u : v ? v + 2u : 0u;
 }
 static uint32_t spick_val(uint32_t p) { return p == 1u ? SPICK_NEW : p == 2u ? PAT_REST : p ? p - 2u : 0u; }
+#ifndef SKIFF_TL
+#define SKIFF_TL 1                                   /* (fork, model C) SEQ > SONG as a timeline (ui_graph.c) */
+#endif
+/* (fork, model C stage 2) the bar cursor, the range and their edits: song_tl.c (bank.c) */
+static void tlr_presets(int32_t s);
+static int tlr_shift(int32_t s);
+static void tl_entry_moved(void);
+static int tl_copy(int cut);
+static void tl_paste(void);
+static void tl_cutout(void);
+static void tl_play_from(void);
+static void tl_del_entry(void);                      /* ((fork) REC + EDIT on SONG: the entry out, the rest pulled in) */
+static void tli_open(void);                          /* ((fork, INSERT) OCT+ held on SONG: song_tl.c tli_*) */
+static void tli_close(const char *why);
+static void tli_oct(uint32_t oct);
+static void tli_knob(uint32_t slot, int32_t s, int fine);
+static void tli_poll(void);
+static void tli_play(void);
+/* (fork, LENGTH) SHIFT + KNOB 3 on SONG: the picked entry's length a step a detent, on past a pass's end (a chain's:
+ * its round's steps, part after part, bank.c ent_end), 1 step .. 16 passes; said "T2 6TH x1.5" */
+static void song_len_fine(int32_t steps)
+{
+    uint32_t k = song.sel % NTRK, e = sg.entry % NENT, b0, b1, L, R, E, T;
+    char b[24];
+    if (tli.on) {                                     /* ((fork, INSERT) what goes in's) */
+        tli_knob(2u, steps, 1);
+        return;
+    }
+    (void)ent_block(k, e, &b0, &b1);
+    ent_tag(b, k, b0);
+    if (!(L = blk_round(k, b0, b1, 0))) {
+        ui_say(b, " EMPTY");
+        return;
+    }
+    R = ent_reps(k, b1);
+    E = ent_end(k, b1);
+    T = (R - 1u) * L + (E ? E : L);
+    T = (uint32_t)clamp((int32_t)T + accel(EN_K3, steps, (int32_t)(16u * L)), 1, (int32_t)(16u * L));
+    R = (T + L - 1u) / L;
+    E = T - (R - 1u) * L;
+    fm1_irq_off();
+    lists.ent[k][b1][1] = (uint8_t)(R - 1u);
+    lists.end[k][b1] = (uint16_t)(E < L ? E : 0u);
+    fm1_irq_on();
+    str_cpy(b + str_len(b), " x", sizeof b - str_len(b));
+    reps_txt(b + str_len(b), R, E < L ? E : 0u, L);
+    ui_message(b);
+}
 static void song_knob(uint32_t slot, int32_t steps)
 {
-    uint32_t k = song.sel % NTRK, e = sg.entry % NENT, v, n, own = lists.ent[k][e][0];
+    uint32_t k = song.sel % NTRK, e = sg.entry % NENT, v, n, own = ent_val(k, e);
+    if (SKIFF_TL && tli.on) {                         /* ((fork, INSERT) open: its gap, what goes in, its length) */
+        tli_knob(slot, steps, 0);
+        return;
+    }
     if (slot == 0u) {
         sg.entry = (uint8_t)clamp((int32_t)sg.entry + steps, 0, NENT - 1);
+        if (SKIFF_TL)                                     /* ((fork) the bar cursor to its first bar) */
+            tl_entry_moved();
     } else if (slot == 1u) {
         v = spick_pos(song_pick() ? song_pick() : own, own);
         for (; steps; steps += steps > 0 ? -1 : 1) {
@@ -1491,6 +1546,11 @@ static void song_knob(uint32_t slot, int32_t steps)
     } else if (slot == 2u) {                              /* ((1.2.1, #12) an empty entry's too: a rest's length; (2.0,
                                                          * #44) CHAIN below 1x on an entry with one after it) */
         int32_t r = lists.ent[k][e][1] == REPS_CHAIN ? -1 : (int32_t)lists.ent[k][e][1];
+        if (ent_end(k, e) && steps) {                /* ((fork, LENGTH) whole passes: from x1.5 up x2, down x1 */
+            lists.end[k][e] = 0;
+            r += steps > 0 ? 0 : -1;
+            steps += steps > 0 ? -1 : 1;
+        }
         r = clamp(r + steps, ent_on(k, e) && e + 1u < NENT ? -1 : 0, 15);
         lists.ent[k][e][1] = (uint8_t)(r < 0 ? REPS_CHAIN : r);
     } else {
@@ -1630,14 +1690,15 @@ static void lists_undo(const char *label)
 static void song_del(void)
 {
     uint32_t k = song.sel % NTRK, e = sg.entry % NENT;
-    char b[8] = {'T', (char)('1' + k), ' ', (char)('A' + e), 0};
+    char b[8];
+    ent_tag(b, k, e);
     if (!lists.ent[k][e][0]) {
         ui_say(b, " EMPTY");
         return;
     }
     lists_undo("ENTRY");
     fm1_irq_off();
-    lists.ent[k][e][0] = lists.snd[k][e][0] = lists.snd[k][e][1] = 0;
+    lists.ent[k][e][0] = lists.snd[k][e][0] = lists.snd[k][e][1] = lists.end[k][e] = 0;
     fm1_irq_on();
     ui_say(b, " CLEARED");
 }
@@ -1647,6 +1708,7 @@ static void song_wipe(void)
     fm1_irq_off();
     memset(lists.ent, 0, sizeof lists.ent);
     memset(lists.snd, 0, sizeof lists.snd);
+    memset(lists.end, 0, sizeof lists.end);
     memset(lists.cur, 0, sizeof lists.cur);
     lists.song = 0;
     fm1_irq_on();
@@ -1803,9 +1865,12 @@ static void act_do(void)
 
 /* OCT- / OCT+ where they answer (the dialogs, the menu, action pages): on release, and only a press
  * that began there; both down together (UPDATE MODE, main.c) is no tap. Bit 0 OCT-, bit 1 OCT+ */
+static uint8_t oct_down;                             /* (the presses oct_taps counts: oct_eat drops one) */
+static void oct_eat(uint8_t m) { oct_down &= (uint8_t)~m; }   /* ((fork, INSERT) OCT+ held: no tap when let go */
 static uint32_t oct_taps(uint32_t pressed, int here)
 {
-    static uint8_t down, chord;
+    static uint8_t chord;
+#define down oct_down
     uint32_t dn = panel.btn[B_OCTDN], up = panel.btn[B_OCTUP];
     uint32_t now = ((fm1_in.buttons >> dn) & 1u) | ((fm1_in.buttons >> up) & 1u) << 1, tap;
     if (here)
@@ -1819,6 +1884,7 @@ static uint32_t oct_taps(uint32_t pressed, int here)
         chord = now != 0u;
     }
     return tap;
+#undef down
 }
 
 /* (2.0, #25) step entry opening on step i where notes go on (through it, or its own per note): its own notes go, with
@@ -1955,6 +2021,8 @@ static void presets_turn(int32_t s)
             cursor_turn(s);
             cursor_audition();                            /* ((1.3) STEP PREVIEW) */
         }
+    } else if (SKIFF_TL && g == GR_SONG) {             /* ((fork, model C) the bar cursor, song_tl.c) */
+        tlr_presets(s);
     } else if (g == GR_USER || g == GR_BANK || g == GR_SLOTS || g == GR_EVENTS || g == GR_SONG) {
         edit_param(0, s);                                 /* KNOB 1's */
         ui.hot_col = 0;
@@ -2184,6 +2252,8 @@ static void ui_input(void)
     int32_t s, sel = 0, ks[4] = {0, 0, 0, 0};
     static uint32_t lock_ms;                            /* BPM LOCK: the last locked SELECT turn (fm1_ms | 1; 0 none) */
     static uint8_t home_long;                           /* Skiff: HOME held past 0.7 s, the menu closed: MENU when let go */
+    static uint8_t song_rec_t;                          /* ((fork) REC pressed on SONG: 1 down, 2 EDIT came with it */
+    static uint32_t song_ins_t0;                        /* ((fork, INSERT) OCT+ down on SONG: btn_hold's */
 #if BOARD_SMK37
     smk_btn_seen = fm1_in.buttons;
 #endif
@@ -2193,6 +2263,8 @@ static void ui_input(void)
     clock_wait_poll();                                  /* (PLAY on an external clock that sends nothing: say so) */
     bank_poll();                                        /* (Skiff) a pattern switched in live: what went out kept */
     song_poll();                                        /* (Skiff phase 5) SONG: each track's next entry staged */
+    if (SKIFF_TL)
+        tli_poll();                                     /* ((fork, INSERT) the page left: out again; another track */
 #if !FELUCCA_FM4 && FELUCCA_LEGACY
     for (k = 0; k < NTRK; k++)                          /* a DIGITAL sound any other way (the paths convert it */
         if (trk[k].eng_req == ENGI_DIGITAL)             /* already): FM6 (fm4_convert.c) */
@@ -2255,13 +2327,28 @@ static void ui_input(void)
     }
 #endif
     rec_own = ui.lock == LAYER_REC;                     /* (its press closes the REC layer: no arming) */
+    if (song_rec_t && !((fm1_in.buttons >> panel.btn[B_REC]) & 1u)) {   /* ((fork) REC on SONG let go: armed now, */
+        if (song_rec_t == 1u)                           /* unless EDIT came with it) */
+            rec_tap();
+        song_rec_t = 0;
+    }
+    if (song_rec_t && ((pressed >> panel.btn[B_EDIT]) & 1u)) {   /* ((fork) REC + EDIT on SONG: the entry out, those */
+        pressed &= ~(1u << panel.btn[B_EDIT]);          /* after it pulled in (song_tl.c tl_del_entry) */
+        song_rec_t = 2;
+        if (tli.on)
+            ui_message("INSERT OPEN");
+        else
+            tl_del_entry();
+    }
     if (shift_held() && ((pressed >> panel.btn[B_EDIT]) & 1u) && !ui.menu && !ui.confirm && !name_on() &&
         song.seq_mode && !ui.home && (step_page(cur_page()->graph) || cur_page()->graph == GR_FEEL ||
                                       cur_page()->graph == GR_SONG)) {
         pressed &= ~(1u << panel.btn[B_EDIT]);          /* ((2.0) SHIFT + EDIT on NOTES, FEEL: the selection deleted, */
         shift_mark();                                   /* not EDIT's layer locked: EDIT held + HOME still locks it) */
         home_long = 0;
-        if (cur_page()->graph == GR_SONG)               /* ((2.5) on SONG: the entry emptied) */
+        if (cur_page()->graph == GR_SONG && SKIFF_TL)   /* ((fork) the bars cut out, song_tl.c) */
+            tl_cutout();
+        else if (cur_page()->graph == GR_SONG)          /* ((2.5) on SONG: the entry emptied) */
             song_del();
         else
             sel_delete(TSEL);
@@ -2284,6 +2371,27 @@ static void ui_input(void)
     layer_lock_input(pressed);                          /* (a button closes a locked layer) */
     layer_arm(pressed, now);
     layer_oct_open(pressed);                            /* (OCT± with a SET layer's button down: it opens now) */
+    if (SKIFF_TL && shift_held() && !ui.home && !ui.menu && !ui.confirm && !name_on() && cur_page()->graph == GR_SONG &&
+        (pressed & ((1u << panel.btn[B_OCTDN]) | (1u << panel.btn[B_OCTUP])))) {   /* ((fork, model C) SHIFT + OCT- /
+                                                         * OCT+ on SONG: the bars copied, pasted (song_tl.c); not the
+                                                         * action page's OCT taps) */
+        uint32_t up = (pressed >> panel.btn[B_OCTUP]) & 1u;
+        pressed &= ~((1u << panel.btn[B_OCTDN]) | (1u << panel.btn[B_OCTUP]));
+        shift_mark();
+        home_long = 0;
+        if (up)
+            tl_paste();
+        else
+            (void)tl_copy(0);
+    }
+    if (SKIFF_TL && !tli.on && cur_page()->graph == GR_SONG && !ui.home && !ui.menu && !ui.confirm && !name_on() &&
+        !shift_held() && !ui.layer) {                   /* ((fork, INSERT) OCT+ held on SONG: INSERT opens (a tap */
+        if (btn_hold(&song_ins_t0, B_OCTUP, now, 1) == BT_HOLD) {   /* still puts KNOB 2's pick in) */
+            oct_eat(2u);
+            tli_open();
+        }
+    } else
+        song_ins_t0 = 0;
     oct = oct_taps(pressed, ui.menu || ui.confirm || act_cols() || name_on() || layer_set_open() || ui.ml.on ||
                             fr.on);                     /* ((2.5) a free take's picker: OCT+ keeps, OCT- puts back) */
     oct = layer_oct(pressed, oct);                      /* (a SET layer's OCT-: put back) */
@@ -2421,7 +2529,9 @@ static void ui_input(void)
         enc_drop();
         return;
     }
-    if (save == BT_HOLD)                                /* SAVE held: undo, one level back (ui.c undo_step) */
+    if (save == BT_HOLD && tli.on)                      /* ((fork, INSERT) open: OCT+ keeps it, HOME takes it out */
+        ui_message("INSERT OPEN");
+    else if (save == BT_HOLD)                           /* SAVE held: undo, one level back (ui.c undo_step) */
         undo_step(0);                                   /* (Skiff: one level back; OCT- / OCT+ then: ui.undo_w) */
     else if (save == BT_TAP && !ui.confirm)             /* SAVE acts on release (a hold is the undo) */
         open_family(FAM_SAVE);
@@ -2476,7 +2586,7 @@ static void ui_input(void)
                 t->arp_phys = 0;
                 if (id < NPAT) {
                     pat_num(b + 8, id);
-                    b[10] = ' ';
+                    str_cpy(b + str_len(b), " CLEARED", sizeof b - str_len(b));
                 } else {
                     str_cpy(b, "PATTERN CLEARED", sizeof b);
                 }
@@ -2492,6 +2602,10 @@ static void ui_input(void)
     }
     if (lytap)                                          /* a layer's button acts on release (held: the layer) */
         layer_tap(lytap);
+    if (home == BT_TAP && tli.on) {                     /* ((fork, INSERT) HOME: taken out again, still on SONG */
+        tli_close("INSERT CANCELLED");
+        home = BT_NONE;
+    }
     if (home == BT_TAP)
         layer_unlock();                                 /* ((Skiff U2) HOME tapped: a locked layer closes, as before) */
     if (home == BT_TAP && ui.home) {                    /* Skiff: HOME on HOME, the tracks <-> the scope (ui_home.c) */
@@ -2506,15 +2620,29 @@ static void ui_input(void)
         b = panel_btn_of(id);
         switch (b) {
         case B_PLAY:
-            if (shift_held() && !ui.home && cur_page()->graph == GR_SONG && !ui.menu && !ui.confirm && !name_on()) {
+            if (SKIFF_TL && tli.on && !ui.menu && !ui.confirm) {   /* ((fork, INSERT) from the bar before it; stop */
+                if (shift_held())
+                    shift_mark();
+                if (song.playing || seq_counting())
+                    transport_req = 2;
+                else
+                    tli_play();
+            } else if (shift_held() && !ui.home && cur_page()->graph == GR_SONG && !ui.menu && !ui.confirm && !name_on()) {
                 shift_mark();                           /* ((2.5) SHIFT + PLAY on SONG: the song from the entry, */
                 home_long = 0;                          /* bank.c song_from) */
-                song_from();
+                if (SKIFF_TL)                           /* ((fork) from the bar cursor's bar, song_tl.c) */
+                    tl_play_from();
+                else
+                    song_from();
             } else
                 play_press();
             break;
         case B_REC:                                     /* (Skiff U2) arms / disarms on the press, in a layer too; */
-            if (!rec_own)                               /* SHIFT + REC: its layer, locked (above) */
+            if (rec_own)                                /* SHIFT + REC: its layer, locked (above) */
+                break;
+            if (SKIFF_TL && cur_page()->graph == GR_SONG && !ui.home && !ui.menu && !ui.confirm && !name_on())
+                song_rec_t = 1;                         /* ((fork) on SONG: when let go, REC + EDIT being delete) */
+            else
                 rec_tap();
             break;
         case B_SEQ:
@@ -2562,6 +2690,11 @@ static void ui_input(void)
     for (id = 0; b; id++, b >>= 1)
         if (b & 1u)
             page_tap(panel_btn_of(id));
+    if (SKIFF_TL && tli.on && oct && !ui.confirm && !ui.menu) {   /* ((fork, INSERT) OCT+ keeps it, OCT- takes it
+                                                         * out again) */
+        tli_oct(oct);
+        oct = 0;
+    }
     if (act_cols() && oct && ui.undo_w) {               /* ((Skiff U2) the undo window first, as its box says:
                                                          * OCT- further back, OCT+ redo) */
         undo_step((oct & 2u) != 0u);
@@ -2610,15 +2743,24 @@ static void ui_input(void)
      * and the page under it (HOME's sound, motion recorded), PRESETS could load a sound. They stay for the next pass */
     kq |= lay;
     if (!lay && (s = panel_enc(EN_PRESET)) != 0) {
-        if (shift_held() && sel_shift(s)) {             /* ((2.0) SHIFT + PRESETS on NOTES, FEEL: the selection, a */
+        if (shift_held() && (sel_shift(s) || (SKIFF_TL && !ui.home && !ui.menu && !ui.confirm &&
+                                              cur_page()->graph == GR_SONG && tlr_shift(s)))) {             /* ((2.0) SHIFT + PRESETS on NOTES, FEEL: the selection, a */
             shift_mark();                               /* SHIFT combo) */
             home_long = 0;
         } else {
             presets_turn(s);
         }
     }
-    if (!lay && (s = panel_enc(EN_ALGO)) != 0)     /* ALGORITHM: the selected track, on every page */
-        track_select((uint32_t)clamp((int32_t)song.sel + (s > 0 ? 1 : -1), 0, NTRK - 1));
+    if (!lay && (s = panel_enc(EN_ALGO)) != 0) {   /* ALGORITHM: the selected track, on every page */
+        if (SKIFF_TL && shift_held() && !ui.home && !ui.menu && !ui.confirm && !name_on() &&
+            cur_page()->graph == GR_SONG) {         /* ((fork) SHIFT + ALGORITHM on SONG: the timeline's zoom) */
+            tl_zoom(s);
+            shift_mark();
+            home_long = 0;
+        } else {
+            track_select((uint32_t)clamp((int32_t)song.sel + (s > 0 ? 1 : -1), 0, NTRK - 1));
+        }
+    }
     if ((s = glo ? sel : panel_enc(EN_SELECT)) != 0) {   /* SELECT: the tempo with GLO held (or BPM LOCK OFF, Felucca's
                                                          * way); (Skiff phase 8, rule 3) else the pages */
         int sheet = !lay && !ui.home && sheet_of(cur_page()->graph);   /* (Skiff U1) a sheet's rows: SELECT is their
@@ -2670,6 +2812,10 @@ static void ui_input(void)
             *vp = (int16_t)param_turn(d, *vp, accel(EN_K1 + k, s, d->fmt == F_ENUM ? 0 : d->max - d->min));
             motion_capture(TSEL, (uint32_t)(vp - TSEL->p), *vp);
             ml_knob(TSEL, (uint32_t)(vp - TSEL->p));
+        } else if (SKIFF_TL && k == 2u && pg->graph == GR_SONG && shift_held()) {
+            song_len_fine(s);                           /* ((fork, LENGTH) SHIFT + KNOB 3: a step at a time) */
+            shift_mark();
+            home_long = 0;
         } else {
             edit_param(k, s);
         }

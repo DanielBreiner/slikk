@@ -53,6 +53,10 @@ static int pat_load(track_t *t, uint32_t id);
 static int pool_used(uint32_t id);
 static uint32_t ent_len48(uint32_t k, uint32_t e);   /* ((2.5, 2B) bank.c: a song's bars) */
 static uint32_t ent_at48(uint32_t k, uint32_t e);
+static uint32_t ent_end(uint32_t k, uint32_t e);      /* ((fork) half bars, bank.c) */
+static uint32_t ent_sh48(uint32_t k, uint32_t e);
+static uint32_t ent_span48(uint32_t k, uint32_t e);
+static uint32_t blk_round(uint32_t k, uint32_t b0, uint32_t b1, uint32_t *r48);
 static uint32_t song_at(uint32_t *k, uint32_t *at);
 static uint32_t pool_alloc(void);
 static uint32_t pool_alloc_after(uint32_t orig);   /* ((2.0, #34) a copy's number: bank.c) */
@@ -261,7 +265,9 @@ static uint8_t sync_reload;                  /* engine / preset / project / user
 #define ACC T_THEME                /* values, curves */
 /* (Skiff 2.0) a card value's colour, as draw_column resolves it: VR_LIVE the theme's, the accent while the card's knob
  * is the one just turned; VR_DIM inactive; VR_ACCENT; VR_MID read, not turned; VR_THEME the theme's even then */
-enum { VR_LIVE, VR_DIM, VR_ACCENT, VR_MID, VR_THEME };
+enum { VR_LIVE, VR_DIM, VR_ACCENT, VR_MID, VR_THEME, VR_WARN };   /* ((fork) VR_WARN: the card is why something
+                                                     * can't be done: its value in REC's red, the card outlined in it) */
+static uint8_t card_warn;                          /* (the card being drawn is VR_WARN's: each look outlines it) */
 /* a value's gauge, 0..1000 over d's range (-1: no range); (Skiff 2.0) a call, not a divide at every card */
 static int32_t ratio_of(const param_desc_t *d, int32_t v) { return d->max > d->min ? (v - d->min) * 1000 / (d->max - d->min) : -1; }
 #define RATIO(d, v) ratio_of(d, (int32_t)(v))
@@ -396,6 +402,21 @@ static void confirm_open(uint32_t kind, uint32_t trk)
 #define SPICK_SOUND (NPAT + 6u)                /* ((2.0, #30, the user's pick 2A) the track's sound now onto the entry, */
 #define SPICK_NOSND (NPAT + 7u)                /* its sound taken off: bank.c song_snd) */
 static struct { uint8_t entry, pick, pick_at; } sg __attribute__((section(".pool")));
+/* ((fork, INSERT) OCT+ held on SEQ > SONG: an entry put in between two, the ones after pushed on (bank.c song_tl.c
+ * tli_*). While open it is in the lists (heard, drawn); HOME takes it out again, OCT+ keeps it */
+static struct {
+    uint8_t on, all;                               /* open; every track pushed (OCT-), else its own */
+    uint8_t k, rk, rc;                             /* its track; a refusal's track and rc (0: in) */
+    uint8_t blk;                                   /* every track pushed: the tracks mid-pattern where it goes in (bit
+                                                    * k); then its own track's alone is in (drawn, heard), OCT+ off */
+    uint8_t pick, reps;                            /* a pattern's id + 1, PAT_REST, SPICK_NEW; its passes 1..16 */
+    uint8_t e0;                                    /* the entry picked when it opened (HOME: back there) */
+    uint16_t end, bar0;                            /* its last pass's steps (0 whole); the bar cursor when it opened */
+    uint32_t t;                                    /* where: 48ths from the list's start, on a gap between entries */
+    uint32_t at, len;                              /* where it went in, how long (48ths; len 0: refused) */
+} tli __attribute__((section(".pool")));
+static uint32_t tli_unit(uint32_t *d);             /* (song_tl.c: the steps of a pass of what goes in) */
+static const char *tli_why(void);                  /* (song_tl.c: why it can't go in, the header's; 0 it can) */
 
 /* MENU > DISPLAY > SCREEN OFF (1.1.5): after a while with no input on the panel the screen goes dark
  * (a picture held for hours can stay faintly on the panel); the sound, the sequencer, MIDI and USB go on, the LEDs
@@ -1487,6 +1508,8 @@ static uint8_t undo_depth;       /* loads nest (an engine jump loads its first p
 static struct {
     uint8_t ent[NTRK][NENT][2];
     uint8_t snd[NTRK][NENT][2];
+    uint16_t end[NTRK][NENT];    /* ((fork) LENGTH, bank.c ent_end) its last pass (a chain's: round) ends after step END
+                                  * (1 .. NENT * NSTEP); 0: the whole pass */
     uint8_t cur[NTRK];
     uint8_t song;                /* SONG_* (core.h): off, on, ((2.0, #47) once through) */
     uint8_t scene[PROJ_SCENES];
@@ -1498,7 +1521,11 @@ static uint32_t ent_pat(uint32_t k, uint32_t e)        /* entry e of track k: it
     uint32_t v = lists.ent[k % NTRK][e % NENT][0];
     return v && v <= NPAT ? v - 1u : PAT_NONE;
 }
-static int ent_rest(uint32_t k, uint32_t e) { return lists.ent[k][e][0] == PAT_REST; }   /* ((#28) k, e in range) */
+static int ent_rest(uint32_t k, uint32_t e) { return lists.ent[k][e][0] >= PAT_REST; }   /* ((#28) k, e in range;
+                                                                                         * (fork) one of its own length too) */
+/* .. the entry's byte as SONG's KNOB 2 and PATTERN card read it (a pick's values follow PAT_REST): one of its own
+ * length a REST */
+static uint32_t ent_val(uint32_t k, uint32_t e) { uint32_t v = lists.ent[k % NTRK][e % NENT][0]; return v > PAT_REST ? PAT_REST : v; }
 static uint32_t ent_reps(uint32_t k, uint32_t e)       /* its REPS, 1..16 ((2.0, #44) on CHAIN: once) */
 {
     uint32_t r = lists.ent[k % NTRK][e % NENT][1];
@@ -2367,12 +2394,71 @@ static void track_select(uint32_t i)
  * shift the octave */
 static int go_id(uint32_t id) { return id == G_LOAD || id == G_SAVE; }
 
-/* (Skiff phase 5) SEQ > SONG: pattern id as the page writes it, "01" .. "64" (b: 3 bytes) */
-static void pat_num(char *b, uint32_t id)
+/* (Skiff phase 5) SEQ > SONG: pattern id as the page writes it, "01" .. "64" (b: 3 bytes). (fork, SKIFF_TL) by
+ * letters: A .. Z, then AA .. AZ, BA .. BL (a later pattern sorts later). Its length */
+static uint32_t pat_num(char *b, uint32_t id)
 {
+#if SKIFF_TL
+    id %= NPAT;
+    if (id < 26u) {
+        b[0] = (char)('A' + id);
+        b[1] = 0;
+        return 1;
+    }
+    b[0] = (char)('A' + (id - 26u) / 26u);
+    b[1] = (char)('A' + (id - 26u) % 26u);
+#else
     b[0] = (char)('0' + (id + 1u) / 10u % 10u);
     b[1] = (char)('0' + (id + 1u) % 10u);
+#endif
     b[2] = 0;
+    return 2;
+}
+/* .. an entry of a list as the pages write it: (fork, SKIFF_TL) "1ST" .. "16TH", else "A" .. "P" (b: 5 bytes). Its
+ * length */
+static uint32_t ent_name(char *b, uint32_t e)
+{
+    e %= NENT;
+#if SKIFF_TL
+    {
+        static const char SUF[4][3] = {"TH", "ST", "ND", "RD"};
+        uint32_t n = e + 1u, i = 0, d = n % 10u;
+        if (n >= 10u)
+            b[i++] = (char)('0' + n / 10u);
+        b[i++] = (char)('0' + n % 10u);
+        str_cpy(b + i, SUF[(n / 10u == 1u || d > 3u) ? 0u : d], 3);
+        return i + 2u;
+    }
+#else
+    b[0] = (char)('A' + e);
+    b[1] = 0;
+    return 1;
+#endif
+}
+/* .. "T2 3RD": track k's entry e (b: 8 bytes) */
+static void ent_tag(char *b, uint32_t k, uint32_t e)
+{
+    b[0] = 'T';
+    b[1] = (char)('1' + k % NTRK);
+    b[2] = ' ';
+    (void)ent_name(b + 3, e);
+}
+/* (fork, half bars) passes as SONG writes them: reps, the last ending after step v of L (v 0: whole): "2", "1.5",
+ * "2.25", "0.75", a fraction of no quarter "1+5" (whole passes and the steps); s: 8 bytes */
+static void reps_txt(char *s, uint32_t reps, uint32_t v, uint32_t L)
+{
+    uint32_t q;
+    fmt_int(s, (int32_t)(reps - (v && L ? 1u : 0u)));
+    if (!v || !L)
+        return;
+    q = str_len(s);
+    if (!(v * 4u % L)) {
+        s[q] = '.';
+        str_cpy(s + q + 1u, v * 4u / L == 2u ? "5" : v * 4u / L == 1u ? "25" : "75", 3);
+    } else {
+        s[q] = '+';
+        fmt_int(s + q + 1u, (int32_t)v);
+    }
 }
 /* .. KNOB 2's pick for the entry picked, while it is that track's and entry's (0: none) */
 static uint32_t song_pick(void)
@@ -2423,9 +2509,18 @@ static const char *song_act_name(void)
     }
     if (p == SPICK_COPYP && ent_block(song.sel, sg.entry, &b0, &b1) &&
         (n = ent_free_after(song.sel % NTRK, sg.entry % NENT)) < NENT) {   /* ((#44) a chain's: "COPY A-B TO F-G") */
-        str_cpy(b, "COPY A-B TO F-G", sizeof b);
-        b[5] = (char)('A' + b0), b[7] = (char)('A' + b1);
-        b[12] = (char)('A' + n), b[14] = (char)('A' + n + b1 - b0);
+#if SKIFF_TL
+        str_cpy(b, "COPY TO ", sizeof b);        /* ((fork) "COPY TO 6TH-7TH": the chain the entry's) */
+#else
+        str_cpy(b, "COPY ", sizeof b);
+        ent_name(b + str_len(b), b0);
+        str_cpy(b + str_len(b), "-", sizeof b - str_len(b));
+        ent_name(b + str_len(b), b1);
+        str_cpy(b + str_len(b), " TO ", sizeof b - str_len(b));
+#endif
+        ent_name(b + str_len(b), n);
+        str_cpy(b + str_len(b), "-", sizeof b - str_len(b));
+        ent_name(b + str_len(b), n + b1 - b0);
         return b;
     }
     if (p == SPICK_COPY || p == SPICK_COPYP) {
@@ -2433,12 +2528,11 @@ static const char *song_act_name(void)
         str_cpy(b, "COPY ", sizeof b);
         pat_num(b + 5, id);
         if (n < NPAT) {
-            str_cpy(b + 7, " TO ", sizeof b - 7u);
-            pat_num(b + 11, n);
+            str_cpy(b + str_len(b), " TO ", sizeof b - str_len(b));
+            pat_num(b + str_len(b), n);
             if (p == SPICK_COPYP && (n = ent_free_after(song.sel % NTRK, sg.entry % NENT)) < NENT) {
-                str_cpy(b + 13, " AT ", sizeof b - 13u);
-                b[17] = (char)('A' + n);
-                b[18] = 0;
+                str_cpy(b + str_len(b), " AT ", sizeof b - str_len(b));
+                ent_name(b + str_len(b), n);
             }
         }
         return b;

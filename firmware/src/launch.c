@@ -28,6 +28,8 @@ typedef struct {
     uint8_t id, mlost;                             /* (phase 5) its pattern; 1: it comes without its automation */
     uint8_t reps;                                  /* .. the passes the one playing makes before it (a song's; 0 none) */
     uint8_t snd;                                   /* ((2.0, #30) 1: the entry's sound comes in with it, esnd) */
+    uint8_t cut;                                   /* ((fork) half bars, LOOP) the last of those passes ends after this
+                                                    * many steps (bank.c ent_end); 0 at its end */
     uint8_t same;                                  /* ((2.0.3, #71) 1: the pattern the track is on (bank.c stage_entry):
                                                     * the swap leaves the track its own steps, timing and automation,
                                                     * edited since this copy was made; the entry's sound and a new pass */
@@ -97,6 +99,8 @@ static int launch_due(const track_t *t, uint32_t len, uint32_t period)
     const launch_t *q = &launch_q[k];
     if ((uint16_t)(take_pass[k] - take_p0[k]) < q->reps)
         return 0;
+    if (q->cut && q->mode == LAUNCH_LOOP && t->seq_cnt >= q->cut)   /* ((fork) half bars: its last pass cut short) */
+        return 1;
     return launch_here(t, len, period, q->mode, q->at);
 }
 /* (phase 5) the step track t enters may end where its staged pattern comes in (LOOP: its pass's last, the passes
@@ -108,7 +112,8 @@ static int launch_ahead(const track_t *t, uint32_t len)
     const launch_t *q = &launch_q[k];
     if (!q->armed)
         return 0;
-    return q->mode != LAUNCH_LOOP || (seq_pass_last(t, len) && (uint16_t)(take_pass[k] - take_p0[k]) >= q->reps);
+    return q->mode != LAUNCH_LOOP ||
+           ((seq_pass_last(t, len) || (q->cut && t->seq_cnt >= q->cut)) && (uint16_t)(take_pass[k] - take_p0[k]) >= q->reps);
 }
 /* (2.0, #44) the switch at a LOOP point, both patterns going forward (a chain's next part, bank.c song_poll): a note
  * goes on across it as across any step (launch_swap); ((#30) not into another sound) */

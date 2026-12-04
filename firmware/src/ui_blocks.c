@@ -40,15 +40,16 @@ static int head_mark(char *b)
     if (id == PAT_NONE)
         return 0;
     if (e < NENT && ent_block(k, e, &b0, &b1)) {
-        str_cpy(b, "A-B \xB7 ", 16);
-        b[0] = (char)('A' + b0);
-        b[2] = (char)('A' + b1);
+        ent_name(b, b0);                         /* ("A-B · 05", (fork) "1ST-2ND · E") */
+        str_cpy(b + str_len(b), "-", 16 - str_len(b));
+        ent_name(b + str_len(b), b1);
+        str_cpy(b + str_len(b), " \xB7 ", 16 - str_len(b));
         pat_num(b + str_len(b), id);
         return 1;
     }
     if (e < NENT) {
-        b[0] = (char)('A' + e);
-        str_cpy(b + 1, " \xB7 ", 15);
+        ent_name(b, e);
+        str_cpy(b + str_len(b), " \xB7 ", 16 - str_len(b));
     }
     pat_num(b + str_len(b), id);
     for (t = 0; t < NTRK; t++)
@@ -109,6 +110,22 @@ static void draw_head_blocks(void)
         id = rec == 2u ? ICON_X_REC : ICON_X_REC_O, ic = T_REC;
     else
         id = song.playing ? ICON_X_PLAY : ICON_X_STOP, ic = song.playing ? T_THEME : T_MID;
+    if (SKIFF_TL && !ui.msg_t && tli_why()) {        /* ((fork) something can't be done, as long as it can't (INSERT
+                                                      * blocked): the whole bar says why, in REC's red, till it can;
+                                                      * a message comes over it, then it is back */
+        const char *w = tli_why();
+        const aafont_t *f = text_w(&AF_M, w) <= 228 ? &AF_M : &AF_S;
+        sig = str_hash(0x9B0Bu + (uint32_t)(f == &AF_M), w);
+        if (!ui.force && sig == ui.head_sig)
+            return;
+        ui.head_sig = sig;
+        cv_begin(240, H_HEAD, T_BG);                 /* (the owner: black on red was too loud; red words, a red rule) */
+        GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
+        cv_text_fit(6, f == &AF_M ? HEAD_MY : HEAD_SY, f, w, T_REC, T_BG, 228);
+        cv_rect(0, H_HEAD - 2, 240, 2, T_REC);
+        cv_blit(0, Y_HEAD);
+        return;
+    }
     sig = str_hash(str_hash(id * 31u + ic, pos), b) + (ui.msg_t ? str_hash(7u, ui.msg) : ui.layer * 7919u +
           (uint32_t)layer_locked() * 3u + (ui.layer == LAYER_PERF ? launch_mode() * 131u : 0u)) + (ui.bpm_t != 0) * 31u +
           (uint32_t)(song.octave + 8) * 11u +
@@ -328,6 +345,10 @@ static void draw_column_blocks(uint32_t c, const char *label, const char *val, c
     else if (ratio >= 0) {
         int32_t fx = ratio * COL_W / 1000;
         cv_rect(0, COL_H - BK_GH, fx < 3 ? 3 : fx, BK_GH, hot ? T_INK : vc == T_DIM ? T_DIM : T_TRK(tk));
+    }
+    if (card_warn) {                                  /* ((fork) VR_WARN: outlined in REC's red, 2 px) */
+        cv_frame(0, 0, COL_W, COL_H, T_REC);
+        cv_frame(1, 1, COL_W - 2, COL_H - 2, T_REC);
     }
     cv_blit((uint32_t)CARD_X(c), Y_LABEL);
 }

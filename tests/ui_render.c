@@ -765,6 +765,56 @@ static void song_lists(int playing)
     sg.entry = 2;
     song.playing = (uint8_t)playing;
 }
+/* (fork, model C) the composing research's example song (research/06-prototype/composing/model.js) in the lists:
+ * INTRO 4 bars, A 16, B 16, A 16, OUTRO 4; patterns of 64 steps (4 bars at 1/16), a 16-bar part a chain of four.
+ * T1 BASS: a rest, BASS A 05-08, BASS B 09-12, BASS A, 05 for the OUTRO; T2 MELODY: a rest, MEL A 13-16, MEL B 17-20,
+ * MEL A2 21-24, a rest; T3 DRUMS: 01, 01 x4, 01 x3 and 03 (the fill at its end), 01 x4, a rest; T4 HARMONY: 25 (the
+ * INTRO), HARM A 25-28, HARM B 29-32, HARM A. long: the song twice over (past the 64-bar window) */
+static void tl_lists(int playing, int twice)
+{
+    static uint8_t r[BK_REC];
+    static const uint8_t T1[] = {0xFF, 5, 6, 7, 8, 9, 10, 11, 12, 5, 6, 7, 8, 5}, T2[] = {0xFF, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 0xFF},
+                         T4[] = {25, 25, 26, 27, 28, 29, 30, 31, 32, 25, 26, 27, 28};
+    static const uint8_t T3[][2] = {{1, 1}, {1, 4}, {1, 3}, {3, 1}, {1, 4}, {0xFF, 1}};
+    uint32_t k, e, i;
+    song.playing = 0;
+    memset(&tlr, 0, sizeof tlr);                    /* (stage 2: the bar cursor on bar 1, no range) */
+    memset(&tlv, 0, sizeof tlv);                    /* (zoom: 16 bars, from bar 1) */
+    memset(&tli, 0, sizeof tli);                    /* ((fork, INSERT) closed */
+    lists_clear();
+    TSEL->p[P_SLEN] = 64;
+    for (k = 0; k < 32u; k++)
+        if (k != 1u && bk_pack(r, TSEL))
+            pool_put(k, r);
+#define TL_PUT(k, e, id, reps) (lists.ent[k][e][0] = (id) == 0xFF ? PAT_REST : (id), lists.ent[k][e][1] = (uint8_t)((reps) - 1u))
+    for (e = 0; e < sizeof T1; e++)                 /* (a 16-bar part: its first three on CHAIN) */
+        TL_PUT(0, e, T1[e], 1u);
+    for (e = 0; e < sizeof T2; e++)
+        TL_PUT(1, e, T2[e], 1u);
+    for (e = 0; e < sizeof T3 / sizeof T3[0]; e++)
+        TL_PUT(2, e, T3[e][0], T3[e][1]);
+    for (e = 0; e < sizeof T4; e++)
+        TL_PUT(3, e, T4[e], 1u);
+    for (k = 0; k < 4u; k++)
+        if (k != 2u)
+            for (e = 0; e < NENT; e++) {
+                uint8_t id = lists.ent[k][e][0];
+                if (id != PAT_NONE && id != PAT_REST && (id - 5u) % 4u != 3u && e + 1u < NENT && lists.ent[k][e + 1u][0] == id + 1u)
+                    lists.ent[k][e][1] = REPS_CHAIN;
+            }
+    if (twice)                                      /* (T3 played twice over: x8 each) */
+        for (i = 0; i < 5u; i++)
+            lists.ent[2][i][1] = 7;
+#undef TL_PUT
+    for (k = 0; k < NTRK; k++) {
+        lists.cur[k] = playing ? (k == 2u ? 2u : k == 3u ? 5u : 5u) : 0u;
+        trk_pid[k] = lists.ent[k][lists.cur[k]][0] == PAT_REST ? 0 : lists.ent[k][lists.cur[k]][0];
+    }
+    lists.song = 1;
+    sel_set(1);
+    sg.entry = playing ? 9 : 1;
+    song.playing = (uint8_t)playing;
+}
 /* the FM engine of the FM screens: DIGITAL with FELUCCA_FM4, else FM6 (DIGITAL retired: its own screens, the OP ENV /
  * OP LEVEL pages and the algorithm charts, exist only there: fm4_screen) */
 #define E_FM (FELUCCA_FM4 ? ENGI_DIGITAL : ENGI_FM6)
@@ -815,7 +865,8 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
        S_CHORD_STRUM, S_CHORD_STRUM_ALT,                                                      /* (2.5, 7B) */
        S_MENU_SYNC, S_MENU_SYNC_R, S_MENU_PPQN, S_MENU_SYNCINV,                               /* MENU > AUDIO > SYNC OUT */
        S_SHIFT_SONG, S_HINT_FREE,                                                             /* (2.5) */
-       S_MOCK_HOME, S_MOCK_PRESETS, S_MOCK_SEQ, S_MOCK_DRUM, S_MOCK_MIXER, S_MOCK_DIALOG, S_MOCK_MENU, S_COUNT };
+       S_MOCK_HOME, S_MOCK_PRESETS, S_MOCK_SEQ, S_MOCK_DRUM, S_MOCK_MIXER, S_MOCK_DIALOG, S_MOCK_MENU,
+       S_SONG_TL, S_SONG_TL_PLAY, S_SONG_TL_LONG, S_SONG_TL_CHAIN, S_SONG_TL_RANGE, S_SONG_TL_CUT, S_SONG_TL_REST, S_SONG_TL_WHOLE, S_SONG_TL_ZOOM4, S_SONG_TL_END, S_SONG_TL_INS, S_SONG_TL_INS_ALL, S_SONG_TL_INS_BLK, S_COUNT };   /* (fork, model C) SONG as a timeline */
 static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "message_key", "message_nofile", "presets", "presets_nofav", "user",
     "project", "lanes", "step", "pattern", "chance", "motion", "drum",
     "drum_hand", "drum_cym", "mixer", "mixer_pan", "env", "mod_env", "lfo", "mod", "fx", "slicer", "dly", "scl", "chord", "chord_wide", "chord_off", "chord_kit", "arp",
@@ -850,7 +901,9 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
     "song_sound", "song_sounds", "song_chains", "song_chain_copy", "drum_kit_usr", "lanes_usr",
     "follow", "follow_scale", "follow_fit", "follow_off", "follow_wait", "free_take", "free_take_turned", "dly_mono", "dly_ping", "fx_delay", "fx_reverb", "fx_sends", "pattern_64", "song_strip", "project_new",
     "project_clear", "confirm_clear_song", "confirm_clear_trks", "insert_filter", "insert_filter_hp", "chord_strum",
-    "chord_strum_alt", "menu_sync", "menu_sync_r", "menu_ppqn", "menu_syncinv", "shift_song", "hint_free_take", "mock_home", "mock_presets", "mock_seq", "mock_drum", "mock_mixer", "mock_dialog", "mock_menu"};
+    "chord_strum_alt", "menu_sync", "menu_sync_r", "menu_ppqn", "menu_syncinv", "shift_song", "hint_free_take", "mock_home", "mock_presets", "mock_seq", "mock_drum", "mock_mixer", "mock_dialog", "mock_menu",
+    "song_tl", "song_tl_play", "song_tl_long", "song_tl_chain", "song_tl_range", "song_tl_cut", "song_tl_rest",
+    "song_tl_whole", "song_tl_zoom4", "song_tl_end", "song_tl_ins", "song_tl_ins_all", "song_tl_ins_blk"};
 
 /* the scenes of the UI design screens: the state the UI-redesign
  * prototype drew them from (its setup(): two pattern tracks, the drum pattern on track 4, a synthetic scope),
@@ -1001,7 +1054,10 @@ static void setup(int s)
     memset(kb_chn, 0, sizeof kb_chn);               /* no key held (roll_playing holds one) */
     fm1_in.buttons = 0;                             /* (no button held: momentary holds LFO) */
     memset(&scd, 0, sizeof scd);                    /* ((2.5) the scope's levels and notes: none, whatever came before) */
-    if (s >= S_MOCK_HOME) {
+    memset(&tli, 0, sizeof tli);                    /* ((fork, INSERT) closed; the bar cursor, the zoom: none left */
+    memset(&tlr, 0, sizeof tlr);                    /* from the scene before) */
+    memset(&tlv, 0, sizeof tlv);
+    if (s >= S_MOCK_HOME && s <= S_MOCK_MENU) {
         mock_state(s);
         return;
     }
@@ -1368,6 +1424,107 @@ static void setup(int s)
             sg.pick_at = 1u + 1u * 16u;
             ui.hot_col = 1;
         }
+        break;
+    case S_SONG_TL:                                 /* (fork, model C) SONG as a timeline: the example song */
+    case S_SONG_TL_PLAY:
+    case S_SONG_TL_LONG:
+        tl_lists(s == S_SONG_TL_PLAY, s == S_SONG_TL_LONG);
+        go_page(GR_SONG);
+        if (s == S_SONG_TL_PLAY) {                  /* (F1) B's melody (MEL B 17-20) and the OUTRO's bass with sounds */
+            lists.snd[1][5][0] = 1; lists.snd[1][5][1] = 3;
+            lists.snd[0][13][0] = 1; lists.snd[0][13][1] = 0;
+        }
+        break;
+    case S_SONG_TL_RANGE:                           /* (stage 2) B selected (bars 21-36), the cursor on its end */
+    case S_SONG_TL_CUT:                             /* .. and cut out: A A OUTRO, the cursor on bar 21 */
+        tl_lists(0, 0);
+        go_page(GR_SONG);
+        for (uint32_t j = 0; j < NTRK; j++) {                /* (each track on its first entry's pattern, loaded: the renderer's
+                                                     * stand-in steps not kept into the patterns by the cut's keep_all) */
+            trk_pid[j] = 0;
+            track_defaults_steps(&trk[j]);
+            motion_clear(&trk[j]);
+            (void)ent_go(j, 0);
+        }
+        tlr.anchor = 21;
+        tlr.bar = 35;
+        if (s == S_SONG_TL_CUT)
+            tl_cutout();
+        break;
+    case S_SONG_TL_WHOLE:                           /* (zoom) zoomed out to the whole song (as before zoom) */
+    case S_SONG_TL_ZOOM4:                           /* .. in to 4 bars, the cursor on bar 23, B's start selected */
+        tl_lists(0, 0);
+        go_page(GR_SONG);
+        tlv.zoom = s == S_SONG_TL_WHOLE ? 6u : 1u;
+        if (s == S_SONG_TL_ZOOM4) {
+            tlr.anchor = 21;
+            tlr.bar = 22;
+        }
+        break;
+    case S_SONG_TL_END:                             /* (fork, LENGTH) T3's A x3 ending after step 32 (x2.5, picked:
+                                                     * LENGTH 2.5), T1's last E after step 48 (x0.75), its chain E-H
+                                                     * inside F */
+        tl_lists(0, 0);
+        go_page(GR_SONG);
+        lists.end[2][2] = 32;
+        lists.end[0][13] = 48;
+        lists.end[0][4] = 96;                       /* ((fork, LENGTH) T1's chain E-H ending inside F: x0.38 */
+        sel_set(2);
+        sg.entry = 2;
+        tl_entry_moved();
+        tlv.zoom = 5u;                              /* (64 bars: all of it, the cut corner in sight) */
+        break;
+    case S_SONG_TL_INS:                             /* ((fork, INSERT) OCT+ held: T2's 09-12 x2 going in before its
+                                                     * 3RD (17-20), the rest of T2 pushed on 8 bars */
+    case S_SONG_TL_INS_ALL:                         /* (.. KNOB 4: every track pushed) */
+        tl_lists(0, 0);
+        go_page(GR_SONG);
+        sel_set(1);
+        sg.entry = 5;
+        tl_entry_moved();
+        tli_open();
+        tli_knob(1u, 11, 0);
+        tli_knob(2u, 1, 0);
+        if (s == S_SONG_TL_INS_ALL) {               /* (at the start: the one gap every track has here) */
+            tli_knob(0u, -9, 0);
+            tli_knob(3u, 1, 0);
+        }
+        ui.msg_t = 0;
+        break;
+    case S_SONG_TL_INS_BLK:                         /* ((fork) .. every track at bar 19: T1's E-H, T4's Y-AB mid-pattern
+                                                     * there: the header says so, PUSHES outlined, the clips cut marked */
+        tl_lists(0, 0);
+        go_page(GR_SONG);
+        sel_set(1);
+        sg.entry = 5;
+        tl_entry_moved();
+        tli_open();
+        tli_knob(1u, 11, 0);
+        tli_knob(2u, 1, 0);
+        tli_knob(3u, 1, 0);
+        ui.msg_t = 0;
+        ui.hot_t = 0;
+        break;
+    case S_SONG_TL_REST:                            /* (fork) RESTs of their own length: T2's first 4 bars, its last 2
+                                                     * (the OUTRO cut short), the last picked: PATTERN REST */
+        tl_lists(0, 0);
+        go_page(GR_SONG);
+        lists.ent[1][0][0] = (uint8_t)(PAT_REST + 64u);
+        lists.ent[1][13][0] = (uint8_t)(PAT_REST + 32u);
+        sg.entry = 13;
+        tlr.bar = 52;
+        break;
+    case S_SONG_TL_CHAIN:                           /* (F2) BASS A x2: its second time round, in its second part 06,
+                                                     * the first step of its first pass: the line at bar 25 (song_at: 9) */
+        tl_lists(1, 0);
+        go_page(GR_SONG);
+        lists.ent[0][4][1] = 1;
+        lists.cur[0] = 2;
+        trk_pid[0] = lists.ent[0][2][0];
+        chain_rep[0] = 1;
+        take_p0[0] = 0; take_pass[0] = 1;
+        trk[0].seq_cnt = 1;
+        trk[0].p[P_SLEN] = 64;
         break;
     case S_NOTES_CHAIN: {                           /* ((2.0, #44) NOTES on T1's B (02), the second of A-B: 64 steps
                                                      * each, the cursor on B's 7th (ROLL_ACID's): step 71 of 128 */

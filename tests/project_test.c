@@ -885,7 +885,9 @@ int main(void)
 #define SKF2_BAD(off, v) (st2 = st, st2.raw[(off)] = (v), sum = proj_hash(st2.raw, PROJ_STORE2 - 4u), \
                           memcpy(st2.raw + PROJ_STORE2 - 4u, &sum, 4), !proj_import(&c, &st2, (int)PROJ_STORE2))
         e = 68u + PROJ_NT * (PROJ_NP + 2u);           /* the lists */
-        ok &= SKF2_BAD(e, PAT_REST + 1u) && SKF2_BAD(e + 1u, REPS_CHAIN + 1u) && SKF2_BAD(e + PROJ_NT * NENT * 2u, 16u) &&
+        ok &= SKF2_BAD(e, PAT_REST + 65u) && !SKF2_BAD(e, PAT_REST + 16u) &&   /* ((fork) past REST: one of its own length
+                                                                            * (core.h rest_ld), 65 sixteenths none */
+              SKF2_BAD(e + 1u, REPS_CHAIN + 1u) && SKF2_BAD(e + PROJ_NT * NENT * 2u, 16u) &&
               SKF2_BAD(65u, 3u) && !SKF2_BAD(65u, SONG_ONCE) && !SKF2_BAD(e, NPAT) && !SKF2_BAD(e, PAT_REST) &&
               !SKF2_BAD(e + 1u, 15u) && !SKF2_BAD(e + 1u, REPS_CHAIN);
 #undef SKF2_BAD
@@ -986,6 +988,8 @@ int main(void)
             a.g[i] = (int16_t)(GP[i].def + 1);           /* (G_CMODE 1: not the CHORUS reset of older formats) */
         a.parts = PROJ_PARTS; a.phys = PROJ_PHYS; a.sel = (uint8_t)k; a.g[G_BPM] = 97;
         a.ent[k][15][0] = 63 + 1; a.ent[k][15][1] = REPS_CHAIN; a.ent[0][1][0] = PAT_REST; a.cur[k] = 15;
+        a.ent[0][3][0] = 5; a.end[0][3] = 7; a.end[k][15] = NSTEP; a.end[2][4] = 1000;   /* ((fork) LENGTH: ENDs, to
+                                                                                              * 11 bits) */
         a.song = SONG_ONCE;
         a.scene[0] = 0x21; a.scene[PROJ_SCENES - 1u] = 0x80;
         memcpy(a.name, "SKF4 TEST", 9);
@@ -997,20 +1001,49 @@ int main(void)
                   !memcmp(c.t[t].p, a.t[t].p, sizeof a.t[t].p) && !c.t[t].step[0].n;
         bad += check("(2.0) SKF4: sounds, globals, lists (REST, CHAIN), SONG ONCE, scenes, kit, FM6, name round trip",
                      ok && !memcmp(c.g, a.g, sizeof a.g) && !memcmp(c.ent, a.ent, sizeof a.ent) &&
+                     !memcmp(c.end, a.end, sizeof a.end) &&
                      !memcmp(c.cur, a.cur, sizeof a.cur) && c.song == SONG_ONCE && c.sel == k &&
                      !memcmp(c.scene, a.scene, sizeof a.scene) && !memcmp(c.name, a.name, sizeof a.name) &&
                      c.dx_on && !memcmp(c.dx, a.dx, sizeof a.dx) && c.fm6[k][5] == 77u && c.parts == PROJ_PARTS &&
                      c.phys == PROJ_PHYS);
-        g0 = PROJ_ENT4 + NTRK * (NENT * 4u + 1u) + PROJ_SCENES + 2u + 1u + DV_NLANE * 11u + NTRK * FM6_PACKED;
+        g0 = PROJ_ENT4 + NTRK * (NENT * 5u + 1u) + PROJ_SCENES + 2u + 1u + DV_NLANE * 11u + NTRK * FM6_PACKED;
         p0 = g0 + 1u + 2u * G_COUNT + 3u;                /* T1's parameters (its count first) */
         p1 = p0 + 1u + SID_COUNT + 3u;                   /* T2's */
-        ok = ((const uint32_t *)st.raw)[0] == PROJ_MAGIC4 && ((const uint32_t *)st.raw)[1] == 2560u && st.raw[8] == 1u &&
-             st.raw[PROJ_ENT4 + (k * NENT + 15u) * 4u] == 64u && st.raw[PROJ_ENT4 + (k * NENT + 15u) * 4u + 1u] == 16u &&
+        ok = ((const uint32_t *)st.raw)[0] == PROJ_MAGIC4 && ((const uint32_t *)st.raw)[1] == 2560u && st.raw[8] == 3u &&
+             st.raw[PROJ_ENT4 + (k * NENT + 15u) * 5u] == 64u && st.raw[PROJ_ENT4 + (k * NENT + 15u) * 5u + 1u] == 16u &&
+             st.raw[PROJ_ENT4 + (k * NENT + 15u) * 5u + 2u] == NSTEP && st.raw[PROJ_ENT4 + 3u * 5u + 2u] == 7u &&
+             st.raw[PROJ_ENT4 + (2u * NENT + 4u) * 5u + 1u] == (1000u >> 8) << 5 &&
+             st.raw[PROJ_ENT4 + (2u * NENT + 4u) * 5u + 2u] == (1000u & 255u) &&
              st.raw[g0] == G_COUNT && st.raw[p0] == SID_COUNT && st.raw[p1 - 3u] == a.t[1].engine &&
              st.raw[p1 + 1u + P_LEVEL] == (uint8_t)(a.t[1].p[P_LEVEL] + 64) &&
              p1 + 4u * (1u + SID_COUNT + 3u) + 1u + SID_COUNT <= 2544u && !memcmp(st.raw + 2544u, "SKF4 TEST", 9);
-        bad += check("  2560 bytes: layout 1, the lists at 10 (4 bytes an entry), globals and tracks by count, name at "
-                     "2544", ok);
+        bad += check("  2560 bytes: (fork) layout 3, the lists at 10 (5 bytes an entry, END's 11 bits third and in the "
+                     "REPS byte's top), globals and tracks by count, name at 2544", ok);
+        {   /* ((fork) half bars) layout 1 (4 bytes an entry, no END): still read, every END 0, the rest as it was */
+            uint32_t j, n1 = PROJ_ENT4 + NTRK * NENT * 4u, n2 = PROJ_ENT4 + NTRK * NENT * 5u;
+            memset(&st2, 0, sizeof st2);
+            memcpy(st2.raw, st.raw, PROJ_ENT4);
+            st2.raw[8] = 1u;
+            for (j = 0; j < NTRK * NENT; j++) {
+                st2.raw[PROJ_ENT4 + j * 4u] = st.raw[PROJ_ENT4 + j * 5u];
+                st2.raw[PROJ_ENT4 + j * 4u + 1u] = st.raw[PROJ_ENT4 + j * 5u + 1u] & 31u;
+                st2.raw[PROJ_ENT4 + j * 4u + 2u] = st.raw[PROJ_ENT4 + j * 5u + 3u];
+                st2.raw[PROJ_ENT4 + j * 4u + 3u] = st.raw[PROJ_ENT4 + j * 5u + 4u];
+            }
+            memcpy(st2.raw + n1, st.raw + n2, 2544u - n2);
+            memcpy(st2.raw + 2544u, st.raw + 2544u, PROJ_NAME_LEN);
+            sum = proj_hash(st2.raw, PROJ_STORE4 - 4u); memcpy(st2.raw + PROJ_STORE4 - 4u, &sum, 4);
+            ok = proj_import(&c, &st2, (int)PROJ_STORE4) && !memcmp(c.ent, a.ent, sizeof a.ent) &&
+                 !memcmp(c.snd, a.snd, sizeof a.snd) && !c.end[0][3] && !c.end[k][15] && !c.end[2][4] &&
+                 !memcmp(c.g, a.g, sizeof a.g) &&
+                 !memcmp(c.t[1].p, a.t[1].p, sizeof a.t[1].p) && !memcmp(c.name, a.name, sizeof a.name) &&
+                 proj_slot_refs(63u) == 0u;
+            memset(proj_slot, 0, sizeof proj_slot);
+            proj_slot[2] = st2;
+            ok &= proj_slot_refs(63u) == 1u && proj_slot_refs(4u) == 1u;
+            memset(proj_slot, 0, sizeof proj_slot);
+            bad += check("  (fork) a layout 1 record (before half bars): read, no ENDs; its entries counted", ok);
+        }
         bad += check("  read from a retained 3840-byte slot too; loaded and saved again: byte for byte",
                      proj_import(&c, &st, (int)sizeof st) && proj_pack2(&st2, &c, PROJ_SKF) && !memcmp(&st, &st2, sizeof st));
         ok = proj_pack2(&st2, &a, &PROJ_SKF3) && proj_import(&c, &st2, (int)PROJ_STORE3) && proj_pack2(&st, &c, PROJ_SKF) &&
@@ -1038,13 +1071,15 @@ int main(void)
 #define SKF4_BAD(off, v) (st2 = st, st2.raw[(off)] = (v), sum = proj_hash(st2.raw, PROJ_STORE4 - 4u), \
                           memcpy(st2.raw + PROJ_STORE4 - 4u, &sum, 4), !proj_import(&c, &st2, (int)PROJ_STORE4))
         st2 = st; st2.raw[p0 + 1u] ^= 1u;
-        ok = !proj_import(&c, &st2, (int)PROJ_STORE4) && SKF4_BAD(8u, 2u) && SKF4_BAD(p0 + 1u, 192u) &&
+        ok = !proj_import(&c, &st2, (int)PROJ_STORE4) && SKF4_BAD(8u, 4u) && SKF4_BAD(8u, 0u) && SKF4_BAD(p0 + 1u, 192u) &&
              SKF4_BAD(p0 - 3u, NENGINES) && SKF4_BAD(g0 - 1u - DV_NLANE * 11u - NTRK * FM6_PACKED - 1u, 3u) &&
-             SKF4_BAD(PROJ_ENT4, PAT_REST + 1u) && SKF4_BAD(PROJ_ENT4 + 1u, REPS_CHAIN + 1u) &&
+             SKF4_BAD(PROJ_ENT4, PAT_REST + 65u) && !SKF4_BAD(PROJ_ENT4, PAT_REST + 16u) &&   /* ((fork) as above) */
+             SKF4_BAD(PROJ_ENT4 + 1u, REPS_CHAIN + 1u) &&
+             SKF4_BAD(PROJ_ENT4 + 1u, 0xE0u) && !SKF4_BAD(PROJ_ENT4 + 1u, 0x20u) &&   /* ((fork) END: 1792 no, 256 */
              !SKF4_BAD(9u, 1u);
 #undef SKF4_BAD
         bad += check("  refused: a changed byte, another layout, a value past 127, an engine past the last, SONG 3, "
-                     "an id past REST, REPS past CHAIN (flags: read)", ok);
+                     "an id past REST, REPS past CHAIN, (fork) END past 1024 (flags: read)", ok);
         memset(proj_slot, 0, sizeof proj_slot);
         ok = proj_pack2(&proj_slot[1], &a, PROJ_SKF) && proj_slot_refs(63u) == 1u && !proj_slot_refs(62u);
         ok &= proj_pack2(&proj_slot[3], &a, &PROJ_SKF3) && proj_slot_refs(63u) == 2u;

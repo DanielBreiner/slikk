@@ -473,6 +473,7 @@ static uint32_t pool_len(uint32_t id)               /* pattern id's LEN, 0 empty
 }
 static int bank_used(uint32_t k, uint32_t e) { uint32_t id = ent_pat(k, e); return id != PAT_NONE && pool_used(id); }
 static int ent_on(uint32_t k, uint32_t e) { return bank_used(k, e) || ent_rest(k, e); }   /* (#28) a pattern or a REST */
+static int ent_link(uint32_t k, uint32_t e);
 static uint32_t pool_div(uint32_t id)               /* ((2.5, 2B) pattern id's DIV (N_DIV), as pool_len) */
 {
     uint32_t i = pend_at(id), d = i == PEND_N ? bk.div[id % BK_POOL] : (uint32_t)pend_rec[i][3] - 64u;
@@ -481,27 +482,116 @@ static uint32_t pool_div(uint32_t id)               /* ((2.5, 2B) pattern id's D
 /* (2.5, the user's 2B) a song you can follow, in 48ths of a quarter (voice.c DIV_48; a bar: 192): entry e of track k,
  * one repeat: its pattern's LEN steps of its DIV. A REST, or an empty entry inside the list (song_poll's rest), keeps
  * the track's LEN and DIV (stage_entry): the length of the pattern before it, round from the list's end for one first
- * (the song comes round to it); an empty entry before or after the list: 0 (#97: a rest is not a bar) */
-static uint32_t ent_len48(uint32_t k, uint32_t e)
+ * (the song comes round to it); an empty entry before or after the list: 0 (#97: a rest is not a bar). (fork) As
+ * steps: ent_shape, *d the 48ths of one (a REST of its own length: its own, core.h rest_ld) */
+static uint32_t ent_shape(uint32_t k, uint32_t e, uint32_t *d)
 {
-    uint32_t f, l, j;
+    uint32_t f, l, j, dv;
     k %= NTRK;
+    *d = 12u;
     for (f = 0; f < NENT && !ent_on(k, f); f++)
         ;
     for (l = NENT; l > f && !ent_on(k, l - 1u); l--)
         ;
     if (e < f || e >= l)
         return 0u;
-    for (j = e + NENT; j > e; j--)                  /* (e itself first: its own pattern, else the ones before it) */
-        if (bank_used(k, (j % NENT)))
-            return pool_len(ent_pat(k, j % NENT)) * DIV_48[pool_div(ent_pat(k, j % NENT))];
-    return 192u;                                    /* (rests only: a bar) */
+    for (j = e + NENT; j > e; j--) {                /* (e itself first: its own pattern, else the ones before it;
+                                                     * (fork) a REST of its own length sets the track's as one) */
+        if (bank_used(k, (j % NENT))) {
+            *d = DIV_48[pool_div(ent_pat(k, j % NENT))];
+            return pool_len(ent_pat(k, j % NENT));
+        }
+        if (rest_ld(rest_own(lists.ent[k][j % NENT][0]), &l, &dv)) {
+            *d = DIV_48[dv];
+            return l;
+        }
+    }
+    return 16u;                                     /* (rests only: a bar) */
 }
-static uint32_t ent_at48(uint32_t k, uint32_t e)    /* .. where entry e starts: the entries before it, their REPS */
+static uint32_t ent_len48(uint32_t k, uint32_t e)
 {
-    uint32_t j, s = 0;
-    for (j = 0; j < e && j < NENT; j++)
-        s += ent_len48(k, j) * ent_reps(k, j);
+    uint32_t d, n = ent_shape(k, e, &d);
+    return n * d;
+}
+/* (fork, LENGTH) an entry's length is its passes (REPS: the passes started) and its END, the step into the last of them
+ * where it ends: one value on the page (KNOB 3, SHIFT + KNOB 3 a step), kept as the two. A chain's pass is a round of
+ * all its parts and its END counts the round's steps, part after part: it can end inside any part. Track k's chain
+ * b0..b1 (one entry: b0 == b1): a round's steps (*r48 its 48ths) */
+static uint32_t blk_round(uint32_t k, uint32_t b0, uint32_t b1, uint32_t *r48)
+{
+    uint32_t j, d, n, s = 0, t = 0;
+    for (j = b0; j <= b1 && j < NENT; j++) {
+        n = ent_shape(k, j, &d);
+        s += n;
+        t += n * d;
+    }
+    if (r48)
+        *r48 = t;
+    return s;
+}
+/* .. entry e's END as it plays (e a chain's last part, where its REPS are; a part before it: 0): 1 .. the round's steps
+ * - 1 (the last pass ends after that step: the song goes on from there); 0 the whole pass */
+static uint32_t ent_end(uint32_t k, uint32_t e)
+{
+    uint32_t v = lists.end[k % NTRK][e % NENT], b0, b1;
+    if (!v)
+        return 0;
+    (void)ent_block(k % NTRK, e % NENT, &b0, &b1);
+    return b1 == e % NENT && v < blk_round(k % NTRK, b0, b1, 0) ? v : 0u;
+}
+/* .. where the last pass of the chain ending at b1 ends: its part *pe, the steps into it *pc (0: to its end) */
+static void blk_end_part(uint32_t k, uint32_t b1, uint32_t *pe, uint32_t *pc)
+{
+    uint32_t b0, j, n, d, v = ent_end(k, b1);
+    (void)ent_block(k, b1, &b0, &j);
+    *pe = b1;
+    *pc = 0;
+    if (!v)
+        return;
+    for (j = b0; j <= b1; j++) {
+        n = ent_shape(k, j, &d);
+        if (v <= n) {
+            *pe = j;
+            *pc = v < n ? v : 0u;
+            return;
+        }
+        v -= n;
+    }
+}
+static uint32_t ent_sh48(uint32_t k, uint32_t e)    /* .. what END takes off the last pass, in 48ths; 0 none */
+{
+    uint32_t b0, b1, j, n, d, v = ent_end(k, e), sh = 0;
+    if (!v)
+        return 0;
+    (void)ent_block(k, e, &b0, &b1);
+    for (j = b0; j <= b1; j++) {
+        n = ent_shape(k, j, &d);
+        sh += (v >= n ? 0u : n - v) * d;
+        v = v >= n ? v - n : 0u;
+    }
+    return sh;
+}
+static uint32_t ent_span48(uint32_t k, uint32_t e)  /* .. the whole entry entry e is in (a chain: all its rounds) */
+{
+    uint32_t b0, b1, r48;
+    (void)ent_block(k, e, &b0, &b1);
+    (void)blk_round(k, b0, b1, &r48);
+    return r48 * ent_reps(k, b1) - ent_sh48(k, b1);
+}
+static uint32_t ent_at48(uint32_t k, uint32_t e)    /* .. where entry e starts: the entries before it, their lengths (in
+                                                     * a chain: its first round's parts before it) */
+{
+    uint32_t j, s = 0, b0, b1, i;
+    for (j = 0; j < e && j < NENT; j = b1 + 1u) {
+        (void)ent_block(k, j, &b0, &b1);
+        if (b1 < e)
+            s += ent_span48(k, b0);
+        else {
+            for (i = b0; i < e; i++)
+                s += ent_len48(k, i);
+            break;
+        }
+    }
     return s;
 }
 /* .. the song: the longest list's (*k its track), 0 none; *at where that track is in it: the entries before the one it
@@ -510,6 +600,10 @@ static uint32_t song_at(uint32_t *k, uint32_t *at)
 {
     uint32_t j, n, best = 0, kb = 0, u, p;
     const track_t *t;
+#ifdef TL_X0
+    return tl_pos(at, k);                          /* ((fork) chains' rounds and ENDs as the timeline counts them; with
+                                                    * ui_graph.c, not in the bank's own tests) */
+#endif
     for (j = 0; j < NTRK; j++)
         if ((n = ent_at48(j, NENT)) > best) {
             best = n;
@@ -605,6 +699,9 @@ static uint32_t chain_off(uint32_t k, uint32_t e, uint32_t *all, uint32_t u)
  * repeat it, song_poll; bank_poll_trk counts them), and a LOOP launch waiting for its end (entry + 1, 0 none:
  * bank_switch); (ui.c chain_p0, chain_pl: the passes its first part came in on, TAKE's) */
 static uint8_t chain_rep[NTRK] __attribute__((section(".pool")));
+static uint8_t chain_new[NTRK];                    /* ((fork) song_poll staged what follows a chain: it comes in anew,
+                                                    * its rounds from 0 (a chain alone in its list too) */
+static uint32_t chain_reps_made(uint32_t k) { return chain_rep[k % NTRK]; }   /* (fork) ui_graph.c tl_pos */
 static uint8_t chain_go[NTRK] __attribute__((section(".pool")));
 
 /* ---- (2.0, #44) a note going on from a chain's part into the next (as from a step into the next: seq.c, launch.c
@@ -978,6 +1075,13 @@ static int ent_go(uint32_t k, uint32_t e)
     if (id != PAT_NONE)
         return pat_load(&trk[k], id);
     track_defaults_steps(&trk[k]);                 /* (its automation too, motion_lost with it: motion_clear) */
+    {   /* (fork) a REST of its own length: the track's LEN DIV its */
+        uint32_t l, d;
+        if (rest_ld(rest_own(lists.ent[k][e % NENT][0]), &l, &d)) {
+            trk[k].p[P_SLEN] = (int16_t)l;
+            trk[k].p[P_SDIV] = (int16_t)d;
+        }
+    }
     trk[k].p[P_SGATE] = TP[P_SGATE].def;           /* ((2.0.2) notes put here start at 1 STEP, whatever pattern's 50 %
                                                     * GATE the track had; its LEN DIV stay: a rest's length) */
     trk_pid[k] = 0;
@@ -1034,7 +1138,8 @@ static int bank_put(uint32_t k, uint32_t e, int erase)
             trk_pid[k] = 0;
             track_defaults_steps(&trk[k]);         /* (its automation too: motion_clear, motion_lost with it) */
         }
-        lists.ent[k][e][0] = lists.snd[k][e][0] = lists.snd[k][e][1] = 0;   /* ((2.0, #30) its sound with it) */
+        lists.ent[k][e][0] = lists.snd[k][e][0] = lists.snd[k][e][1] = lists.end[k][e] = 0;   /* ((2.0, #30) its sound
+                                                                                               * with it; (fork) END) */
     } else {
         if (trk_pid[k] && trk_pid[k] != id + 1u && trk_keep(k))
             return 4;                              /* (the pattern it is on kept first) */
@@ -1126,7 +1231,7 @@ static void bank_poll_trk(uint32_t k)
          * before started on: TAKE's) */
         uint32_t b0, b1, e = q->slot % NENT, o = lists.cur[k] % NENT, in = (uint32_t)ent_block(k, e, &b0, &b1);
         uint32_t own = in && q->adv && o >= b0 && o <= b1;
-        if (!own)
+        if (!own || chain_new[k])
             chain_rep[k] = 0;
         else if (e == b0 && o == b1 && chain_rep[k] < 255u)
             chain_rep[k]++;
@@ -1134,6 +1239,7 @@ static void bank_poll_trk(uint32_t k)
             chain_pl[k] = own && o == b1 ? chain_p0[k] : 0u;
             chain_p0[k] = (uint16_t)(take_p0[k] + 1u);
         }
+        chain_new[k] = 0;
     }
     q->adv = 0;
     trk_pid[k] = (uint8_t)(q->id == PAT_NONE ? 0u : q->id + 1u);   /* ((1.2.1, #12) a rest: on no pattern) */
@@ -1156,7 +1262,8 @@ static void bank_poll(void)
  * it changed) */
 static uint32_t list_sig(uint32_t k)
 {
-    return proj_hash(lists.ent[k], sizeof lists.ent[k]) * 31u + proj_hash(lists.snd[k], sizeof lists.snd[k]);
+    return (proj_hash(lists.ent[k], sizeof lists.ent[k]) * 31u + proj_hash(lists.snd[k], sizeof lists.snd[k])) * 31u +
+           proj_hash(lists.end[k], sizeof lists.end[k]);   /* ((fork) and ENDs) */
 }
 /* playing, nothing staged for track k (q not armed): entry e staged, launch mode m; a song's (adv) after reps passes of
  * the one playing. 0 staged, 1 an empty entry, 2 .. without its automation (AUTOMATION FULL), 4 PATTERNS FULL (new
@@ -1166,7 +1273,7 @@ static uint32_t list_sig(uint32_t k)
  * empty entry (song_poll: a rest), (#28) any on a REST: silence, no automation, the track's own LEN DIV SWING GATE DIR,
  * so the rest's REPS count passes of the length the track has; on no pattern (trk_pid 0), so nothing is kept unless it
  * was recorded into */
-static int stage_entry(uint32_t k, uint32_t e, uint32_t m, uint32_t adv, uint32_t reps)
+static int stage_entry(uint32_t k, uint32_t e, uint32_t m, uint32_t adv, uint32_t reps, uint32_t cut)
 {
     track_t *t = &trk[k];
     launch_t *q = &launch_q[k];
@@ -1179,6 +1286,13 @@ static int stage_entry(uint32_t k, uint32_t e, uint32_t m, uint32_t adv, uint32_
             step_clear(&q->step[i]);
         for (i = 0; i < 5u; i++)                   /* ((2.0.2) GATE the default, as ent_go's) */
             q->time[i] = BK_TIME[i] == P_SGATE ? TP[P_SGATE].def : motion_base_value(t, BK_TIME[i]);
+        if (adv != 2u) {                           /* ((fork) a REST of its own length: its LEN DIV (BK_TIME 0, 1)) */
+            uint32_t l, d;
+            if (rest_ld(rest_own(lists.ent[k][e % NENT][0]), &l, &d)) {
+                q->time[0] = (int16_t)l;
+                q->time[1] = (int16_t)d;
+            }
+        }
         memset(&q->motion, 0, sizeof q->motion);
         id = PAT_NONE;
     } else if (id == PAT_NONE || pat_decode(t, id, q->step, q->time, &q->motion))
@@ -1202,6 +1316,7 @@ static int stage_entry(uint32_t k, uint32_t e, uint32_t m, uint32_t adv, uint32_
     q->at = launch_at(m);
     q->adv = (uint8_t)adv;
     q->reps = (uint8_t)reps;
+    q->cut = (uint8_t)cut;                         /* ((fork) half bars: the one playing's END, song_poll) */
     q->done = 0;
     q->snd = (uint8_t)(adv != 2u && esnd_make(k, lists.snd[k][e % NENT], &esnd[k]));   /* ((2.0, #30) its sound, made
                                                                                        * now: in at the swap) */
@@ -1255,7 +1370,7 @@ static int bank_switch(uint32_t k, uint32_t e)
         return ent_go(k, e);
     if (launch_mode() == LAUNCH_LOOP && chain_wait(k, e))   /* (a chain's first came in meanwhile) */
         return 0;
-    return stage_entry(k, e, launch_mode(), 0, 0);
+    return stage_entry(k, e, launch_mode(), 0, 0, 0);
 }
 /* ---- (phase 5) the song (SONG on: lists.song): each track plays its list in turn, after the last the first; an entry's
  * repeats its passes (launch.c launch_due). (1.2.1, #12) An empty entry between a track's first and last pattern is a
@@ -1276,7 +1391,7 @@ static uint8_t sp_was __attribute__((section(".pool")));   /* ((2.0, #44) playin
 static void song_rewind(void);
 static void song_poll(void)
 {
-    uint32_t k, e, cur, first, last, b0, b1, rp, live = 0, ended = 0;
+    uint32_t k, e, cur, first, last, b0, b1, rp, pe, pc, z, live = 0, ended = 0;
     int blk, wait;
     if (!song.playing)
         song_end = 0;
@@ -1304,7 +1419,7 @@ static void song_poll(void)
             q->armed = 0;
             RING_PUBLISH();
             bank_poll_trk(k);
-            if (lists.cur[k] % NENT == cur && stage_entry(k, chain_go[k] - 1u, LAUNCH_LOOP, 0u, 0u) != 4)
+            if (lists.cur[k] % NENT == cur && stage_entry(k, chain_go[k] - 1u, LAUNCH_LOOP, 0u, 0u, 0u) != 4)
                 chain_go[k] = 0;
             bk.gen++;
             blk = ent_block(k, cur = lists.cur[k] % NENT, &b0, &b1);
@@ -1318,7 +1433,7 @@ static void song_poll(void)
                 bk.gen++;
             }
             if (song.playing && e < NENT && !wait && !q->armed && !q->done)
-                (void)stage_entry(k, e, LAUNCH_LOOP, 1u, 1u);
+                (void)stage_entry(k, e, LAUNCH_LOOP, 1u, 1u, 0u);
             continue;
         }
         for (first = 0; first < NENT && !ent_on(k, first); first++)
@@ -1333,22 +1448,29 @@ static void song_poll(void)
             continue;
         for (last = NENT - 1u; !ent_on(k, last); last--)
             ;
-        if (blk && (cur < b1 || chain_rep[k] + 1u < ent_reps(k, b1))) {   /* ((2.0, #44) a chain: its next part; after
+        if (blk)                                   /* ((fork, LENGTH) where its last round ends: part pe, pc steps in */
+            blk_end_part(k, b1, &pe, &pc);
+        else
+            pe = cur, pc = ent_end(k, cur);
+        if (blk && (chain_rep[k] + 1u < ent_reps(k, b1) || cur < pe)) {   /* ((2.0, #44) a chain: its next part; after
                                                                           * its last, its first again: its last's REPS
-                                                                          * repeat it */
-            (void)stage_entry(k, cur < b1 ? cur + 1u : b0, LAUNCH_LOOP, 1u, 1u);
+                                                                          * repeat it; ((fork) the last round to pe) */
+            (void)stage_entry(k, cur < b1 ? cur + 1u : b0, LAUNCH_LOOP, 1u, 1u, 0u);
             continue;
         }
+        z = blk ? b1 : cur;                        /* (fork: the entry's last part, past pe) */
         rp = blk ? 1u : ent_reps(k, cur);          /* (the passes before what comes after it: a chain's last, one) */
-        if (lists.song == SONG_ONCE && cur >= last) {   /* (its end: a rest after its last REPS) */
-            if (stage_entry(k, cur > last || last + 1u == NENT ? cur : last + 1u, LAUNCH_LOOP, 2u,
-                            cur > last ? 1u : rp) != 4)   /* (4: no room yet, as below) */
+        if (lists.song == SONG_ONCE && z >= last) {   /* (its end: a rest after its last REPS) */
+            if (stage_entry(k, z > last || last + 1u == NENT ? cur : last + 1u, LAUNCH_LOOP, 2u,
+                            z > last ? 1u : rp, z > last ? 0u : pc) != 4)   /* (4: no room yet, as below) */
                 song_end |= (uint8_t)(1u << k);
             continue;
         }
-        e = cur >= first && cur < last ? cur + 1u : first;   /* (the entries between: a pattern or a rest) */
-        if (e != cur)
-            (void)stage_entry(k, e, LAUNCH_LOOP, 1u, rp);
+        e = z >= first && z < last ? z + 1u : first;   /* (the entries between: a pattern or a rest) */
+        if (e != cur || pc || blk) {               /* ((fork) one entry, its END: itself again, after it) */
+            chain_new[k] = (uint8_t)blk;           /* ((fork) after a chain: in it anew (one alone: round again) */
+            (void)stage_entry(k, e, LAUNCH_LOOP, 1u, rp, pc);
+        }
     }
     sp_was = song.playing;
     if (lists.song == SONG_ONCE && song.playing && live && ended == live)
@@ -1625,8 +1747,10 @@ static int stage_pending(void)
 static int entry_go(uint32_t k, uint32_t e)
 {
     uint32_t b0, b1;
-    char b[8] = {'T', (char)('1' + k % NTRK), ' ', (char)('A' + (ent_block(k, e, &b0, &b1) ? b0 : e % NENT)), 0};
-    int staged = song.playing, rc = bank_switch(k, e);   /* ((2.0, #44) a chain: its first part's, said) */
+    char b[8];
+    int staged = song.playing, rc;
+    ent_tag(b, k, ent_block(k, e, &b0, &b1) ? b0 : e);   /* ((2.0, #44) a chain: its first part's, said) */
+    rc = bank_switch(k, e);
     if (rc == 1) {
         ui_say(b, " EMPTY");
         return rc;
@@ -1765,14 +1889,7 @@ static uint32_t bank_gen(void) { return bk.gen; }
 
 /* ---- (phase 5) SEQ > SONG (ui.c sg; ui_input.c sends OCT+ OCT- EDIT here): the selected track's entry picked ---- */
 /* "T2 C" (b: 8 bytes) */
-static void song_tag(char *b, uint32_t k, uint32_t e)
-{
-    b[0] = 'T';
-    b[1] = (char)('1' + k % NTRK);
-    b[2] = ' ';
-    b[3] = (char)('A' + e % NENT);
-    b[4] = 0;
-}
+static void song_tag(char *b, uint32_t k, uint32_t e) { ent_tag(b, k, e); }   /* ((fork) "T2 3RD": ui.c ent_tag) */
 /* OCT+: KNOB 2's pick into the entry (a pattern; the track on the entry: it comes in, at once stopped, at LAUNCH
  * playing), COPY: a new pattern, a copy of the entry's (the track's edits in it first), the entry's then (the track on
  * it: on the copy); no pick: the entry played (entry_ui). What happened, said. (2.0, #32, the user's pick 1A) NEW: a
@@ -1803,8 +1920,8 @@ static int song_put(uint32_t k, uint32_t e, uint32_t p)
             return entry_go(k, e);
         song_tag(b, k, e);
         pat_num(c, p - 1u);
-        str_cpy(b + 4, n < NPAT ? " NEW " : " SET ", sizeof b - 4u);
-        str_cpy(b + 9, p == PAT_REST ? "REST" : c, sizeof b - 9u);
+        str_cpy(b + str_len(b), n < NPAT ? " NEW " : " SET ", sizeof b - str_len(b));
+        str_cpy(b + str_len(b), p == PAT_REST ? "REST" : c, sizeof b - str_len(b));
         ui_message(b);
         return 0;
     }
@@ -1827,7 +1944,7 @@ static int song_put(uint32_t k, uint32_t e, uint32_t p)
     for (j = b0; j <= b1; j++) {                   /* (each part's copy, a REST as it is; the entries named after) */
         uint32_t o = ent_pat(k, j);
         if (!nid[j - b0]) {
-            nid[j - b0] = (uint8_t)PAT_REST;
+            nid[j - b0] = lists.ent[k][j][0];      /* ((fork) one of its own length as it is) */
             continue;
         }
         n = nid[j - b0] - 1u;
@@ -1840,23 +1957,30 @@ static int song_put(uint32_t k, uint32_t e, uint32_t p)
         lists.ent[k][f + j - b0][0] = nid[j - b0];
         lists.ent[k][f + j - b0][1] = lists.ent[k][j][1];
         memcpy(lists.snd[k][f + j - b0], lists.snd[k][j], 2);   /* ((2.0, #30) its sound too) */
+        lists.end[k][f + j - b0] = lists.end[k][j];   /* ((fork) its END) */
     }
     if (trk_pid[k] == id + 1u && lists.cur[k] == f)
         trk_pid[k] = nid[0];                       /* (the copy the track's from here: the same steps, the same sig) */
     bk.gen++;
     str_cpy(b, "COPIED ", sizeof b);
-    if (b1 > b0) {                                 /* "COPIED A-B TO F-G" */
-        b[7] = (char)('A' + b0), b[8] = '-', b[9] = (char)('A' + b1);
-        str_cpy(b + 10, " TO ", sizeof b - 10u);
-        b[14] = (char)('A' + f), b[15] = '-', b[16] = (char)('A' + f + b1 - b0), b[17] = 0;
+    if (b1 > b0) {                                 /* "COPIED A-B TO F-G" ((fork) "COPIED TO 6TH-7TH": a message's 23) */
+#if !SKIFF_TL
+        ent_name(b + str_len(b), b0);
+        str_cpy(b + str_len(b), "-", sizeof b - str_len(b));
+        ent_name(b + str_len(b), b1);
+        str_cpy(b + str_len(b), " ", sizeof b - str_len(b));
+#endif
+        str_cpy(b + str_len(b), "TO ", sizeof b - str_len(b));
+        ent_name(b + str_len(b), f);
+        str_cpy(b + str_len(b), "-", sizeof b - str_len(b));
+        ent_name(b + str_len(b), f + b1 - b0);
     } else {
         pat_num(b + 7, id);
-        str_cpy(b + 9, " TO ", sizeof b - 9u);
-        pat_num(b + 13, n);
+        str_cpy(b + str_len(b), " TO ", sizeof b - str_len(b));
+        pat_num(b + str_len(b), n);
         if (f != e) {                              /* "COPIED 06 TO 22 AT F" */
-            str_cpy(b + 15, " AT ", sizeof b - 15u);
-            b[19] = (char)('A' + f);
-            b[20] = 0;
+            str_cpy(b + str_len(b), " AT ", sizeof b - str_len(b));
+            ent_name(b + str_len(b), f);
         }
     }
     ui_message(b);
@@ -1867,7 +1991,7 @@ static int song_put(uint32_t k, uint32_t e, uint32_t p)
 static int song_snd_put(uint32_t k, uint32_t e, const uint8_t *b)
 {
     esnd_t s;                                      /* (the main loop's stack: 448 B, once) */
-    char m[28], n[16];
+    char m[32], n[16];
     k %= NTRK;
     e %= NENT;
     if (b[0] && (!ent_on(k, e) || (!(b[0] & 128u) && b[1] >= ENGINES[(b[0] - 1u) % NENGINES]->npresets) ||
@@ -1879,10 +2003,10 @@ static int song_snd_put(uint32_t k, uint32_t e, const uint8_t *b)
     song_tag(m, k, e);
     if (b[0]) {
         esnd_name(b, n);
-        str_cpy(m + 4, " SOUND ", sizeof m - 4u);
-        str_cpy(m + 11, n, sizeof m - 11u);
+        str_cpy(m + str_len(m), " SOUND ", sizeof m - str_len(m));
+        str_cpy(m + str_len(m), n, sizeof m - str_len(m));
     } else {
-        str_cpy(m + 4, " NO SOUND", sizeof m - 4u);
+        str_cpy(m + str_len(m), " NO SOUND", sizeof m - str_len(m));
     }
     ui_message(m);
     return 0;
@@ -1925,7 +2049,7 @@ static void song_back(void)
 static uint32_t song_clear_text(uint32_t e, char l[3][32], int *gone)
 {
     uint32_t k = song.sel % NTRK, id = ent_pat(k, e), t, j, m = 0, n = 0, w[2] = {0, 0};
-    char c[4];
+    char c[6];
     e %= NENT;
     pat_num(c, id);
     for (t = 0; t < NTRK; t++)                     /* (the other entries naming it: the first two) */
@@ -1957,8 +2081,7 @@ static uint32_t song_clear_text(uint32_t e, char l[3][32], int *gone)
                     char tt[4] = {'T', (char)('1' + w[j] / 16u), ' ', 0};
                     str_cpy(p + str_len(p), tt, 32 - str_len(p));
                 }
-                c[0] = (char)('A' + w[j] % 16u);
-                c[1] = 0;
+                ent_name(c, w[j] % 16u);
                 str_cpy(p + str_len(p), c, 32 - str_len(p));
             }
             str_cpy(p + str_len(p), m == 1u ? " uses it" : " use it", 32 - str_len(p));
@@ -1978,7 +2101,8 @@ static int song_clear_at(uint32_t k, uint32_t e)
     char b[8];
     int rc = 0;
     if (ent_rest(k, e))
-        lists.ent[k][e][0] = lists.snd[k][e][0] = lists.snd[k][e][1] = 0;   /* ((2.0, #30) its sound with it) */
+        lists.ent[k][e][0] = lists.snd[k][e][0] = lists.snd[k][e][1] = lists.end[k][e] = 0;   /* ((2.0, #30) its sound
+                                                                                               * with it; (fork) END) */
     else
         rc = bank_put(k, e, 1);
     song_tag(b, k, e);
@@ -2000,7 +2124,7 @@ static void song_clear(uint32_t e) { (void)song_clear_at(song.sel % NTRK, e); }
  * that loops (SONG ONCE's end too); a chain's REPS count per part, as the song's bars (ent_at48) */
 static void song_from(void)
 {
-    uint32_t k = song.sel % NTRK, e = sg.entry % NENT, at = ent_at48(k, e), j, f, s, n, tot;
+    uint32_t k = song.sel % NTRK, e = sg.entry % NENT, at = ent_at48(k, e), j, f, s, n, tot, b0, b1;
     char b[8];
     song_tag(b, k, e);
     if (!ent_on(k, e)) {
@@ -2019,9 +2143,11 @@ static void song_from(void)
         sl_at[j] = at;
         if (!(tot = ent_at48(j, NENT)))
             continue;
-        for (f = 0, s = 0, n = at % tot; n >= s + ent_len48(j, f) * ent_reps(j, f); f++)
-            s += ent_len48(j, f) * ent_reps(j, f);
-        (void)ent_go(j, f);
+        for (f = 0, s = 0, n = at % tot; f < NENT && n >= s + ent_span48(j, f); f = b1 + 1u) {
+            s += ent_span48(j, f);                 /* ((fork) entry by entry, a chain whole) */
+            (void)ent_block(j, f, &b0, &b1);
+        }
+        (void)ent_go(j, f % NENT);
         sl_at[j] = n - s;
     }
     song_end = 0;
@@ -2164,4 +2290,7 @@ static int proj_migrate(int allowed)
 #endif
     return wrote;
 }
+#endif
+#ifdef TL_X0                                       /* (with ui_graph.c's timeline; not in the bank's own tests) */
+#include "song_tl.c"                               /* (fork, model C stage 2) SONG bar ranges */
 #endif

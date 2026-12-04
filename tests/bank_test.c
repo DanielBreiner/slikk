@@ -1214,6 +1214,98 @@ static int song_same(void)
     return bad;
 }
 
+/* (fork, half bars) an entry's END: its last pass ends after that step, the song goes on from there; one entry alone
+ * with an END loops that short pass; the timeline's lengths with it */
+static int song_half(void)
+{
+    static const uint8_t two[] = {30, 31, 32, 33, 30, 31, 50, 51, 30, 31, 32, 33, 30, 31, 50, 51, 30};
+    static const uint8_t one[] = {30, 31, 32, 30, 31, 32, 30, 31};
+    int bad = 0, ok;
+    uint32_t i;
+    fresh();
+    ui_launch = LAUNCH_LOOP;
+    simple(0, 30, 4, DIR_FWD);                        /* A (30.., 4 steps) x2 ending after step 2, B (50.., 2) */
+    bank_put(0, 0, 0);
+    simple(0, 50, 2, DIR_FWD);
+    bank_put(0, 1, 0);
+    lists.ent[0][0][1] = 1;
+    lists.end[0][0] = 2;
+    ent_go(0, 0);
+    lists.song = 1;
+    sg_play();
+    ok = heard(0, two[0]);
+    for (i = 1; i < sizeof two; i++) {
+        sg_steps(1);
+        if (!heard(0, two[i]))
+            printf("    step %u: %u, wanted %u\n", (unsigned)i, (unsigned)(trk[0].seq_n ? trk[0].seq_notes[0] : 0u),
+                   (unsigned)two[i]);
+        ok &= heard(0, two[i]);
+    }
+    bad += check("(fork) half bars: A x2 ending after step 2, then B: A's 4 steps, 2, B's, round again", ok);
+    ok = ent_span48(0, 0) == 6u * 12u && ent_at48(0, NENT) == 8u * 12u && ent_end(0, 0) == 2u;
+    lists.end[0][0] = 4;                              /* (its LEN: the whole pass) */
+    ok &= !ent_end(0, 0) && ent_span48(0, 0) == 8u * 12u;
+    bad += check("  .. its length: 6 sixteenths (an END of its LEN or more: the whole pass)", ok);
+    sg_stop();
+    fresh();
+    ui_launch = LAUNCH_LOOP;
+    simple(0, 30, 4, DIR_FWD);                        /* A alone, ending after step 3 */
+    bank_put(0, 0, 0);
+    lists.end[0][0] = 3;
+    ent_go(0, 0);
+    lists.song = 1;
+    sg_play();
+    ok = heard(0, one[0]);
+    for (i = 1; i < sizeof one; i++) {
+        sg_steps(1);
+        ok &= heard(0, one[i]);
+    }
+    bad += check("  .. one entry alone ending after step 3: 3 steps, round again", ok);
+    sg_stop();
+    {   /* ((fork, LENGTH) a chain's END counts its round: A (4) then B (2) x2, ending 2 steps into the round: inside A */
+        static const uint8_t ch[] = {30, 31, 32, 33, 50, 51, 30, 31, 70, 71, 72, 30, 31, 32, 33, 50, 51, 30, 31, 70};
+        static const uint8_t lone[] = {30, 31, 32, 33, 50, 51, 30, 31, 32, 30, 31, 32, 33, 50, 51, 30, 31, 32, 30};
+        fresh();
+        ui_launch = LAUNCH_LOOP;
+        simple(0, 30, 4, DIR_FWD);
+        bank_put(0, 0, 0);
+        simple(0, 50, 2, DIR_FWD);
+        bank_put(0, 1, 0);
+        simple(0, 70, 3, DIR_FWD);
+        bank_put(0, 2, 0);
+        lists.ent[0][0][1] = REPS_CHAIN;
+        lists.ent[0][1][1] = 1;
+        lists.end[0][1] = 2;
+        ent_go(0, 0);
+        lists.song = 1;
+        sg_play();
+        ok = heard(0, ch[0]) && ent_span48(0, 0) == 8u * 12u && ent_at48(0, 2) == 8u * 12u;
+        for (i = 1; i < sizeof ch; i++) {
+            sg_steps(1);
+            if (!heard(0, ch[i]))
+                printf("    step %u: %u, wanted %u\n", (unsigned)i, (unsigned)(trk[0].seq_n ? trk[0].seq_notes[0] : 0u),
+                       (unsigned)ch[i]);
+            ok &= heard(0, ch[i]);
+        }
+        bad += check("  .. (fork) a chain A-B x2 ending 2 steps into its round (inside A), then C: round again", ok);
+        sg_stop();
+        lists.ent[0][2][0] = 0;                       /* (the chain alone, ending 3 steps into its round: it starts over) */
+        lists.end[0][1] = 3;
+        ent_go(0, 0);
+        sg_play();
+        ok = heard(0, lone[0]);
+        for (i = 1; i < sizeof lone; i++) {
+            sg_steps(1);
+            if (!heard(0, lone[i]))
+                printf("    step %u: %u, wanted %u\n", (unsigned)i, (unsigned)(trk[0].seq_n ? trk[0].seq_notes[0] : 0u),
+                       (unsigned)lone[i]);
+            ok &= heard(0, lone[i]);
+        }
+        bad += check("  .. that chain alone in its list (END 3: inside A in its second round): x2 ending there, round again", ok);
+        sg_stop();
+    }
+    return bad;
+}
 /* (2.0.3, found making the 2.0 video) the song's next entry staged, then the list changed: it comes in as the list is
  * now (a pattern put into the empty entry after the one playing: that pattern, not a rest; its REPS turned after the
  * entry after it was staged: as many passes) */
@@ -1358,8 +1450,11 @@ static int song_rest(void)
     pj.ent[0][0][1] = 3;
     ok = proj_pack2(&w, &pj, &PROJ_SKF3) && w.raw[68u + NTRK * (PROJ_NP + 2u)] == PAT_REST &&
          proj_unpack2(&got, w.raw, &PROJ_SKF3) && got.ent[0][0][0] == PAT_REST && got.ent[0][0][1] == 3u;
-    pj.ent[0][0][0] = PAT_REST + 1u;
+    pj.ent[0][0][0] = PAT_REST + 65u;                 /* ((fork) past REST: a REST of its own length (core.h rest_ld);
+                                                     * 65 sixteenths none) */
     ok &= !proj_pack2(&w, &pj, &PROJ_SKF3);
+    pj.ent[0][0][0] = PAT_REST + 16u;
+    ok &= proj_pack2(&w, &pj, &PROJ_SKF3) && proj_unpack2(&got, w.raw, &PROJ_SKF3) && got.ent[0][0][0] == PAT_REST + 16u;
     bad += check("  an SKF3 keeps a REST (65, which firmware before refuses); past it refused", ok);
     lists.song = 0;
     return bad;
@@ -1631,7 +1726,7 @@ static int song_chain(void)
     bad += check("  a launch onto a chain's part plays it from its first; PLAY too (chain_top)", ok);
     a = ent_pat(0, 0);
     b = ent_pat(0, 1);
-    ok = song_put(0, 1, SPICK_COPYP) == 0 && str_eq(ui.msg, "COPIED A-B TO C-D") && ent_pat(0, 2) == 3u &&
+    ok = song_put(0, 1, SPICK_COPYP) == 0 && str_eq(ui.msg, SKIFF_TL ? "COPIED TO 3RD-4TH" : "COPIED A-B TO C-D") && ent_pat(0, 2) == 3u &&
          ent_pat(0, 3) == 4u && lists.ent[0][2][1] == REPS_CHAIN && lists.ent[0][3][1] == 1u && ent_pat(0, 0) == a &&
          ent_pat(0, 1) == b && !pat_read(a, r1) && !pat_read(3u, r2) && !memcmp(r1, r2, BK_REC) &&
          !pat_read(b, r1) && !pat_read(4u, r2) && !memcmp(r1, r2, BK_REC);
@@ -1648,7 +1743,7 @@ int main(void)
 {
     int bad = layout() + fidelity() + keep() + entries() + staged_all() + last_track() + torn() + wear_and_wrap() +
               playing() + live() + scenes() + scenes_six() + song_test() + song_six() + song_rest() + song_once() +
-              song_chain() + song_sound() + song_same() + song_next_edit() + migrate() + dx_kit_project();
+              song_chain() + song_sound() + song_same() + song_next_edit() + song_half() + migrate() + dx_kit_project();
     printf("%s\n", bad ? "BANK TEST FAILED" : "pattern bank tests passed");
     return bad != 0;
 }

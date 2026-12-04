@@ -1473,11 +1473,11 @@ static int song2_cmds(void)
          * + 1 and its preset; 64 + a user slot), 0 0 takes it off; rc 1 for an empty entry or a sound it can't carry */
         uint8_t b[5] = {9, 0, 0, 1, 2};               /* (T1 A: ANALOG's preset 3) */
         ok = request(ED_LIST2, b, 5) && !host_wire[6] && lists.snd[0][0][0] == 1u && lists.snd[0][0][1] == 2u &&
-             host_wire[13] == 1u && host_wire[14] == 2u && strstr(ui.msg, "T1 A SOUND SQR BASS");
+             host_wire[13] == 1u && host_wire[14] == 2u && strstr(ui.msg, SKIFF_TL ? "T1 1ST SOUND SQR BASS" : "T1 A SOUND SQR BASS");
         up_store(3, "EDSND");                         /* (a user sound in slot 4) */
         b[2] = 1; b[3] = 64 + 3; b[4] = 0;
         ok &= request(ED_LIST2, b, 5) && !host_wire[6] && lists.snd[0][1][0] == (0x80u | 3u) && !lists.snd[0][1][1] &&
-              host_wire[17] == 64u + 3u && !host_wire[18] && strstr(ui.msg, "T1 B SOUND EDSND");
+              host_wire[17] == 64u + 3u && !host_wire[18] && strstr(ui.msg, SKIFF_TL ? "T1 2ND SOUND EDSND" : "T1 B SOUND EDSND");
         bad += check("(2.0, #30) LIST2: an entry's sound after its REPS; op 9 puts a preset (1 2) or a user sound (64 + "
                      "slot) on, said", ok);
         b[2] = 5; b[3] = 1; b[4] = 0;                 /* F: empty */
@@ -1495,7 +1495,7 @@ static int song2_cmds(void)
         b[1] = 4; b[3] = ENGI_PHYS + 1u;
         ok &= request(ED_LIST2, b, 5) && host_wire[6] == 1u && lists.snd[0][0][0] == 1u && !lists.snd[4][0][0];
         b[1] = 0; b[3] = 0; b[4] = 0;
-        ok &= request(ED_LIST2, b, 5) && !host_wire[6] && !lists.snd[0][0][0] && !lists.snd[0][0][1] && strstr(ui.msg, "T1 A NO SOUND");
+        ok &= request(ED_LIST2, b, 5) && !host_wire[6] && !lists.snd[0][0][0] && !lists.snd[0][0][1] && strstr(ui.msg, SKIFF_TL ? "T1 1ST NO SOUND" : "T1 A NO SOUND");
         ok &= !request(ED_LIST2, b, 4) && !request(ED_LIST, b, 5) && request(ED_LIST, 0, 0) == 219u;
         bad += check("  refused (rc 1): an empty entry, no such engine, DIGITAL, no such preset or user sound, PHYS on a "
                      "light track; 0 0 takes it off; LIST has no op 9, its reply as before", ok);

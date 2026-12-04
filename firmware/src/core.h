@@ -466,7 +466,34 @@ typedef struct { uint8_t slot, repeat; } chain_row_t;
 #define NPAT 64u
 #define NENT 16u
 #define PAT_NONE 0xFFu                 /* no pattern (an entry stores id + 1, 0 = empty: ui.c lists) */
+#ifndef SKIFF_TL
+#define SKIFF_TL 1                     /* (fork, model C) SEQ > SONG as a timeline; patterns by letters, entries 1ST.. */
+#endif
 #define PAT_REST (NPAT + 1u)           /* (#28) what an entry stores for a REST (no pattern: ent_pat says PAT_NONE) */
+/* (fork, model C) a REST of its own length: the entry's byte PAT_REST + n, n sixteenths (12 48ths), where a REST
+ * (PAT_REST) lasts as the track's LEN DIV (the pattern before it: bank.c ent_len48). Played as an empty pattern of
+ * LEN steps of DIV: n up to 64 at 1/16, even up to 128 at 1/8, by 4 up to 188 at 1/4 (*len, *div: N_DIV's index); 0
+ * no such length. (Skiff before refuses a project holding one, as #28's REST: project.c proj_ent_ok) */
+#define REST_N_MAX (255u - PAT_REST)
+static inline int rest_ld(uint32_t n, uint32_t *len, uint32_t *div)
+{
+    uint32_t l, d;
+    if (!n || n > REST_N_MAX)
+        return 0;
+    if (n <= NSTEP)
+        l = n, d = 2u;                             /* (1/16) */
+    else if (!(n & 1u) && n / 2u <= NSTEP)
+        l = n / 2u, d = 1u;                        /* (1/8) */
+    else if (!(n & 3u) && n / 4u <= NSTEP)
+        l = n / 4u, d = 0u;                        /* (1/4) */
+    else
+        return 0;
+    if (len)
+        *len = l, *div = d;
+    return 1;
+}
+static inline uint32_t rest_own(uint32_t v) { return v > PAT_REST && rest_ld(v - PAT_REST, 0, 0) ? v - PAT_REST : 0u; }
+
 enum { SONG_OFF, SONG_ON, SONG_ONCE };   /* ui.c lists.song ((2.0, #47, the user's pick 4A) ONCE: bank.c song_poll; a
                                           * project holding it: firmware before refuses it, as a REST) */
 #define REPS_CHAIN 16u                 /* (2.0, #44, 3A) an entry's REPS byte (0..15: 1x..16x): on CHAIN into the next

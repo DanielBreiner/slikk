@@ -132,6 +132,7 @@ typedef struct {
     char name[PROJ_NAME_LEN];                  /* the project's name: upper-case ASCII 32..126, 0-padded; "" = none */
     uint8_t ent[NTRK][NENT][2];                /* (SKF2) each track's list: pattern id + 1 (0: none), repeats - 1 */
     uint8_t snd[NTRK][NENT][2];                /* ((2.0, #30) SKF4) each entry's sound (ui.c lists.snd) */
+    uint16_t end[NTRK][NENT];                  /* ((fork) SKF4 layout 2, 3) each entry's END (ui.c lists.end; 0 the whole pass) */
     uint8_t cur[NTRK];                         /* (SKF2) the entry each track is on */
     uint8_t song;                              /* (SKF2) SONG on */
     uint8_t scene[PROJ_SCENES];                /* (SKF2) the scenes (bank.c) */
@@ -195,17 +196,21 @@ static const proj_fmt_t PROJ_SKF3 = {PROJ_MAGIC3, PROJ_STORE3, 6u, PROJ_SCENES, 
 /* (Skiff 2.0, Tier B: design/TIER_B.md 5) "SKF4": 2560 bytes, the parameters by stored id (core.h sid_put): one added
  * or moved never shifts the others. 8 the layout (PROJ_LAYOUT4; another is not one this firmware reads), 9 flags (0);
  * from 10 (PROJ_ENT4) the lists, 4 bytes an entry (pattern id + 1 or PAT_REST, the REPS byte, the entry's sound: #30's,
- * 0 0 none, engine + 1 and its preset, 0x80 + a user slot and 0), the entry each track is on, the scenes, sel, SONG,
+ * 0 0 none, engine + 1 and its preset, 0x80 + a user slot and 0); ((fork, LENGTH) layout 3: 5 bytes an entry, its
+ * END's low byte after the REPS byte and its high 3 bits in the REPS byte's top (0..2047: its last pass, a chain's
+ * round, ends after that step; 0 the whole pass); layout 2 (END a byte) and 1 (4 bytes, no END) still read, as they
+ * cost nothing; Skiff refuses ours (research/README.md: no compatibility), the entry each track is on, the scenes, sel, SONG,
  * the DRUM-X kit (PROJ_DX_MARK
  * and its lanes; 0: the factory's), the FM6 patches; then the globals by GSID and each track's engine, preset, user
  * slot + 1 (#20's, 0 none) and parameters by SID, the counts the record's (a newer one's past ours passed over, an
  * older one's missing at their defaults); the name, the hash last. Room for about 50 more parameters a track */
 #define PROJ_MAGIC4 0x534B4634u
 #define PROJ_STORE4 2560u
-#define PROJ_LAYOUT4 1u
+#define PROJ_LAYOUT4 3u                        /* ((fork) 3: END (11 bits) with each entry; 1, 2 read too) */
 #define PROJ_ENT4 10u
+#define PROJ_ENTW(l) ((l) == 1u ? 4u : 5u)     /* an entry's bytes in layout l */
 static const proj_fmt_t PROJ_SKF4 = {PROJ_MAGIC4, PROJ_STORE4, 6u, PROJ_SCENES, 1u};
-_Static_assert(PROJ_ENT4 + NTRK * (NENT * 4u + 1u) + PROJ_SCENES + 2u + 1u + DV_NLANE * 11u + NTRK * FM6_PACKED +
+_Static_assert(PROJ_ENT4 + NTRK * (NENT * 5u + 1u) + PROJ_SCENES + 2u + 1u + DV_NLANE * 11u + NTRK * FM6_PACKED +
                1u + 2u * GSID_COUNT + NTRK * (4u + SID_COUNT) + PROJ_NAME_LEN + 4u <= PROJ_STORE4, "SKF4 holds it all");
 #define PROJ_SKF (&PROJ_SKF4)                  /* the format a save writes */
 #define PROJ_NAME_AT(f) ((f)->size - 4u - PROJ_NAME_LEN)
@@ -985,7 +990,9 @@ static int proj_ent_ok(const project_t *q)
         if (q->cur[t] >= NENT)
             return 0;
         for (e = 0; e < NENT; e++)
-            if (q->ent[t][e][0] > PAT_REST || (q->ent[t][e][1] > 15u && q->ent[t][e][1] != REPS_CHAIN))
+            if ((q->ent[t][e][0] > PAT_REST && !rest_own(q->ent[t][e][0])) ||   /* ((fork) a REST of its own length) */
+                (q->ent[t][e][1] > 15u && q->ent[t][e][1] != REPS_CHAIN) || q->end[t][e] > NENT * NSTEP)   /* ((fork)
+                                                                                                       * END) */
                 return 0;
     }
     return 1;
@@ -994,6 +1001,7 @@ static int proj_ent_ok(const project_t *q)
 static void proj_ent_none(project_t *q)          /* a project of a format before SKF2: no lists, no scenes */
 {
     memset(q->ent, 0, sizeof q->ent);
+    memset(q->end, 0, sizeof q->end);
     memset(q->cur, 0, sizeof q->cur);
     q->song = 0;
     memset(q->scene, 0, sizeof q->scene);
@@ -1011,11 +1019,12 @@ static int proj_pack4(project_store_t *out, const project_t *q)
     memset(out, 0, sizeof *out); memcpy(b, &PROJ_SKF4.magic, 4); memcpy(b + 4, &PROJ_SKF4.size, 4);
     b[8] = PROJ_LAYOUT4;
     for (t = 0; t < NTRK; t++)
-        for (e = 0; e < NENT; e++, pos += 4u) {            /* (+2, +3: the entry's sound, #30) */
+        for (e = 0; e < NENT; e++, pos += 5u) {            /* (+3, +4: the entry's sound, #30; +2 (fork) its END) */
             b[pos] = q->ent[t][e][0];
-            b[pos + 1u] = q->ent[t][e][1];
-            b[pos + 2u] = q->snd[t][e][0];
-            b[pos + 3u] = q->snd[t][e][1];
+            b[pos + 1u] = (uint8_t)(q->ent[t][e][1] | (q->end[t][e] >> 8) << 5);
+            b[pos + 2u] = (uint8_t)q->end[t][e];
+            b[pos + 3u] = q->snd[t][e][0];
+            b[pos + 4u] = q->snd[t][e][1];
         }
     memcpy(b + pos, q->cur, NTRK); pos += NTRK;
     memcpy(b + pos, q->scene, PROJ_SCENES); pos += PROJ_SCENES;
@@ -1042,17 +1051,18 @@ static int proj_pack4(project_store_t *out, const project_t *q)
 /* (2.0) an SKF4 record (its magic and size checked: proj_fmt_of) -> q; 0 if it is not one this firmware reads */
 static int proj_unpack4(project_t *q, const uint8_t *b)
 {
-    uint32_t pos = PROJ_ENT4, end = PROJ_NAME_AT(&PROJ_SKF4), t, e, n, sum;
+    uint32_t pos = PROJ_ENT4, end = PROJ_NAME_AT(&PROJ_SKF4), t, e, n, sum, w = PROJ_ENTW(b[8]), x = w - 4u;
     memcpy(&sum, b + PROJ_STORE4 - 4u, 4);
-    if (b[8] != PROJ_LAYOUT4 || sum != proj_hash(b, PROJ_STORE4 - 4u)) return 0;
+    if (b[8] < 1u || b[8] > PROJ_LAYOUT4 || sum != proj_hash(b, PROJ_STORE4 - 4u)) return 0;
     memset(q, 0, sizeof *q); q->magic = PROJ_MAGIC; q->size = sizeof *q;
     q->parts = PROJ_PARTS; q->phys = PROJ_PHYS;
     for (t = 0; t < NTRK; t++)
-        for (e = 0; e < NENT; e++, pos += 4u) {
+        for (e = 0; e < NENT; e++, pos += w) {
             q->ent[t][e][0] = b[pos];
-            q->ent[t][e][1] = b[pos + 1u];
-            q->snd[t][e][0] = b[pos + 2u];             /* ((#30) as it is: one no longer there plays none, esnd_make) */
-            q->snd[t][e][1] = b[pos + 3u];
+            q->ent[t][e][1] = (uint8_t)(x ? b[pos + 1u] & 31u : b[pos + 1u]);
+            q->end[t][e] = (uint16_t)(x ? b[pos + 2u] | (b[pos + 1u] >> 5) << 8 : 0u);   /* ((fork) layout 1: none) */
+            q->snd[t][e][0] = b[pos + 2u + x];         /* ((#30) as it is: one no longer there plays none, esnd_make) */
+            q->snd[t][e][1] = b[pos + 3u + x];
         }
     memcpy(q->cur, b + pos, NTRK); pos += NTRK;
     memcpy(q->scene, b + pos, PROJ_SCENES); pos += PROJ_SCENES;
@@ -1160,7 +1170,7 @@ static uint32_t proj_slot_refs(uint32_t id)
         const proj_fmt_t *f = proj_fmt_of(b, sizeof proj_slot[sl]);
         np = b[66];
         if (f == &PROJ_SKF4)
-            off = PROJ_ENT4, w = 4u;
+            off = PROJ_ENT4, w = PROJ_ENTW(b[8]);
         else if (!f || np < 8u || np > P_COUNT)
             continue;
         else
@@ -1371,6 +1381,7 @@ static void project_capture(project_t *p)
     memcpy(p->name, proj_name, str_len(proj_name));
     memcpy(p->ent, lists.ent, sizeof p->ent);      /* (phase 5) each track's list, the entry it is on, SONG */
     memcpy(p->snd, lists.snd, sizeof p->snd);      /* ((2.0, #30) the entries' sounds) */
+    memcpy(p->end, lists.end, sizeof p->end);      /* ((fork) their ENDs) */
     memcpy(p->cur, lists.cur, sizeof p->cur);
     p->song = lists.song;
     memcpy(p->scene, lists.scene, sizeof p->scene);  /* (the scenes too: the project's) */
@@ -1514,6 +1525,7 @@ static int project_restore_runtime(const project_t *input)
     motion_base_valid = 0;
     memcpy(lists.ent, p->ent, sizeof lists.ent);       /* (phase 5) the lists; the tracks on no pattern yet */
     memcpy(lists.snd, p->snd, sizeof lists.snd);       /* ((2.0, #30) the entries' sounds) */
+    memcpy(lists.end, p->end, sizeof lists.end);       /* ((fork) their ENDs) */
     memcpy(lists.cur, p->cur, sizeof lists.cur);
     lists.song = p->song;
     memcpy(lists.scene, p->scene, sizeof lists.scene);

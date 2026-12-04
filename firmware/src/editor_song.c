@@ -114,7 +114,7 @@ static int ed_song_handle(uint32_t cmd, const uint8_t *a, uint32_t n)
             ed_b(r < NENT ? r : 127u);
             ed_b(trk_pid[k] && trk_pid[k] <= NPAT ? trk_pid[k] - 1u : 127u);
             for (e = 0; e < NENT; e++) {
-                ed_b(lists.ent[k][e][0] <= PAT_REST ? lists.ent[k][e][0] : 0u);
+                ed_b(lists.ent[k][e][0] <= PAT_REST ? lists.ent[k][e][0] : PAT_REST);   /* ((fork) one of its own length: a REST) */
                 ed_b(cmd == ED_LIST2 && lists.ent[k][e][1] == REPS_CHAIN ? REPS_CHAIN : lists.ent[k][e][1] & 15u);
                 if (cmd == ED_LIST2) {                     /* ((2.0, #30) its sound: a user slot as 64 + it */
                     r = lists.snd[k][e][0];

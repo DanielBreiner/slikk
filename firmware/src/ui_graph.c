@@ -1,5 +1,16 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
+#ifndef SKIFF_TL
+#define SKIFF_TL 1                                   /* (fork, model C) SEQ > SONG as a timeline */
+#endif
+static uint32_t tl_pos(uint32_t *at, uint32_t *kout);              /* (fork) the song's position on the timeline (below) */
+static uint32_t chain_reps_made(uint32_t k);       /* (fork) bank.c: the repeats a track's chain has made */
+static void tl_cursor(uint32_t *bar, uint32_t *lo, uint32_t *hi);   /* (fork) song_tl.c: the bar cursor, the range */
+static struct {                                     /* (fork, zoom) the timeline's view: graph_song_tl, tl_view */
+    uint8_t zoom;                                    /* TL_ZOOM's index + 1 (0: not set yet, 16 bars) */
+    uint16_t w0;                                     /* the window's first bar */
+    uint16_t cb;                                     /* the bar cursor when last drawn + 1 */
+} tlv;
 /* Felucca UI: the panel (Y_GRAPH .. Y_GRAPH + H_GRAPH) between the cards and the footer: a SURF area
  * (rounded, on BG) holding the page graphs (ADSR, LFO, steps, piano roll, drum grid, scale, FX, SLICER,
  * MOD, lists: presets, user presets, patterns, project slots, song), the HOME oscilloscope, the
@@ -1773,9 +1784,25 @@ static uint32_t graph_signature(void)
         const uint8_t *lb = &lists.ent[0][0][0];
         for (i = 0; i < sizeof lists.ent; i++)
             h = (h ^ lb[i]) * 16777619u;
+        for (i = 0; i < sizeof lists.end; i++)        /* ((fork) half bars) */
+            h = (h ^ (&lists.end[0][0])[i]) * 16777619u;
         for (i = 0; i < NTRK; i++)
             h = (h ^ (bank_cur(i) | bank_next(i) << 8 | (uint32_t)trk_pid[i] << 16)) * 16777619u;
         h = (h ^ (sg.entry * 40503u + song_pick() * 769u + bank_gen() * 2654435761u)) * 16777619u;   /* ((2.0) COPY+) */
+        if (SKIFF_TL && pg->graph == GR_SONG && song.playing && lists.song) {   /* (fork) the timeline's playhead */
+            uint32_t at;
+            if (tl_pos(&at, 0))
+                h = (h ^ (at / 12u + 1u)) * 16777619u;
+        }
+        if (SKIFF_TL && pg->graph == GR_SONG)        /* ((fork, INSERT) open, what goes in, where */
+            h = (h ^ (tli.on ? 1u + tli.all * 2u + tli.at * 7u + tli.len * 13u + tli.k * 4099u + tli.blk * 65537u : 0u)) *
+                16777619u;
+        if (SKIFF_TL && pg->graph == GR_SONG) {      /* (fork) its bar cursor, its range */
+            uint32_t cb, lo, hi;
+            tl_cursor(&cb, &lo, &hi);
+            h = (h ^ (cb * 2654435761u + lo * 40503u + hi * 769u + 1u)) * 16777619u;
+            h = (h ^ (tlv.zoom * 2246822519u + 7u)) * 16777619u;   /* (zoom) */
+        }
     }
     if (pg->scope == SC_ENGINE && (ENGINES[t->eng_req % NENGINES] == &ENG_WHEEL || t->eng_req % NENGINES == ENGI_FM6 ||
                                    (FELUCCA_FM4 && t->eng_req % NENGINES == ENGI_DIGITAL)))
@@ -2115,6 +2142,342 @@ static void graph_song(void)
                 cv_rect(x + 1 + 3 * (int32_t)r, ty + SG_TH + 1, 2, 1, mk);
         }
     }
+}
+/* (fork, model C stage 1: research/04-composing/03-interactions.md) SEQ > SONG drawn as a timeline: the six lists on
+ * one bar ruler, as the arrangement view of a DAW. Each track's entries in time: a pattern (or a chain of them, one
+ * clip) as wide as its length times its REPS, a thin dark line at each repeat; a REST or an empty entry inside the
+ * list a gap. The clip the track is on lit in its colour, the one staged to come in outlined; the selected track's
+ * entry KNOB 1 picked framed in TEXT (the cursor). A ruler of bars on top, the song's position a line while it plays.
+ * Longer than TL_WIN bars: a window of TL_WIN round the cursor. Read-only: the knobs are SONG's (ENTRY PATTERN REPS
+ * SONG) */
+#define TL_X0 18                                     /* the clips from x 18 to 237 */
+#define TL_X1 237
+#define TL_RULE 15                                   /* the ruler's height: the numbers, then 3 px of ticks */
+#define TL_SB 5                                      /* (zoom) the scroll bar under the lanes: 2 px, 3 above it */
+/* (fork, zoom) how many bars the timeline shows (SHIFT + ALGORITHM; 0: the whole song), and the window's first bar.
+ * The window moves only when what it follows nears an edge: the bar cursor when it moved, else, playing, the song's
+ * position (a page on, as it reaches the right edge) */
+static const uint8_t TL_ZOOM[] = {4, 8, 16, 32, 64, 0};
+static uint32_t tl_zi(void) { return tlv.zoom ? tlv.zoom - 1u : 2u; }
+static void tl_zoom(int32_t s)                       /* SHIFT + ALGORITHM on SONG: right in (fewer bars), left out */
+{
+    char b[24];
+    uint32_t z = (uint32_t)clamp((int32_t)tl_zi() - s, 0, (int32_t)sizeof TL_ZOOM - 1);   /* (a detent a step) */
+    tlv.zoom = (uint8_t)(z + 1u);
+    tlv.cb = 0;                                      /* (the window round the cursor again) */
+    if (!TL_ZOOM[z]) {
+        ui_message("ZOOM: WHOLE SONG");
+        return;
+    }
+    str_cpy(b, "ZOOM: ", sizeof b);
+    fmt_int(b + 6, TL_ZOOM[z]);
+    str_cpy(b + str_len(b), " BARS", sizeof b - str_len(b));
+    ui_message(b);
+}
+/* the window (48ths) for a song of total 48ths, the cursor on bar cb, the song's position at (pos: playing) */
+static void tl_view(uint32_t total, uint32_t cb, int pos, uint32_t at, uint32_t *w0, uint32_t *wn)
+{
+    uint32_t nb = (total + 191u) / 192u, z = TL_ZOOM[tl_zi()], m, w = tlv.w0;
+    if (!z || z >= nb) {                             /* (the whole song fits: as it is) */
+        tlv.w0 = 0;
+        tlv.cb = (uint16_t)(cb + 1u);
+        *w0 = 0;
+        *wn = total;
+        return;
+    }
+    m = z >= 8u ? z / 8u : 0u;                       /* (a margin: a bar at 8 and 16, 4 at 32) */
+    if (tlv.cb != cb + 1u || !pos) {                 /* the cursor moved (or stopped): it stays in, m bars from the edges */
+        if (cb < w + m)
+            w = cb > m ? cb - m : 0u;
+        else if (cb + m + 1u > w + z)
+            w = cb + m + 1u - z;
+    } else {                                         /* playing: a page on when the position reaches the right edge */
+        uint32_t pb = at / 192u;
+        if (pb < w || pb + m + 1u > w + z)
+            w = pb > m ? pb - m : 0u;
+    }
+    if (w + z > nb)
+        w = nb - z;
+    tlv.w0 = (uint16_t)w;
+    tlv.cb = (uint16_t)(cb + 1u);
+    *w0 = w * 192u;
+    *wn = z * 192u;
+}
+typedef struct { uint32_t at, len, reps, sh; uint8_t e0, e1, rest; } tl_clip_t;   /* ((fork) sh: END's, bank.c ent_sh48) */
+#define TL_CEND(c) ((c)->at + (c)->len * (c)->reps - (c)->sh)   /* where clip c ends */
+/* track k's clips in time (48ths of a quarter; a bar 192), at most NENT; *end where its list ends */
+static uint32_t tl_clips(uint32_t k, tl_clip_t *c, uint32_t *end)
+{
+    uint32_t e, n = 0, at = 0, b0, b1, j, len;
+    for (e = 0; e < NENT; e = b1 + 1u) {
+        (void)ent_block(k, e, &b0, &b1);
+        for (len = 0, j = b0; j <= b1; j++)
+            len += ent_len48(k, j);
+        if (!len)                                    /* (an empty entry before or after the list: no time) */
+            continue;
+        c[n].at = at;
+        c[n].len = len;
+        c[n].reps = ent_reps(k, b1);                 /* (a chain: its last part's REPS repeat it) */
+        c[n].sh = ent_sh48(k, b1);                   /* ((fork) .. its END: the last pass ends early) */
+        c[n].e0 = (uint8_t)b0;
+        c[n].e1 = (uint8_t)b1;
+        c[n].rest = (uint8_t)(b0 == b1 && !bank_used(k, b0));
+        at = TL_CEND(&c[n]);
+        n++;
+    }
+    *end = at;
+    return n;
+}
+/* .. where the song is: the longest list's track, the start of the clip it is on, the clip's repeats made (a chain:
+ * chain_rep, its passes round all its parts), the parts of a chain before its own, the passes made on its entry, the
+ * steps into this pass. The song's length, 0 none (*at then 0). (song_at counts a chain's REPS part by part, so after
+ * a repeated chain it runs ahead) */
+static uint32_t tl_pos(uint32_t *at, uint32_t *kout)
+{
+    static tl_clip_t c[NENT];
+    uint32_t k, kb = 0, best = 0, end, n, i, j, cur, u, p;
+    const track_t *t;
+    *at = 0;
+    for (k = 0; k < NTRK; k++) {
+        (void)tl_clips(k, c, &end);
+        if (end > best)
+            best = end, kb = k;
+    }
+    if (kout)
+        *kout = kb;
+    if (!best)
+        return 0;
+    n = tl_clips(kb, c, &end);
+    cur = lists.cur[kb] % NENT;
+    t = &trk[kb];
+    u = DIV_48[(uint32_t)t->p[P_SDIV] % 10u];
+    p = (uint16_t)(take_pass[kb] - take_p0[kb]);
+    for (i = 0; i < n; i++)
+        if (cur >= c[i].e0 && cur <= c[i].e1) {
+            uint32_t a = c[i].at;
+            if (c[i].e1 > c[i].e0)                   /* a chain: its repeats made, then its parts before this one */
+                a += (chain_reps_made(kb) % c[i].reps) * c[i].len;
+            for (j = c[i].e0; j < cur; j++)
+                a += ent_len48(kb, j);
+            a += (p ? p - 1u : 0u) * (uint32_t)t->p[P_SLEN] * u + (t->seq_cnt ? t->seq_cnt - 1u : 0u) * u;
+            *at = a % best;
+            break;
+        }
+    return best;
+}
+/* (fork, half bars) clip c's passes as its label says them (ui.c reps_txt: "1.5") */
+static void tl_reps_txt(char *s, uint32_t k, const tl_clip_t *c)
+{
+    reps_txt(s, c->reps, ent_end(k, c->e1), blk_round(k, c->e0, c->e1, 0));
+}
+static void graph_song_tl(void)
+{
+    static tl_clip_t cl[NTRK][NENT];
+    uint32_t n[NTRK], k, i, r, total = 0, end, w0 = 0, wn, sel = song.sel % NTRK, ce = sg.entry % NENT, step, cb, lo, hi;
+    int32_t rh = ((int32_t)cv_h - TL_RULE - 2 - TL_SB) / (int32_t)NTRK, top = TL_RULE + 2, tab_x, tab_w, ybot;
+    uint32_t at = 0, len = 0, pxb, sb;
+    char s[16];
+    cv_rect(0, 0, 240, (int32_t)cv_h, T_BG);
+    cv_bg = T_BG;
+    for (k = 0; k < NTRK; k++) {
+        n[k] = tl_clips(k, cl[k], &end);
+        if (end > total)
+            total = end;
+    }
+    if (!total)
+        total = 4u * 192u;                           /* (an empty song: four bars of ruler) */
+    tl_cursor(&cb, &lo, &hi);
+    if ((cb + 1u) * 192u > total)                    /* (the cursor past the end: its bar shown) */
+        total = (cb + 1u) * 192u;
+    if (song.playing && lists.song)
+        len = tl_pos(&at, 0);
+    tl_view(total, cb, len != 0u, at, &w0, &wn);     /* (zoom: the window) */
+    ybot = top + (int32_t)NTRK * rh;
+#define TL_X(a) (TL_X0 + (int32_t)(((int64_t)(a) - (int64_t)w0) * (TL_X1 - TL_X0) / (int64_t)wn))
+    /* the ruler: a tick a bar (when 2 px apart or more), a number every 4 (every bar or 2 zoomed in, 8, 16 when
+     * tight); zoomed in, a tick a beat */
+    pxb = (TL_X1 - TL_X0) * 192u / wn;
+    step = pxb >= 40u ? 1u : pxb >= 20u ? 2u : pxb >= 6u ? 4u : pxb >= 3u ? 8u : 16u;
+    if (pxb >= 20u)
+        for (i = w0 / 48u; i * 48u < w0 + wn; i++)
+            if (i % 4u)
+                cv_rect(TL_X(i * 48u), TL_RULE - 2, 1, 2, T_DIM);
+    fmt_int(s, (int32_t)cb + 1);                     /* (the bar cursor's tab: no number under it) */
+    tab_w = text_w(&AF_S, s) + 5;
+    tab_x = clamp(TL_X(cb * 192u), 0, TL_X1 - tab_w);   /* ((fork) inside the lanes' right edge: LARGE spilled) */
+    for (i = w0 / 192u; i * 192u <= w0 + wn; i++) {
+        int32_t x = TL_X(i * 192u);
+        if ((TL_X1 - TL_X0) * 192u / wn >= 3u || i % 4u == 0u)
+            cv_rect(x, TL_RULE - 3, 1, 3, i % step ? T_DIM : T_MID);
+        fmt_int(s, (int32_t)i + 1);                  /* ((fork) its width: LARGE's numbers are wider) */
+        if (i % step == 0u && x + 2 + text_w(&AF_S, s) < TL_X1 && (x + 14 <= tab_x || x >= tab_x + tab_w)) {
+            cv_rect(x, 0, 1, TL_RULE - 3, T_DIM);
+            cv_text_on(x + 2, CAP_IN(S, TL_RULE - 3), &AF_S, s, T_MID, T_BG);
+        }
+    }
+    for (k = 0; k < NTRK; k++) {
+        int32_t y = top + (int32_t)k * rh, h = rh - 3;
+        uint16_t col = T_TRK(k);
+        uint32_t cur = bank_cur(k), nx = bank_next(k);
+        char d[2] = {(char)('1' + k), 0};
+        cv_rect(TL_X0, y, TL_X1 - TL_X0, h, ux_mix(T_BG, T_SURF, 60));
+        if (k == sel)
+            cv_rect(0, y - 1, 14, h + 2, col);
+        cv_text_on(4, y + CAP_IN(S, h), &AF_S, d, k == sel ? T_INK : col, k == sel ? col : T_BG);
+        for (i = 0; i < n[k]; i++) {
+            tl_clip_t *c = &cl[k][i];
+            int32_t x = TL_X(c->at), x2 = TL_X(TL_CEND(c)), w, lw;
+            int on = cur >= c->e0 && cur <= c->e1, pick = k == sel && ce >= c->e0 && ce <= c->e1,
+                next = nx >= c->e0 && nx <= c->e1 && nx != cur;
+            uint16_t fill = on ? col : ux_mix(T_BG, col, 45), ink = on ? T_INK : T_TEXT;
+            if (x2 <= TL_X0 || x >= TL_X1)
+                continue;
+            if (x < TL_X0)
+                x = TL_X0;
+            if (x2 > TL_X1)
+                x2 = TL_X1;
+            w = x2 - x - 1;
+            if (w < 1)
+                w = 1;
+            if (c->rest) {                           /* a rest: a dash on the lane */
+                cv_rect(x + 1, y + h / 2, w - 1 > 0 ? w - 1 : 1, 1, T_DIM);
+            } else {
+                cv_rect(x, y, w, h, fill);
+                cv_rect(x, y, w, 2, on ? T_TEXT : col);
+
+                for (r = c->e0 + 1u; r <= c->e1; r++) {   /* a chain's parts: a notch at each join (first pass) */
+                    int32_t xj = TL_X(c->at + ent_at48(k, r) - ent_at48(k, c->e0));
+                    if (xj > x && xj < x + w)
+                        cv_rect(xj, y + h - 4, 1, 4, on ? T_INK : col);
+                }
+                for (r = c->e0; r <= c->e1; r++)     /* an entry with a sound (K2 > SOUND): its start's top left
+                                                      * corner cut, a 4 px step to the ground (the tiles' mark) */
+                    if (lists.snd[k][r][0]) {
+                        int32_t xs = TL_X(c->at + ent_at48(k, r) - ent_at48(k, c->e0)), q;
+                        for (q = 0; q < 4 && xs + q < x + w; q++)
+                            if (xs + q >= x)
+                                cv_rect(xs + q, y, 1, 4 - q, T_BG);
+                    }
+                pat_num(s, ent_pat(k, c->e0));
+                if (c->e1 > c->e0 && ent_pat(k, c->e1) != PAT_NONE) {
+                    uint32_t q = str_len(s);          /* ("05-08", (fork) "E-H") */
+                    s[q] = '-';
+                    pat_num(s + q + 1u, ent_pat(k, c->e1));
+                    if (text_w(&AF_S, s) + 4 > w)
+                        s[q] = 0;
+                }
+                if ((c->reps > 1u || c->sh) && w > text_w(&AF_S, s) + 22) {
+                    uint32_t q = str_len(s);
+                    s[q] = ' ';
+                    s[q + 1] = 'x';
+                    tl_reps_txt(s + q + 2, k, c);
+                }
+                lw = text_w(&AF_S, s) + 4 <= w ? text_w(&AF_S, s) + 5 : 0;
+                for (r = 1; r < c->reps; r++) {      /* each repeat: a dark line (under the label: it shows between
+                                                      * the letters) */
+                    int32_t xr = TL_X(c->at + r * c->len);
+                    if (xr > x && xr < x + w)
+                        cv_rect(xr, y + 2, 1, h - 2, T_BG);
+                }
+                if (c->sh && TL_X(TL_CEND(c)) <= TL_X1) {   /* ((fork) END: its end's top right corner cut, the
+                                                      * sound mark's mirror: it stops part-way) */
+                    int32_t q;
+                    for (q = 0; q < 4 && x + w - 1 - q >= x; q++)
+                        cv_rect(x + w - 1 - q, y, 1, 4 - q, T_BG);
+                }
+                if (lw)
+                    cv_text_on(x + 3, y + 1 + CAP_IN(S, h - 1), &AF_S, s, ink, fill);
+            }
+            if (next)
+                cv_frame(x - 1, y - 1, w + 2, h + 2, T_MID);
+            if (pick)
+                cv_frame(x - 1, y - 1, w + 2, h + 2, T_TEXT);
+        }
+        if (k == sel && ent_len48(k, ce) == 0u) {    /* the cursor on an empty entry past the list: a frame at its end */
+            uint32_t e2;
+            (void)tl_clips(k, cl[k], &e2);
+            if (TL_X(e2) < TL_X1)
+                cv_frame(TL_X(e2), y - 1, 8, h + 2, T_TEXT);
+        }
+    }
+    if (tli.on && tli.len) {                         /* ((fork, INSERT) what goes in: framed in the accent, on its
+                                                      * track (every track pushed: on each that goes on past it) */
+        int32_t xa = TL_X(tli.at), xb = TL_X(tli.at + tli.len);
+        if (xb > TL_X0 && xa < TL_X1) {
+            xa = xa < TL_X0 ? TL_X0 : xa;
+            xb = xb > TL_X1 ? TL_X1 : xb;
+            cv_rect(xa, TL_RULE - 3, xb - xa, 3, T_ACCENT);   /* (its bars on the ruler, as a range's) */
+            for (k = 0; k < NTRK; k++) {
+                int32_t y = top + (int32_t)k * rh, h = rh - 3;
+                if (k != tli.k % NTRK && (!tli.all || !n[k] || TL_CEND(&cl[k][n[k] - 1u]) <= tli.at))
+                    continue;
+                cv_frame(xa - 1, y - 1, xb - xa + 1, h + 2, T_ACCENT);
+                cv_frame(xa - 2, y - 2, xb - xa + 3, h + 4, T_ACCENT);
+            }
+        }
+    }
+    if (tli.on && tli.blk) {                         /* ((fork) the tracks it can't push (mid-pattern where it goes in):
+                                                      * the clip it would cut outlined in REC's red, a red line where */
+        int32_t xc = TL_X(tli.at);
+        for (k = 0; k < NTRK; k++) {
+            int32_t y = top + (int32_t)k * rh, h = rh - 3;
+            if (!((tli.blk >> k) & 1u))
+                continue;
+            for (i = 0; i < n[k]; i++) {
+                tl_clip_t *c = &cl[k][i];
+                int32_t x = TL_X(c->at), x2 = TL_X(TL_CEND(c));
+                if (c->at >= tli.at || TL_CEND(c) <= tli.at)
+                    continue;
+                x = x < TL_X0 ? TL_X0 : x;
+                x2 = x2 > TL_X1 ? TL_X1 : x2;
+                if (x2 > x) {
+                    cv_frame(x - 1, y - 1, x2 - x + 1, h + 2, T_REC);
+                    cv_frame(x - 2, y - 2, x2 - x + 3, h + 4, T_REC);
+                }
+            }
+            if (xc >= TL_X0 && xc < TL_X1)
+                cv_rect(xc - 1, y - 2, 2, h + 4, T_REC);
+        }
+    }
+    {   /* (stage 2) the range: a bar under the ruler, its ends dotted down the lanes; the bar cursor: its number in a
+         * tab on the ruler, its bar's start dotted down the lanes */
+        int32_t xa, xb, y, xc = TL_X(cb * 192u), xd = TL_X((cb + 1u) * 192u);
+        if (lo <= hi) {
+            xa = clamp(TL_X(lo * 192u), TL_X0, TL_X1);
+            xb = clamp(TL_X((hi + 1u) * 192u), TL_X0, TL_X1);
+            cv_rect(xa, TL_RULE - 3, xb - xa, 3, T_ACCENT);
+            for (y = top; y < ybot; y += 2) {
+                cv_rect(xa, y, 1, 1, T_ACCENT);
+                cv_rect(xb - 1, y, 1, 1, T_ACCENT);
+            }
+        }
+        if (xc >= TL_X0 && xc <= TL_X1) {
+            fmt_int(s, (int32_t)cb + 1);
+            if (xd - xc < 2)
+                xd = xc + 2;
+            cv_rect(xc, TL_RULE - 3, xd - xc, 3, T_TEXT);
+            cv_rect(tab_x, 0, tab_w, TL_RULE - 3, T_TEXT);
+            cv_text_on(tab_x + 3, CAP_IN(S, TL_RULE - 3), &AF_S, s, T_BG, T_TEXT);
+            for (y = top + 1; y < ybot; y += 2)
+                cv_rect(xc, y, 1, 1, T_TEXT);
+        }
+    }
+    if (len && at >= w0 && at <= w0 + wn)            /* the song's position */
+        cv_rect(TL_X(at), 0, 1, ybot, T_TEXT);
+    sb = (total + 191u) / 192u * 192u;               /* (zoom) the scroll bar: the whole song, the window on it */
+    if (wn < total) {
+        int32_t y = (int32_t)cv_h - 2, wsb = TL_X1 - TL_X0;
+#define TL_SBX(a) (TL_X0 + (int32_t)((int64_t)(a) * wsb / (int64_t)sb))
+        cv_rect(TL_X0, y, wsb, 2, ux_mix(T_BG, T_DIM, 55));
+        if (lo <= hi)
+            cv_rect(TL_SBX(lo * 192u), y, TL_SBX((hi + 1u) * 192u) - TL_SBX(lo * 192u) + 1, 2, T_ACCENT);
+        cv_rect(TL_SBX(w0), y, TL_SBX(w0 + wn) - TL_SBX(w0) + 1, 2, T_MID);
+        cv_rect(clamp(TL_SBX(cb * 192u), TL_X0, TL_X1 - 1), y - 1, 1, 3, T_TEXT);
+        if (len)
+            cv_rect(clamp(TL_SBX(at), TL_X0, TL_X1 - 1), y - 1, 1, 3, T_TEXT);
+#undef TL_SBX
+    }
+#undef TL_X
 }
 /* SEQ > AUTOMATION (ui_events.c; 1.1.5's AUTO LIST): the track's records around the one selected, a row each: the kind
  * (LOCK in the accent, AUTO), the step, the parameter's name, the value at the right; the last row + ADD LOCK. (Skiff
@@ -2868,7 +3231,11 @@ static void draw_graph(void)
             break;
         case GR_SONG:                                /* (Skiff phase 5) the rows from the panel's top (the mockup's) */
             cv_oy = 0;
+#if SKIFF_TL
+            graph_song_tl();                         /* (fork, model C) the lists as a timeline */
+#else
             graph_song();
+#endif
             break;
         case GR_EVENTS:
             cv_oy = pad;

@@ -318,11 +318,15 @@ if [ -f build/gen/felucca_tables.h ]; then
     run "settings: PER4 and SKS1, palette ids and preference preservation; (2.0) PER1..PER3 refused" "$OUT/settings_test"
     $CC -O1 -w $LEGACY -Ibuild/gen -o "$OUT/settings_test_legacy" tests/settings_test.c
     run "settings, the converter's build (FELUCCA_LEGACY): PER1..PER3 migration" "$OUT/settings_test_legacy"
-    $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/ui_test" tests/ui_test.c -lm
+    $CC -w -DSKIFF_TL=0 -Ibuild/gen -Ifirmware/src -o "$OUT/ui_test" tests/ui_test.c -lm
     run "UI: sounds keep steps, undo, recording, MIDI overflow, pending saves, panel recovery, drum grid, song chain, GREY gray, MONO neutral" "$OUT/ui_test"
-    $CC -w $LEGACY -Ibuild/gen -Ifirmware/src -o "$OUT/ui_test_legacy" tests/ui_test.c -lm
+    # (fork, model C) ui_test checks SONG's own controls of before (PRESETS the entry, SHIFT + EDIT empties it): built
+    # with the timeline off (SKIFF_TL=0); its bar ranges are song_tl_test's
+    $CC -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/song_tl_test" tests/song_tl_test.c -lm
+    run "(fork, model C) SONG's bar ranges: copy, paste, cut on the lists as a timeline, refusals" "$OUT/song_tl_test"
+    $CC -w -DSKIFF_TL=0 $LEGACY -Ibuild/gen -Ifirmware/src -o "$OUT/ui_test_legacy" tests/ui_test.c -lm
     run "UI, the converter's build (FELUCCA_LEGACY): DIGITAL sounds, SAMPLE PERC and old GM projects converted as 1.x did" "$OUT/ui_test_legacy"
-    $CC -w -DFELUCCA_CDC=0 -Ibuild/gen -Ifirmware/src -o "$OUT/ui_test_rel" tests/ui_test.c -lm
+    $CC -w -DSKIFF_TL=0 -DFELUCCA_CDC=0 -Ibuild/gen -Ifirmware/src -o "$OUT/ui_test_rel" tests/ui_test.c -lm
     run "UI as build.py builds it (FELUCCA_CDC=0, (2.7) all but --console): no USB SERIAL row, the rest as above" "$OUT/ui_test_rel"
     FV=$(sed -n 's/^#define FELUCCA_VERSION "\([^"]*\)".*/\1/p' firmware/src/felucca.c)   # (the splash, ABOUT: the real version)
     # (Skiff 2.0) ABOUT's build date fixed, so the UI golden holds from day to day
@@ -332,7 +336,7 @@ if [ -f build/gen/felucca_tables.h ]; then
     run "UI renders: layout lint (every screen and palette, every page, engine and column value), GREY gray, MONO neutral, alignment by ink (1 px fails), draw cost, every picture as tests/ui_golden.txt has it" \
         env UI_GOLDEN=tests/ui_golden.txt "$OUT/ui_render" build/ui_new build/ui_slot
     if python3 -c "import PIL" 2>/dev/null; then python3 tests/ui_render.py build/ui_new build/ui_slot; fi
-    $CC -w -DFELUCCA_FM4=1 -Ibuild/gen -Ifirmware/src -o "$OUT/ui_test_fm4" tests/ui_test.c -lm
+    $CC -w -DSKIFF_TL=0 -DFELUCCA_FM4=1 -Ibuild/gen -Ifirmware/src -o "$OUT/ui_test_fm4" tests/ui_test.c -lm   # ((fork) SONG of before, as ui_test)
     run "UI built with FELUCCA_FM4=1 (DIGITAL, kept in the tree): its OP pages, EDIT cycle, algorithm charts" "$OUT/ui_test_fm4"
     $CC -O1 -w -DFELUCCA_FM4=1 "-DFELUCCA_VERSION=\"$FV\"" -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/ui_render_fm4" tests/ui_render.c -lm
     mkdir -p build/ui_fm4/ppm build/ui_fm4_slot
@@ -496,7 +500,7 @@ else
     $SCC -DOWN_PKG=1 -o "$A/ota_test" tests/ota_test.c
     run "ASan/UBSan: M-UPGRADE entry (own loader)" "$A/ota_test" build/felucca.fwsc
     for t in editor_test project_test backup_test conv_test robust_test bank_test duck_test persistence_test ui_test; do
-        $SCC -o "$A/$t" tests/$t.c -lm
+        $SCC $([ "$t" = ui_test ] && echo -DSKIFF_TL=0) -o "$A/$t" tests/$t.c -lm   # ((fork) ui_test: SONG of before)
         run "ASan/UBSan: $t" "$A/$t"
     done
     $SCC -o "$A/fuzz_ed" tests/fuzz_ed.c -lm
@@ -529,6 +533,10 @@ run "browser emulator, native: a song through the device's loop (lists, REPS, an
     "$OUT/song_check" a "$OUT/song.nor"
 run "browser emulator, native: a fresh device on that flash (the lists, each track's steps, the edit)" \
     "$OUT/song_check" b "$OUT/song.nor"
+cc -O2 -ffp-contract=off -w -Ibuild/gen -Ifirmware/src -o "$OUT/rest_check" web/emu/rest_check.c -lm
+run "(fork) browser emulator, native: a REST of its own length plays as long as it says, kept over a power cycle" \
+    "$OUT/rest_check" a "$OUT/rest.nor"
+run "(fork) .. a fresh device on that flash: the REST of its own length loaded" "$OUT/rest_check" b "$OUT/rest.nor"
 
 if ! command -v emcc >/dev/null 2>&1; then
     echo "== skip the browser emulator (no emcc: Emscripten builds web/emu)"
