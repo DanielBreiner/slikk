@@ -358,8 +358,8 @@ static void draw_column_blocks(uint32_t c, const char *label, const char *val, c
  * S where M is too wide); what it is about (S, MID: its name, or a sequence's steps and notes); whether SAVE held
  * undoes it (else, in REC's colour, that it can't be undone); CANCEL filled, the look of the safe choice, and the
  * action outlined in REC's colour, each over its key (OCT- cancels, OCT+ does it: ui_input.c) */
-#define BD_X 16                                       /* the tile: x 16..223, y 56..196 */
-#define BD_Y 56
+#define BD_X 16                                       /* the tile: x 16..223, centred under the header (57..197) */
+#define BD_Y (H_HEAD + (240 - H_HEAD - BD_H) / 2)
 #define BD_W 208
 #define BD_H 141
 #define BD_BY 80                                      /* the buttons: 89 x 29, their keys under them */
@@ -385,7 +385,9 @@ static void confirm_backdrop(void)
     draw_frame();
     draw_columns();
     draw_graph();
-    draw_foot();
+    lcd_fill(0, foot_y(), 240, foot_h(), T_BG);       /* ((the relayout) the review's B6: no page hints under the
+                                                       * dialog, its keys are its own) */
+    ui.foot_sig = 0;
     ux = keep;
     GFX_HOOK_BACKDROP(0, H_HEAD, 240, 240 - H_HEAD);
 }

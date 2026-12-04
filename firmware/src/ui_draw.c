@@ -1214,11 +1214,7 @@ static void draw_countin(void)
     ui.force = 0;
 }
 
-/* the OCT- / OCT+ dialog: what it does (ui.confirm, ui.confirm_trk) on two lines, on a surface */
-#define DLG_X 16
-#define DLG_Y 62
-#define DLG_W 208
-#define DLG_H 116
+/* the OCT- / OCT+ dialog: what it does (ui.confirm, ui.confirm_trk) on two lines, on a surface (ui_blocks.c BD_*) */
 static void confirm_text(char *a, char *b)
 {
     uint32_t k = ui.confirm_trk;
