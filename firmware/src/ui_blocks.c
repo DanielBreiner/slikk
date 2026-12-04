@@ -358,12 +358,12 @@ static void draw_column_blocks(uint32_t c, const char *label, const char *val, c
  * S where M is too wide); what it is about (S, MID: its name, or a sequence's steps and notes); whether SAVE held
  * undoes it (else, in REC's colour, that it can't be undone); CANCEL filled, the look of the safe choice, and the
  * action outlined in REC's colour, each over its key (OCT- cancels, OCT+ does it: ui_input.c) */
-#define BD_X 16                                       /* the tile: x 16..223, centred under the header (57..197) */
+#define BD_X 8                                        /* the tile: x 8..231 ((the relayout v3) wider: its lines fit) */
 #define BD_Y (H_HEAD + (240 - H_HEAD - BD_H) / 2)
-#define BD_W 208
+#define BD_W 224
 #define BD_H 141
-#define BD_BY 80                                      /* the buttons: 89 x 29, their keys under them */
-#define BD_BW 89
+#define BD_BY 80                                      /* the buttons: 96 x 29, their keys under them */
+#define BD_BW 96
 #define BD_BH 29
 static void confirm_text(char *a, char *b);            /* (ui_draw.c) */
 static void draw_frame(void);
