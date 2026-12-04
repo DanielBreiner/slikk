@@ -255,6 +255,21 @@ static void draw_head_blocks(void)
 #define BK_GAP 3                                      /* the value's ink to the unit's */
 #define BK_GH 3                                       /* the gauge: the tile's last 3 rows */
 
+/* ((the relayout) the review's P7) a card's label too wide for its tile: its short name, one per word, the same on
+ * every card (menus, messages and the header keep the full one); 0: none (the label is ellipsised, the lint says so) */
+static const char *const CARD_SHORT[][2] = {
+    {"VELOCITY", "VELO"}, {"FEEDBACK", "FDBK"}, {"PRIORITY", "PRIO"}, {"QUANTIZE", "QUANT"}, {"POLARITY", "POLAR"},
+    {"ENV SYNC", "ENV SYN"}, {"KEY SYNC", "KEY SYN"}, {"COUNT-IN", "CNT-IN"}, {"CLICK LVL", "CLK LVL"},
+};
+static const char *card_short(const char *label)
+{
+    uint32_t i;
+    for (i = 0; i < sizeof CARD_SHORT / sizeof CARD_SHORT[0]; i++)
+        if (str_eq(label, CARD_SHORT[i][0]))
+            return CARD_SHORT[i][1];
+    return 0;
+}
+
 static int face_has(const aafont_t *f, const char *s)   /* every glyph of s in a sparse face (V, L) */
 {
     for (; *s; s++)
@@ -288,6 +303,8 @@ static void draw_column_blocks(uint32_t c, const char *label, const char *val, c
         } else if (mot && !hot) {
             lc = T_THEME;
         }
+        if (text_w(lf, label) > lw && card_short(label))
+            label = card_short(label);
         cv_text_fit(lx, ly, lf, label, lc, fill, lw);
     }
     if (kid >= 0) {                                   /* "[OCT+]": the keycap on the value's band (on the hot tile
