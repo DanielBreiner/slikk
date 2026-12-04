@@ -200,6 +200,7 @@ static void menu_head(void)
 }
 
 /* The page (1.0.5): the tabs across the top, the rows of the one shown below, the key hints at the bottom.
+ *   ((the relayout: header 0..16, tabs 19..37, rows from 41, 18 px each, 8 shown; keys at 226)
  *   header   0..24  the cog and MENU, the REC mark, HOME CLOSE, the tabs as dots at the right (the one shown a THEME
  *                   pill)
  *   tabs    29..53  a 24 px cushion per tab: its icon alone (SURF, MID); the one shown wider, with its name (ACCENT,
@@ -214,8 +215,8 @@ static void menu_head(void)
  * Drawn in two bands (the canvas holds 124 rows) split in a gap between two rows; while the tabs slide only their
  * strip (24..58) is drawn again */
 static const uint16_t MTAB_ICON[MTAB_COUNT] = {ICON_X_EYE, ICON_X_KNOB, ICON_X_SPEAKER, ICON_X_COG, ICON_MIDI};
-#define MT_Y 29                                        /* the tab bar */
-#define MT_H 24
+#define MT_Y (H_HEAD + 3)                              /* the tab bar ((the relayout) 19..37) */
+#define MT_H 18
 #define MT_IW 28                                       /* a cushion with its icon alone (the icon centred in it; (1.3) 28,
                                                         * was 32: five tabs) */
 #define MT_NX 26                                       /* the name's pen in the one shown; 10 px after it */
@@ -224,16 +225,15 @@ static const uint16_t MTAB_ICON[MTAB_COUNT] = {ICON_X_EYE, ICON_X_KNOB, ICON_X_S
 #define MT_GAP 5                                       /* between two tabs, always (the bar centred in MT_X0..MT_X1; (1.3) 5,
                                                         * was 8: five tabs) */
 #define MT_ONE 64                                      /* mt.pos per tab */
-#define MP_Y 59                                        /* the rows' panel */
+#define MP_Y 41                                        /* the rows' panel */
 #define MP_PAD 3
 #define MR_X 8                                         /* a row */
 #define MR_W 224
 #define MR_LX 16                                       /* its label */
 #define MR_VR 224                                      /* its value's right edge */
-#define MK_Y 224                                       /* the key hints */
+#define MK_Y 226                                       /* the key hints */
 static uint32_t menu_tab(void) { return MI_TAB[ui.menu_sel % MI_COUNT]; }
-/* the shown tab's rows: 24 px, 2 px apart (a tab of 6: 1 px, its panel then ends
- * 6 px above the key hints as the others do; the rule between two rows is that gap row). (1.3) A tab of more shows
+/* the shown tab's rows: ((the relayout) 18 px, 2 px apart: MTAB_ROWS 8 fit above the key hints). (1.3) A tab of more shows
  * MTAB_ROWS of them from mr_top, so the cursor's row is the last shown once past them (MIDI's ten) */
 static uint32_t mr_n(void) { return mtab_rows(menu_tab()) < MTAB_ROWS ? mtab_rows(menu_tab()) : MTAB_ROWS; }
 static uint32_t mr_top(void)
@@ -241,8 +241,8 @@ static uint32_t mr_top(void)
     uint32_t k = ui.menu_sel - mtab_first(menu_tab());
     return k < MTAB_ROWS ? 0u : k + 1u - MTAB_ROWS;
 }
-static int32_t mr_h(void) { return 24; }
-static int32_t mr_gap(void) { return mr_n() <= 5u ? 2 : 1; }
+static int32_t mr_h(void) { return 18; }
+static int32_t mr_gap(void) { return 2; }
 static int32_t mr_y(uint32_t k) { return MP_Y + MP_PAD + (int32_t)k * (mr_h() + mr_gap()); }
 
 /* the tab bar's place: the tab shown at pos tab * MT_ONE; with ANIM ON it follows in halving steps, a frame each

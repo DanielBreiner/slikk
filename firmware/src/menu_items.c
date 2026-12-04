@@ -58,7 +58,7 @@ static const char *const MI_NAME[MI_COUNT] = {"ANIM",
  * row joins a tab here, a new tab is appended (its index is what the editor is told) */
 enum { MTAB_DISPLAY, MTAB_CONTROL, MTAB_AUDIO, MTAB_SYSTEM, MTAB_MIDI, MTAB_COUNT };   /* ((Skiff 1.3) MIDI, appended: its
                                                          * rows sit before SYSTEM's in MI order, as value rows must) */
-#define MTAB_ROWS 6u
+#define MTAB_ROWS 8u                       /* ((the relayout) 18 px rows: 8 fit, was 6) */
 static const char *const MTAB_NAME[MTAB_COUNT] = {"DISPLAY", "CONTROL", "AUDIO", "SYSTEM", "MIDI"};
 static const uint8_t MI_TAB[MI_COUNT] = {
     MTAB_DISPLAY,                                                           /* ANIM (the relayout: THEME, LARGE and

@@ -2346,14 +2346,17 @@ static void preset_step(int32_t direction)
 
 /* Seven display rows. A LIST of favorites or of a type uses a bounded window, not a repeating carousel.
  * Return total for an empty row; a current sound outside the list shows the start. */
+/* (the relayout) a list's rows on the panel (ui_graph.c LIST_Y: 14 px each), the selected one LIST_MID from the top */
+#define LIST_ROWS 11u
+#define LIST_MID 5u
 static uint32_t preset_visible(uint32_t cur, uint32_t total, uint32_t row)
 {
     uint32_t first, last;
-    if (!total || row >= 7u) return total;
+    if (!total || row >= LIST_ROWS) return total;
     if (!list_mode())
-        return (cur + total * 4u + row - 3u) % total;
-    first = cur < total && cur > 3u ? cur - 3u : 0u;
-    last = total > 7u ? total - 7u : 0u;
+        return (cur + total * (LIST_MID + 1u) + row - LIST_MID) % total;
+    first = cur < total && cur > LIST_MID ? cur - LIST_MID : 0u;
+    last = total > LIST_ROWS ? total - LIST_ROWS : 0u;
     if (first > last) first = last;
     return first + row < total ? first + row : total;
 }

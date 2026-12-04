@@ -1561,7 +1561,7 @@ static int test_menu_tabs(void)
         ui_prefs = 0;                                   /* ((1.3) the rows shown: MTAB_ROWS at most, MIDI's scroll) */
         ok &= mr_n() == (n < MTAB_ROWS ? n : MTAB_ROWS) && mr_y(mr_n()) - mr_gap() + MP_PAD <= MK_Y - 6;
     }
-    ok &= MP_Y + MP_PAD + (int32_t)MTAB_ROWS * 25 - 1 + MP_PAD <= MK_Y - 6;   /* (room for MTAB_ROWS: 24 px rows 1 px apart) */
+    ok &= MP_Y + MP_PAD + (int32_t)MTAB_ROWS * (mr_h() + mr_gap()) - mr_gap() + MP_PAD <= MK_Y - 6;   /* (room for MTAB_ROWS) */
     for (i = 0; i < MI_COUNT; i++) ok &= MI_TAB[i] < MTAB_COUNT;
     {   /* the tab bar: MT_GAP between every two tabs at every place of the slide, inside MT_X0..MT_X1 */
         int32_t a[MTAB_COUNT], x[MTAB_COUNT], w[MTAB_COUNT], p;

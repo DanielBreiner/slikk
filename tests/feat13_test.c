@@ -1045,10 +1045,10 @@ static int midi_learn_channels(void)
         press(B_OCTUP);                                 /* T2: CH 10 */
     ok = trk_midi_ch(1) == 9u && str_eq(menu_vname(MI_TCH2, menu_get(MI_TCH2)), "CH 10") &&
          str_eq(menu_vname(MI_ROUTE, 0), "TRACK") && str_eq(menu_vname(MI_TCH1, menu_get(MI_TCH1)), "CH 1");
-    ok &= mr_top() == 0u;                               /* (the MIDI tab: six of ten shown, the cursor's the last) */
+    ok &= mr_top() == 0u;                               /* (the MIDI tab: MTAB_ROWS of ten shown, the cursor's the last) */
     ui.menu_sel = MI_TCH6;
     frame();
-    ok &= mr_top() == 4u && mr_n() == 6u;
+    ok &= mr_top() == 10u - MTAB_ROWS && mr_n() == MTAB_ROWS;   /* (the tenth row the last shown) */
     ui.menu_sel = MI_CLOCK;
     frame();
     ok &= mr_top() == 0u;
@@ -1072,7 +1072,7 @@ static int midi_learn_channels(void)
     ok &= midi_track(9) == TSEL;
     song.g[G_ROUTE] = 0;
     bad += check("CHANNELS: T2 on CH 10 hears it, its own channel let go; two on one: the first; a channel let go "
-                 "releases its notes; MIDI IN says TRACK; the MIDI tab scrolls (six shown)", ok);
+                 "releases its notes; MIDI IN says TRACK; the MIDI tab scrolls (MTAB_ROWS shown)", ok);
     /* (2.2) OFF and EXT */
     menu_put(MI_TCH2, 0);
     ok = trk_moff(1) && midi_slot(1) < 0 && str_eq(menu_vname(MI_TCH2, menu_get(MI_TCH2)), "OFF") &&

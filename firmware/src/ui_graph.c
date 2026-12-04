@@ -1454,22 +1454,36 @@ static const char *eng_abbr(const char *name)
 }
 
 /* a list's selected row: a THEME bar */
+#define LIST_H 13                                    /* (the relayout) a row's bar; LIST_ROWS of them, 14 px apart */
+#define LIST_Y(k) (6 + 14 * (int32_t)(k))
 static void list_bar(int32_t y)
 {
-    cv_rrect(6, y, 228, 16, 4, T_THEME, T_SURF);
+    cv_rrect(6, y, 224, LIST_H, 3, T_THEME, T_SURF);
 }
-/* a list row (17 px): the selected one a THEME bar with INK text; tag at x 14, free text from x 54 to x1 */
-#define LIST_Y(k) (3 + 17 * (int32_t)(k))
+/* ((the relayout) the review's P12) a list longer than its rows: a mark at the right, where the selected one (pos of
+ * total) is in it */
+static void list_mark(uint32_t pos, uint32_t total)
+{
+    int32_t y0 = LIST_Y(0), span = LIST_Y(LIST_ROWS) - 1 - y0, h;
+    if (total <= LIST_ROWS)
+        return;
+    h = span * (int32_t)LIST_ROWS / (int32_t)total;
+    if (h < 8)
+        h = 8;
+    cv_rect(232, y0, 2, span, T_LINE);
+    cv_rect(232, y0 + (span - h) * (int32_t)(pos < total ? pos : total - 1u) / (int32_t)(total - 1u), 2, h, T_MID);
+}
+/* a list row (14 px): the selected one a THEME bar with INK text; tag at x 14, free text from x 54 to x1 */
 static void list_row(int32_t y, int sel, const char *tag, uint16_t tc, const char *name, uint16_t nc, int32_t x1)
 {
     uint16_t bg = sel ? T_THEME : T_SURF;
     if (sel)
         list_bar(y);
-    GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
-    cv_text_on(14, y + CAP_IN(S, 16), &AF_S, tag, sel ? T_INK : tc, bg);
+    GFX_HOOK_ALIGN(0, y, 0, y + LIST_H, AL_V, "list row text centred up/down");
+    cv_text_on(14, y + CAP_IN(S, LIST_H), &AF_S, tag, sel ? T_INK : tc, bg);
     if (name[0])
-        GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
-    cv_free_text(54, y + CAP_IN(S, 16), &AF_S, name, sel ? T_INK : nc, bg, x1 - 54);
+        GFX_HOOK_ALIGN(0, y, 0, y + LIST_H, AL_V, "list row text centred up/down");
+    cv_free_text(54, y + CAP_IN(S, LIST_H), &AF_S, name, sel ? T_INK : nc, bg, x1 - 54);
 }
 /* an empty list: a title and a hint, centred */
 static void note_line(int32_t y, const char *s, uint16_t fg)   /* centred S; "[K2] ADD PATTERN": a key hint */
@@ -1525,10 +1539,10 @@ static void graph_browse(void)
         panel_note(ui_ptag ? "NO SOUNDS" : "NO FAVORITES", ui_ptag ? "list ALL" : "list ALL to add sounds", 0);
         return;
     }
-    for (row = -3; row <= 3; row++) {
-        int32_t y = LIST_Y(row + 3);
+    for (row = -(int32_t)LIST_MID; row <= (int32_t)LIST_MID; row++) {
+        int32_t y = LIST_Y(row + (int32_t)LIST_MID);
         char tag[6], nm[13];
-        uint32_t index = preset_visible(cur, total, (uint32_t)(row + 3));
+        uint32_t index = preset_visible(cur, total, (uint32_t)(row + (int32_t)LIST_MID));
         int sel = index == cur;
         if (index >= total) continue;
         e = preset_at(index, &k);
@@ -1539,12 +1553,13 @@ static void graph_browse(void)
             str_cpy(tag, eng_abbr(ENGINES[e]->name), sizeof tag);
             str_cpy(nm, ENGINES[e]->presets[k].name, sizeof nm);
         }
-        list_row(y, sel, tag, T_DIM, nm, T_TEXT, 212);
+        list_row(y, sel, tag, T_DIM, nm, T_TEXT, 210);
         if (favorite_has(e, k)) {
-            GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row star centred up/down");
-            cv_icon_in(214, y, 0, 16, 12, ICON_X_STAR, sel ? T_INK : T_ACCENT, sel ? T_THEME : T_SURF);
+            GFX_HOOK_ALIGN(0, y, 0, y + LIST_H, AL_V, "list row star centred up/down");
+            cv_icon_in(212, y, 0, LIST_H, 12, ICON_X_STAR, sel ? T_INK : T_ACCENT, sel ? T_THEME : T_SURF);
         }
     }
+    list_mark(cur, total);
 }
 /* the EDIT layer (ui_layer.c): the sound loaded, as the browser's selected row: "03" (its place in KNOB 2's list,
  * the engine's sounds) or "U07", the name, the star of a favourite */
@@ -1565,16 +1580,16 @@ static void engine_sound_row(int32_t y)
     }
     list_row(y, 1, tag, T_DIM, nm, T_TEXT, fav ? 212 : 232);
     if (fav) {
-        GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row star centred up/down");
-        cv_icon_in(214, y, 0, 16, 12, ICON_X_STAR, T_INK, T_THEME);
+        GFX_HOOK_ALIGN(0, y, 0, y + LIST_H, AL_V, "list row star centred up/down");
+        cv_icon_in(214, y, 0, LIST_H, 12, ICON_X_STAR, T_INK, T_THEME);
     }
     (void)total;
 }
 /* user preset slots around the selected one: "U07  NAME" / EMPTY */
 static void graph_user(void)
 {
-    int32_t row, first = clamp((int32_t)ui.uslot - 3, 0, UP_SLOTS - 7);
-    for (row = 0; row < 7; row++) {
+    int32_t row, first = clamp((int32_t)ui.uslot - (int32_t)LIST_MID, 0, UP_SLOTS - (int32_t)LIST_ROWS);
+    for (row = 0; row < (int32_t)LIST_ROWS; row++) {
         uint32_t k = (uint32_t)(first + row);
         char tag[4], nm[13];
         int used = up_used(k);
@@ -1584,8 +1599,9 @@ static void graph_user(void)
         else
             str_cpy(nm, "--", sizeof nm);            /* ((2.0) an OLD FORMAT one too: up_name's label in here grew
                                                       * draw_graph by about 300 B; LOAD and SAVE's question name it) */
-        list_row(LIST_Y(row), k == ui.uslot, tag, T_MID, nm, used ? T_TEXT : T_DIM, 232);
+        list_row(LIST_Y(row), k == ui.uslot, tag, T_MID, nm, used ? T_TEXT : T_DIM, 226);
     }
+    list_mark(ui.uslot, UP_SLOTS);
 }
 /* (Skiff phase 5) SAVE > PATTERNS, the pool view, as the chosen mockup draws it (design/mock_p5.py pool): the 64
  * patterns, 8 x 8, a kept one its number in a tile (BLOCKS: SURF on the black ground; FLAT, LINE: RAISE on the
@@ -2085,8 +2101,9 @@ static void graph_events(void)
     const track_t *t = TSEL;
     uint8_t idx[MOTION_MAX];
     uint32_t n = ev_rows(idx), k;
-    int32_t cur = ui.ev_top ? -1 : (int32_t)ev_row(n), row, first = clamp(cur - 3, -1, (int32_t)n + 2 > 7 ? (int32_t)n - 6 : -1);
-    for (row = 0; row < 7 && first + row <= (int32_t)n; row++) {
+    int32_t cur = ui.ev_top ? -1 : (int32_t)ev_row(n), row, first = clamp(cur - (int32_t)LIST_MID, -1,
+                 (int32_t)n + 2 > (int32_t)LIST_ROWS ? (int32_t)n + 1 - (int32_t)LIST_ROWS : -1);
+    for (row = 0; row < (int32_t)LIST_ROWS && first + row <= (int32_t)n; row++) {
         int32_t y = LIST_Y(row);
         int sel;
         uint16_t bg;
@@ -2098,16 +2115,16 @@ static void graph_events(void)
             char b[16];
             fmt_int(b, (int32_t)n);
             str_cpy(b + str_len(b), n == 1u ? " RECORD" : " RECORDS", sizeof b - str_len(b));
-            GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
-            cv_text_on(14, y + CAP_IN(S, 16), &AF_S, motion_enabled(t) ? "PLAY ON" : "PLAY OFF", sel ? T_INK : T_TEXT, bg);
-            GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
-            cv_text_r(226, y + CAP_IN(S, 16), &AF_S, b, sel ? T_INK : T_MID, bg);
+            GFX_HOOK_ALIGN(0, y, 0, y + LIST_H, AL_V, "list row text centred up/down");
+            cv_text_on(14, y + CAP_IN(S, LIST_H), &AF_S, motion_enabled(t) ? "PLAY ON" : "PLAY OFF", sel ? T_INK : T_TEXT, bg);
+            GFX_HOOK_ALIGN(0, y, 0, y + LIST_H, AL_V, "list row text centred up/down");
+            cv_text_r(224, y + CAP_IN(S, LIST_H), &AF_S, b, sel ? T_INK : T_MID, bg);
             continue;
         }
         k = (uint32_t)(first + row);
         if (k == n) {
-            GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
-            cv_text_on(14, y + CAP_IN(S, 16), &AF_S, "+ ADD LOCK", sel ? T_INK : T_DIM, bg);
+            GFX_HOOK_ALIGN(0, y, 0, y + LIST_H, AL_V, "list row text centred up/down");
+            cv_text_on(14, y + CAP_IN(S, LIST_H), &AF_S, "+ ADD LOCK", sel ? T_INK : T_DIM, bg);
             break;
         }
         {
@@ -2119,23 +2136,25 @@ static void graph_events(void)
             b[0] = (char)('0' + ((e->place & 63u) + 1u) / 10u);
             b[1] = (char)('0' + ((e->place & 63u) + 1u) % 10u);
             b[2] = 0;
-            GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
-            cv_text_on(14, y + CAP_IN(S, 16), &AF_S, lock ? "LOCK" : "AUTO", sel ? T_INK : lock ? T_ACCENT : T_MID, bg);
-            GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
-            cv_text_on(54, y + CAP_IN(S, 16), &AF_S, b, sel ? T_INK : T_MID, bg);
+            GFX_HOOK_ALIGN(0, y, 0, y + LIST_H, AL_V, "list row text centred up/down");
+            cv_text_on(14, y + CAP_IN(S, LIST_H), &AF_S, lock ? "LOCK" : "AUTO", sel ? T_INK : lock ? T_ACCENT : T_MID, bg);
+            GFX_HOOK_ALIGN(0, y, 0, y + LIST_H, AL_V, "list row text centred up/down");
+            cv_text_on(54, y + CAP_IN(S, LIST_H), &AF_S, b, sel ? T_INK : T_MID, bg);
             param_format(d, e->value, b, &unit);
             if (unit && unit[0] && str_len(b) + str_len(unit) < sizeof b)
                 str_cpy(b + str_len(b), unit, sizeof b - str_len(b));
             ev_name(t, id, nm);
-            GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
+            GFX_HOOK_ALIGN(0, y, 0, y + LIST_H, AL_V, "list row text centred up/down");
             {
-                cv_free_text(80, y + CAP_IN(S, 16), &AF_S, nm, sel ? T_INK : T_TEXT, bg, 226 - text_w(&AF_S, b) - 8 - 80);
-                GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
-                cv_text_r(226, y + CAP_IN(S, 16), &AF_S, b, sel ? T_INK : T_TEXT, bg);
+                cv_free_text(80, y + CAP_IN(S, LIST_H), &AF_S, nm, sel ? T_INK : T_TEXT, bg, 224 - text_w(&AF_S, b) - 8 - 80);
+                GFX_HOOK_ALIGN(0, y, 0, y + LIST_H, AL_V, "list row text centred up/down");
+                cv_text_r(224, y + CAP_IN(S, LIST_H), &AF_S, b, sel ? T_INK : T_TEXT, bg);
             }
         }
     }
+    list_mark((uint32_t)(cur + 1), n + 2u);
 }
+
 /* project slots: the name (none: USED) / EMPTY, the selected one filled */
 static void graph_slots(void)
 {
@@ -2533,7 +2552,7 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
             graph_mod(t, c);
             break;
         case GR_BROWSE:
-            cv_oy = pad;
+            cv_oy = 0;                               /* ((the relayout) LIST_ROWS fill the panel) */
             graph_browse();
             break;
         case GR_SLOTS:
@@ -2541,7 +2560,7 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
             graph_slots();
             break;
         case GR_USER:
-            cv_oy = pad;
+            cv_oy = 0;                               /* ((the relayout) LIST_ROWS fill the panel) */
             graph_user();
             break;
         case GR_BANK:                                /* (Skiff phase 5) the pool view, from the panel's top (the mockup's) */
@@ -2563,7 +2582,7 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
 #endif
             break;
         case GR_EVENTS:
-            cv_oy = pad;
+            cv_oy = 0;                               /* ((the relayout) LIST_ROWS fill the panel) */
             graph_events();
             break;
         case GR_LANES:                               /* (Skiff U3, R6) */
