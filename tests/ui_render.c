@@ -2577,6 +2577,9 @@ static int screens_out(const char *dir)
             if (!page_visible(i)) continue;
             scr_slug(es, sizeof es, ENGINES[e]->name);
             scr_slug(ps, sizeof ps, PAGES[i].title);
+            {   uint32_t j, l = (uint32_t)strlen(ps);      /* a title two pages share (DELAY, REVERB): add the page's index */
+                for (j = 0; j < NPAGES; j++)
+                    if (j != i && !strcmp(PAGES[j].title, PAGES[i].title)) { snprintf(ps + l, sizeof ps - l, "_%u", i); break; } }
             snprintf(id, sizeof id, "page_%s_%s", es, ps);
             for (q = 0; q < 4u; q++) {                /* (2, 3: SHIFT held, its map of the page) */
                 state(); eng(e);

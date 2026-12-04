@@ -138,7 +138,7 @@ def load_numbers():
     if os.path.exists(NUMBERS):
         for line in open(NUMBERS):
             if line.strip() and not line.startswith('#'):
-                k, n = line.rstrip('\n').split('\t')
+                k, n = line.rstrip('\n').rsplit('\t', 1)
                 nums[k] = n
     return nums
 
