@@ -108,9 +108,9 @@ static int32_t cv_icon_on(int32_t x, int32_t y, uint32_t size, uint32_t id, uint
     if (GFX_HOOKS && icon_lint_ink) {                /* ((Skiff phase 6) a cell with no room for its empty margins) */
         int32_t b[4];
         icon_ink(size, id, b);
-        GFX_HOOK_TEXT(x + b[0], y + b[1] + cv_oy, x + b[2], y + b[3] + cv_oy, "icon", 4u);
+        GFX_HOOK_TEXT(x + b[0], y + b[1] + CV_OY, x + b[2], y + b[3] + CV_OY, "icon", 4u);
     } else {
-        GFX_HOOK_TEXT(x, y + cv_oy, x + (int32_t)size, y + cv_oy + (int32_t)size, "icon", 4u);
+        GFX_HOOK_TEXT(x, y + CV_OY, x + (int32_t)size, y + CV_OY + (int32_t)size, "icon", 4u);
     }
     return (int32_t)size;
 }

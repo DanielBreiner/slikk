@@ -154,7 +154,7 @@ static void graph_dx(const track_t *t, uint16_t c)
 {
     const dx_lane_t *L = &dx_kit[dx_ui_lane & 7u];
     uint32_t i, w = dx_ui_win % DX_NWIN, m = L->mode;
-    int32_t rh = ((int32_t)cv_h - 36) / (int32_t)DX_ROWS, y0 = 34, y, span;
+    int32_t rh = ((int32_t)CV_H - 36) / (int32_t)DX_ROWS, y0 = 34, y, span;
     uint16_t band = ux_mix(cv_bg, c, 22);
     char b[40];
     const char *unit;

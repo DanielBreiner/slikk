@@ -1869,9 +1869,9 @@ static int test_information(void)
     press(B_OCTUP);
     ui_draw();
     bad += check("ABOUT opens one document with scrollable license text and credits", ui.menu == 2 && !ui.menu_scroll && menu_scroll_max() > MENU_DOC_H);
-    for (y = 146; y < 220; y++)
+    for (y = H_HEAD + 122u; y < H_HEAD + 196u; y++)   /* (the QR's tile: 122 rows under the header) */
         for (x = 158; x < 232; x++)
-            if (x < 166 || x >= 224 || y < 154 || y >= 212)
+            if (x < 166 || x >= 224 || y < H_HEAD + 130u || y >= H_HEAD + 188u)
                 quiet &= host_screen[y * 240 + x] == swap16(UI_QR_LIGHT);
     bad += check("ABOUT QR keeps its complete white quiet zone above the fixed footer", quiet);
     memcpy(header, host_screen, sizeof header);
@@ -7152,6 +7152,7 @@ static int test_click_menu(void)
 {
     int bad = 0, ok;
     uint32_t i;
+    uint16_t pg0, pg1;
     ui_power_on();
     frame();
     ok = !ui_rec_prefs && click_mode == CLICK_OFF && click_lvl == 1u && !cin_bars &&
@@ -7245,6 +7246,7 @@ static int test_click_menu(void)
     menu_put(MI_COUNTIN, 1u);
     go_page(GR_ROLL);
     frame();
+    pg0 = px_at(16, CI_Y + 4), pg1 = px_at(16 + 56, CI_Y + 4);   /* (the page there: it comes back) */
     press(B_REC);                                       /* (#133: on STEP REC arms step recording, stopped) */
     ok = (song.rec & 1u) && transport_req == 0u && !live_rec_sel();
     press(B_PLAY);
@@ -7271,14 +7273,14 @@ static int test_click_menu(void)
     ok = transport_req == 2u;
     events_block(CTL);
     frame();
-    ok &= !seq_counting() && !song.playing && (song.rec & 1u) && px_at(16, CI_Y + 4) == px_at(16 + 56, CI_Y + 4);
+    ok &= !seq_counting() && !song.playing && (song.rec & 1u) && px_at(16, CI_Y + 4) == pg0 && px_at(16 + 56, CI_Y + 4) == pg1;
     bad += check("PLAY while counting in stops it: nothing plays, still armed, the page back", ok);
     press(B_PLAY);
     events_block(CTL);
     ok = seq_counting() && cin_left == 4u;
     for (i = 0; i < 4u; i++) cin_beat();
     frame();
-    ok &= !seq_counting() && song.playing && trk[0].seq_idx == 0u && px_at(16, CI_Y + 4) == px_at(16 + 56, CI_Y + 4);
+    ok &= !seq_counting() && song.playing && trk[0].seq_idx == 0u && px_at(16, CI_Y + 4) == pg0 && px_at(16 + 56, CI_Y + 4) == pg1;
     bad += check("PLAY armed and stopped: the count-in again; at its end the sequencer plays from step 1, the page back", ok);
     press(B_PLAY);
     events_block(CTL);
@@ -8642,11 +8644,11 @@ static int test_u3(void)
     bad += check("U3 V2: PERFORM's KNOB 1 throws SAMPLE's CUT, LOFI's TONE; FM6 its HOME KNOB 1 (MLVL) as before", ok);
     ui_power_on();                                      /* N1: HOME, every track; the selected one's lane the band */
     go_home(); ui.force = 1; frame();
-    ok = swap16(host_screen[(Y_GRAPH + 16u) * 240u + 234u]) == T_TRK(0) &&
-         swap16(host_screen[(Y_GRAPH + 128u) * 240u + 234u]) == T_SURF;
+    ok = swap16(host_screen[(Y_GRAPH + 12u) * 240u + 234u]) == T_TRK(0) &&
+         swap16(host_screen[(Y_GRAPH + 152u) * 240u + 234u]) == T_SURF;
     track_select(NTRK - 1u); ui.force = 1; frame();
-    ok &= swap16(host_screen[(Y_GRAPH + 16u) * 240u + 234u]) == T_SURF &&
-          swap16(host_screen[(Y_GRAPH + 128u) * 240u + 234u]) == T_TRK(NTRK - 1u);
+    ok &= swap16(host_screen[(Y_GRAPH + 12u) * 240u + 234u]) == T_SURF &&
+          swap16(host_screen[(Y_GRAPH + 152u) * 240u + 234u]) == T_TRK(NTRK - 1u);
     bad += check("U3 N1: HOME shows all six, the selected one's lane the band (T1 at the top; T6 at the foot)", ok);
     ui_power_on();
     return bad;

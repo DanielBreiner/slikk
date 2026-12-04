@@ -52,7 +52,7 @@ static uint32_t batt_icon(int32_t lvl)
 static void draw_battery(int32_t bx)
 {
     int32_t lvl = batt_shown();
-    cv_icon_mid(bx, H_HEAD / 2, 24, batt_icon(lvl), lvl == 1 ? T_ACCENT : lvl == 0 ? T_MID : T_THEME, T_BG);   /* 24 px: the glyph is wide and short */
+    cv_icon_mid(bx, H_HEAD / 2, 16, batt_icon(lvl), lvl == 1 ? T_ACCENT : lvl == 0 ? T_MID : T_THEME, T_BG);   /* 24 px: the glyph is wide and short */
 }
 
 /* ---------------------------------------------------- rolling digits --- */
@@ -69,8 +69,8 @@ static void draw_battery(int32_t bx)
 #define ROLL_FRAMES 9u
 #define ROLL_SNAP 3u                                    /* frames (~45 ms) */
 #define ROLL_BPM 4u                                     /* ui.roll[]: the four cards, then the header BPM */
-#define ROLL_Y 18                                       /* a card's value strip: rows 18..34, its figures (21..31) in the middle, */
-#define ROLL_H 17                                       /* the label (MONO's chip: to row 17) above it, the gauge (38) below */
+#define ROLL_Y 13                                       /* a card's value strip: rows 13..29, its figures (15..28) in the middle, */
+#define ROLL_H 17                                       /* the label (to row 11) above it, the gauge (31) below */
 static const uint8_t ROLL_EASE[17] = {0, 45, 84, 118, 147, 172, 193, 210, 223, 234, 242, 247, 251, 253, 254, 255, 255};
 
 static int roll_digit(char c) { return c >= '0' && c <= '9'; }
@@ -121,8 +121,8 @@ static int32_t roll_text(uint32_t k, int32_t x, int32_t y, const char *s, uint16
     str_cpy(t, s, sizeof t);
     for (i = 0; s[i]; i++)
         p += (uint32_t)roll_digit(s[i]);
-    cv_cy0 = (int16_t)(cy + cv_oy);                     /* the strip (the static characters lie inside it) */
-    cv_cy1 = (int16_t)(cy + cv_oy + h);
+    cv_cy0 = (int16_t)(cy + CV_OY);                     /* the strip (the static characters lie inside it) */
+    cv_cy1 = (int16_t)(cy + CV_OY + h);
     cv_scroll = 1;                                      /* (the lint: rolling digits are cut on purpose) */
     for (i = 0; s[i]; i++) {
         int32_t px, ny = y;
@@ -681,9 +681,14 @@ static void draw_foot(void)
             cv_blit(0, foot_y());
             return;
         }
-        x = 8;                                         /* (Skiff) the selected track's cushion (not the header's) */
-        GFX_HOOK_ALIGN(0, ly + AF_S_CAP_Y, 0, ly + AF_S_CAP_Y + AF_S_CAP_H, AL_V, "footer icons on the names' line");
-        x += cv_icon_in(x, ly + AF_S_CAP_Y, 0, AF_S_CAP_H, 16, trk_icon(song.sel, 1), T_ACCENT, T_BG) + 5;
+        x = 8;                                         /* ((the relayout) the selected track: its number on a chip of */
+        {                                              /* its colour, the names' line high (the 14 px footer) */
+            char d[2] = {(char)('1' + song.sel % NTRK), 0};
+            cv_rrect(x, ly + AF_S_CAP_Y - 3, 13, AF_S_CAP_H + 6, 2, T_TRK(song.sel), T_BG);
+            GFX_HOOK_ALIGN(x, ly + AF_S_CAP_Y - 3, x + 13, ly + AF_S_CAP_Y + AF_S_CAP_H + 3, AL_HV, "footer track chip digit");
+            cv_text_in(x, ly, 13, &AF_S, d, T_INK, T_TRK(song.sel));
+            x += 13 + 6;
+        }
         x = cv_text_fit(x, ly, &AF_S, ename, T_THEME, T_BG, 80);
         if (list_mode())                               /* ((Skiff U2) PRESETS lists the favourites; phase 9: a type) */
             x = cv_text(x + 6, ly, &AF_S, LIST_NAME[list_mode()], T_ACCENT);

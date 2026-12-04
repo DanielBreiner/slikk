@@ -8,14 +8,15 @@
  * steps the colour half way to INK). Else in the panel: the number on its cushion, an empty step a stub, the step
  * playing a bar under its cell, the selected track a RAISE row. A muted track's cells DIM. HOME tapped on HOME shows
  * the scope instead (ui.home_scope). Redrawn only when what it shows changes (home_sig), not every other frame. */
-#define HL_H 31                                       /* a lane: the B mockup's 31, 3 between them from the panel's top */
+#define HL_H 26                                       /* a lane (the relayout): six of them and HL_GAP between fill the panel */
+#define HL_GAP 2
 #define HL_NUM_X 9                                    /* the number's ink (BLOCKS), the cushion's cell */
 #define HL_NAME_X 28                                  /* the sound's name (M) over its engine's (S), to the steps */
-#define HL_NAME_CY 2                                  /* their capitals' tops in the lane: 2..13, 16..25 */
-#define HL_ENG_CY 16
+#define HL_NAME_CY 5                                  /* their capitals' tops in the lane: 5..11, 15..21 */
+#define HL_ENG_CY 15
 #define HL_STEP_X 100                                 /* the 16 cells: 6 px, 2 between, 2 more between the fours */
 #define HL_CELL_W 6
-#define HL_CELL_H 16
+#define HL_CELL_H 18
 static void sound_name(const track_t *t, char *b);   /* (ui_draw.c) */
 static int32_t hl_cell_x(uint32_t i) { return HL_STEP_X + (int32_t)i * (HL_CELL_W + 2) + (int32_t)(i / 4u) * 2; }
 
@@ -53,8 +54,9 @@ static uint32_t home_sig(void)
 static void graph_tracks(void)
 {
     uint32_t k, i, n;
-    int six = (int32_t)NTRK * (HL_H + 3) - 3 > (int32_t)graph_h();
-    int32_t y = six ? ((int32_t)graph_h() - (HL_H + ((int32_t)NTRK - 1) * (HL_C_H + 3))) / 2 : 0;
+    int six = (int32_t)NTRK * (HL_H + HL_GAP) - HL_GAP > (int32_t)graph_h();
+    int32_t y = six ? ((int32_t)graph_h() - (HL_H + ((int32_t)NTRK - 1) * (HL_C_H + 3))) / 2 :
+              ((int32_t)graph_h() - (int32_t)NTRK * (HL_H + HL_GAP) + HL_GAP) / 2;
     cv_rect(0, 0, 240, (int32_t)graph_h(), T_BG);      /* (over the panel: the lanes are its tiles) */
     for (k = 0; k < NTRK; k++) {
         const track_t *t = &trk[k];
@@ -99,6 +101,6 @@ static void graph_tracks(void)
             if (song.playing && i == play && t->seq_idx / 16u * 16u == first)   /* the step playing: a line before it */
                 cv_rect(x - 2, y + 2, 1, h - 4, sel ? T_INK : T_TEXT);
         }
-        y += h + 3;
+        y += h + (six ? 3 : HL_GAP);
     }
 }

@@ -1358,28 +1358,30 @@ static void draw_layer(void)
                drum_mute[song.sel] * 2654435761u;   /* ((1.3) the lanes' mutes) */   /* ((Skiff phase 6) its
                                                                                     * track: what it may play) */
     if (ui.force || sig != ui.layer_sig) {
+        uint32_t band;
         ui.layer_sig = sig;
-        cv_begin(240, H_GRAPH + foot_less(), T_BG);  /* ((Skiff) BLOCKS: the taller panel, a map centred in it; not
-                                                      * graph_h: a layer keeps the layout above in MENU > LARGE) */
-        cv_bg = T_BG;                                  /* ((Skiff) the cells are the tiles, on the ground, as the
-                                                        * mockup's: no panel under them) */
-        cv_oy = l == LAYER_PERF ? 0 : graph_pad();
-        if (l == LAYER_FX)
-            layer_fx();
-        else if (l == LAYER_GLO)
-            layer_glo();
-        else if (l == LAYER_SCL)
-            layer_scl();
-        else if (l == LAYER_SEQ)
-            layer_seq();
-        else if (l == LAYER_REC)
-            layer_rec();
-        else if (l == LAYER_PERF)
-            layer_perf();
-        else
-            layer_edit();
-        cv_oy = 0;
-        cv_blit(0, Y_GRAPH);
+        for (CV_BANDS(band, 240u, graph_h())) {   /* (the panel: a map centred in it; two bands) */
+            cv_begin_at(240, graph_h(), band, T_BG);
+            cv_bg = T_BG;                                  /* ((Skiff) the cells are the tiles, on the ground, as the
+                                                            * mockup's: no panel under them) */
+            cv_oy = l == LAYER_PERF ? 0 : graph_pad();
+            if (l == LAYER_FX)
+                layer_fx();
+            else if (l == LAYER_GLO)
+                layer_glo();
+            else if (l == LAYER_SCL)
+                layer_scl();
+            else if (l == LAYER_SEQ)
+                layer_seq();
+            else if (l == LAYER_REC)
+                layer_rec();
+            else if (l == LAYER_PERF)
+                layer_perf();
+            else
+                layer_edit();
+            cv_oy = 0;
+            cv_blit(0, Y_GRAPH + band);
+        }
     }
     rs = l == LAYER_FX && !perf_latch_on && mom_held(1) ? 1u + ret_mode() :   /* ((2.0, D 2A) what comes back: */
          l == LAYER_PERF && (thr_out >> 4u * song.sel & 15u) ? 1u + ret_mode() : 0u;   /* the footer says how) */
@@ -1483,21 +1485,23 @@ static void draw_shift(void)
 {
     smap_t m[12];
     char ti[20];
-    uint32_t i, sig = 0x5A1F7u + ui.page * 7919u + ui.home * 31u + song.sel * 977u + ux.gen * 13u + ui_prefs * 3u + song.playing * 104729u;
+    uint32_t i, band, sig = 0x5A1F7u + ui.page * 7919u + ui.home * 31u + song.sel * 977u + ux.gen * 13u + ui_prefs * 3u + song.playing * 104729u;
     if (!ui.force && sig == ui.layer_sig)
         return;
     ui.layer_sig = sig;
     shift_map(m);
-    cv_begin(240, H_GRAPH + foot_less(), T_BG);
-    cv_bg = T_BG;
-    for (i = 0; i < 12u; i++) {
-        int32_t x = 4 + 78 * (int32_t)(i % 3u), y = 2 + 34 * (int32_t)(i / 3u);
-        uint16_t bg = m[i].kind == 2u ? T_TEXT : T_SURF;
-        cv_rect(x, y, 74, 31, bg);
-        cv_text_on(x + 5, y + 12 - AF_S.asc, &AF_S, m[i].key, m[i].kind == 2u ? T_INK : T_MID, bg);
-        cv_text_fit(x + 5, y + 27 - AF_M.asc, &AF_M, m[i].job, m[i].kind == 2u ? T_INK : m[i].kind ? T_TEXT : T_MID, bg, 66);
+    for (CV_BANDS(band, 240u, graph_h())) {
+        cv_begin_at(240, graph_h(), band, T_BG);
+        cv_bg = T_BG;
+        for (i = 0; i < 12u; i++) {
+            int32_t x = 4 + 78 * (int32_t)(i % 3u), y = 2 + 34 * (int32_t)(i / 3u);
+            uint16_t bg = m[i].kind == 2u ? T_TEXT : T_SURF;
+            cv_rect(x, y, 74, 31, bg);
+            cv_text_on(x + 5, y + 12 - AF_S.asc, &AF_S, m[i].key, m[i].kind == 2u ? T_INK : T_MID, bg);
+            cv_text_fit(x + 5, y + 27 - AF_M.asc, &AF_M, m[i].job, m[i].kind == 2u ? T_INK : m[i].kind ? T_TEXT : T_MID, bg, 66);
+        }
+        cv_blit(0, Y_GRAPH + band);
     }
-    cv_blit(0, Y_GRAPH);
     cv_begin(240, foot_h(), T_BG);
 #if BOARD_SMK37
     if (!((fm1_in.buttons >> panel.btn[B_HOME]) & 1u))   /* (KNOB BANK's SHIFT: let go, nothing) */

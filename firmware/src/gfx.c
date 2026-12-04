@@ -107,12 +107,20 @@ static struct { const aafont_t *const *f; const uint8_t (*cap)[2]; } uf = {UF_FA
 #define AL_CELLS 32u                               /* the next cells (cv_rrect), not ink: a row of keys, a fill */
 #define AL_N(n) ((uint32_t)(n) << 8)
 
-#define CV_MAX (240u * 138u)      /* the graph strip is 240 x 124 ((Skiff) BLOCKS: the panel 138, its footer one line) */
+#ifndef CV_ROWS
+#define CV_ROWS 138u              /* the pool's canvas: 240 x 138 (the panel, 167 rows since the relayout, in two bands) */
+#endif
+#define CV_MAX (240u * CV_ROWS)
 static uint16_t cv_px[CV_MAX] __attribute__((section(".pool")));
 static uint32_t cv_w, cv_h;
 static uint16_t cv_bg;           /* what cv_begin cleared the canvas to */
 static uint8_t cv_scroll;        /* 1: drawing a scrolled view (its text may run past the canvas) */
 static int32_t cv_oy;            /* y offset for graph drawing */
+static int32_t cv_top;           /* (the relayout) a canvas taller than the pool's is drawn in bands (CV_BANDS): this
+                                  * band's first row; the drawing is the same in each, its rows cv_top.. land here */
+static uint32_t cv_lh;           /* .. and the whole canvas's height (CV_H: what the drawing sees) */
+#define CV_OY (cv_oy - cv_top)   /* a drawing's row to the band's */
+#define CV_H cv_lh
 static int16_t cv_cy0, cv_cy1;   /* text clip: canvas rows cv_cy0 .. cv_cy1 - 1 (cv_begin: the whole canvas) */
 static uint8_t cv_flip;          /* cv_alpha_hc: the cell mirrored left <-> right (the header's metronome, ui_draw.c) */
 
@@ -195,10 +203,14 @@ static int palette_stored_ok(uint32_t v)
 static inline uint16_t swap16(uint32_t c) { return (uint16_t)(((c >> 8) & 0xFFu) | ((c & 0xFFu) << 8)); }
 
 /* ------------------------------------------------------------ canvas --- */
-static void cv_begin(uint32_t w, uint32_t h, uint16_t bg)
+/* a canvas w x h; taller than the pool holds, its band from row top (CV_BANDS), else top 0 */
+static void cv_begin_at(uint32_t w, uint32_t h, uint32_t top, uint16_t bg)
 {
     uint32_t i, n;
     uint16_t s = swap16(bg);
+    cv_lh = h;
+    cv_top = (int32_t)top;
+    h -= top < h ? top : h;
     if (w * h > CV_MAX)
         h = CV_MAX / w;
     lcd_sync();                     /* the last blit may still read cv_px */
@@ -212,6 +224,10 @@ static void cv_begin(uint32_t w, uint32_t h, uint16_t bg)
     for (i = 0; i < n; i++)
         cv_px[i] = s;
 }
+static void cv_begin(uint32_t w, uint32_t h, uint16_t bg) { cv_begin_at(w, h, 0u, bg); }
+/* each band of a w x h canvas: for (CV_BANDS(top, w, h)) { cv_begin_at(w, h, top, bg); draw; cv_blit(x, y + top); }
+ * (the drawing runs once a band: what it changes besides pixels, only when top is 0) */
+#define CV_BANDS(top, w, h) top = 0u; top == 0u || top < (h); top += CV_MAX / (w)
 
 static void cv_blit(uint32_t x, uint32_t y)
 {
@@ -229,16 +245,16 @@ static void cv_blit_from(uint32_t x, uint32_t y, uint32_t r0)
 
 static inline void cv_pset(int32_t x, int32_t y, uint16_t c)
 {
-    y += cv_oy;
+    y += CV_OY;
     if ((uint32_t)x < cv_w && (uint32_t)y < cv_h)
         cv_px[(uint32_t)y * cv_w + (uint32_t)x] = swap16(c);
 }
 
 static void cv_rect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c)
 {
-    int32_t x1 = x + w, y1 = y + h + cv_oy, i;
+    int32_t x1 = x + w, y1 = y + h + CV_OY, i;
     uint16_t sc = swap16(c);
-    y += cv_oy;                             /* clipped once, then filled row by row */
+    y += CV_OY;                             /* clipped once, then filled row by row */
     if (x < 0)
         x = 0;
     if (y < 0)
@@ -297,7 +313,7 @@ static void cv_rrect(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r, uint
 {
     (void)r;
     (void)under;
-    GFX_HOOK_CELL(x, y + cv_oy, x + w, y + h + cv_oy);   /* (the lint: what is drawn on it stays inside it) */
+    GFX_HOOK_CELL(x, y + CV_OY, x + w, y + h + CV_OY);   /* (the lint: what is drawn on it stays inside it) */
     cv_rect(x, y, w, h, c);
 }
 
@@ -348,7 +364,7 @@ static const uint16_t *ramp(uint16_t fg, uint16_t bg)
 static void cv_alpha(int32_t x, int32_t y, uint32_t w, uint32_t h, const uint8_t *d, const uint16_t *rv)
 {
     uint32_t k = 0, gx, gy;
-    y += cv_oy;
+    y += CV_OY;
     for (gy = 0; gy < h; gy++) {
         int32_t py = y + (int32_t)gy;
         uint16_t *row;
@@ -374,7 +390,7 @@ static void cv_alpha_px(int32_t x, int32_t y, uint32_t w, uint32_t h, const uint
 {
     const uint32_t s = sc & 3u, b = sc >> 7, sw = (w - b) / s;
     uint32_t gx, gy;
-    y += cv_oy;
+    y += CV_OY;
     for (gy = 0; gy < h; gy++) {
         int32_t py = y + (int32_t)gy;
         uint32_t k = gy / s * sw;
@@ -423,7 +439,7 @@ static void cv_alpha_hc(int32_t x, int32_t y, uint32_t w, uint32_t h, const uint
 {
     const uint16_t *lut = hc_lut(hc);
     uint32_t gy, v = 0, run = 0, acc = 0, nb = 0;
-    y += cv_oy;
+    y += CV_OY;
     for (gy = 0; gy < h; gy++) {
         int32_t py = y + (int32_t)gy;
         uint16_t *row = py < cv_cy0 || py >= cv_cy1 ? 0 : cv_px + (uint32_t)py * cv_w;
@@ -590,15 +606,15 @@ static int32_t cv_text_flags(int32_t x, int32_t y, const aafont_t *f, const char
     int32_t b[4], pen = text_run(x, y, f, s, ramp(fg, bg), b);
     if (GFX_HOOKS && b[2] > b[0]) {
         int32_t y0 = b[1], y1 = b[3];
-        if (b[0] < 0 || b[2] > (int32_t)cv_w || y0 + cv_oy < cv_cy0 || y1 + cv_oy > cv_cy1)
+        if (b[0] < 0 || b[2] > (int32_t)cv_w || y0 + CV_OY < cv_cy0 || y1 + CV_OY > cv_cy1)
             flags |= 2u;                             /* cut by the canvas */
         if (cv_scroll) {                             /* a scrolled view: what lands on the screen is its visible part */
             flags |= 32u;
-            if (y0 + cv_oy < cv_cy0) y0 = cv_cy0 - cv_oy;
-            if (y1 + cv_oy > cv_cy1) y1 = cv_cy1 - cv_oy;
+            if (y0 + CV_OY < cv_cy0) y0 = cv_cy0 - CV_OY;
+            if (y1 + CV_OY > cv_cy1) y1 = cv_cy1 - CV_OY;
         }
         GFX_HOOK_PEN(y, f);
-        GFX_HOOK_TEXT(b[0], y0 + cv_oy, b[2], y1 + cv_oy, s, flags);
+        GFX_HOOK_TEXT(b[0], y0 + CV_OY, b[2], y1 + CV_OY, s, flags);
     }
     (void)flags;
     return x + ((pen + 8) >> 4);

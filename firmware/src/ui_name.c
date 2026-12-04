@@ -304,12 +304,19 @@ static void nm_title(char *b)
     else
         str_cpy(b + 5, nm.ph, 12);                     /* "PROJECT A" */
 }
+/* (the relayout) NAME keeps its own rows, not the pages' bands: the field 44 tall under the header, the keys, the
+ * footer's two lines */
+#define NM_FIELD_H 44
+#define NM_PANEL_Y 66
+#define NM_PANEL_H 132
+#define NM_FOOT_Y 202
+#define NM_FOOT_H 38
 static void nm_draw_field(void)
 {
     char b[24];
     uint32_t i, empty = nm.len == 0u;
-    cv_begin(240, CARD_H, T_BG);
-    cv_rrect(3, 0, 234, CARD_H, 4, T_SURF, T_BG);
+    cv_begin(240, NM_FIELD_H, T_BG);
+    cv_rrect(3, 0, 234, NM_FIELD_H, 4, T_SURF, T_BG);
     nm_title(b);
     cv_text_on(9, 2, &AF_S, b, T_MID, T_SURF);
     fmt_int(b, nm.len);
@@ -346,7 +353,7 @@ static void nm_draw_panel(void)
     static const char *const FN[5] = {"F#", "G#", "A#", "C#", "D#"};
     uint32_t i;
     uint16_t gd = T_BG, kf = T_SURF;                   /* ((Skiff) the keys SURF tiles on the ground, no panel) */
-    cv_begin(240, H_GRAPH, T_BG);
+    cv_begin(240, NM_PANEL_H, T_BG);
     cv_bg = gd;
     if (nm.key) {                                      /* the cycling key's characters: typed THEME, next ACCENT */
         const char *g = nm_group(nm.key - 1u);
@@ -390,7 +397,7 @@ static void nm_draw_panel(void)
             cv_text_in(x, y + 18, 42, &AF_S, i == NB_SPACE ? "SPACE" : i == NB_DEL ? "DEL" : nm.num ? "ABC" : "123",
                       T_INK, T_KEY);
     }
-    cv_blit(0, Y_GRAPH);
+    cv_blit(0, NM_PANEL_Y);
 }
 static void nm_draw_foot(void)
 {
@@ -401,10 +408,10 @@ static void nm_draw_foot(void)
     b[0] = (khint_t){KC_K1, "MOVE"};
     b[1] = (khint_t){KC_K2, "CHAR"};
     b[2] = (khint_t){KC_KEYS, "TYPE"};
-    cv_begin(240, H_FOOT, T_BG);
+    cv_begin(240, NM_FOOT_H, T_BG);
     cv_key_row(8, 232, 2, a, 2, ok ? 3u : 2u, T_BG);
     cv_key_row(8, 232, 21, b, 3, 7u, T_BG);
-    cv_blit(0, Y_FOOT);
+    cv_blit(0, NM_FOOT_Y);
 }
 static void name_draw(void)
 {
@@ -413,6 +420,8 @@ static void name_draw(void)
                    (uint32_t)transport_busy() * 104729u;
     if (ui.force) {
         draw_frame();
+        lcd_fill(0, Y_LABEL, 240, NM_PANEL_Y - Y_LABEL, T_BG);   /* (NAME's own rows: what lies between them) */
+        lcd_fill(0, NM_PANEL_Y + NM_PANEL_H, 240, NM_FOOT_Y - NM_PANEL_Y - NM_PANEL_H, T_BG);
         nm.sig = ~sig;
     }
     draw_head();

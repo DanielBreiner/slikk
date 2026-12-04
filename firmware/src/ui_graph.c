@@ -350,9 +350,9 @@ static void graph_tiles(const track_t *t, uint16_t c)
 {
     uint32_t i, len = (uint32_t)t->p[P_SLEN], base = ui.bank * 16u;
     uint64_t locks = motion_lock_steps(trk_index(t));
-    int32_t top = ((int32_t)cv_h - (TL_P + TL_H + 3 + AF_S_CAP_H)) / 2;
+    int32_t top = ((int32_t)CV_H - (TL_P + TL_H + 3 + AF_S_CAP_H)) / 2;
     uint16_t empty = T_SURF, g = T_BG;
-    cv_rect(0, 0, 240, (int32_t)cv_h, T_BG);
+    cv_rect(0, 0, 240, (int32_t)CV_H, T_BG);
     cv_bg = T_BG;
     for (i = 0; i < 16u && base + i < len; i++) {
         uint32_t si = base + i, cur = si == ui.cursor && !nsel.a1;
@@ -1597,7 +1597,7 @@ static void graph_bank(void)
     int32_t th = 15, py = 17;
     uint16_t tile = T_SURF;
     uint32_t id, n;
-    cv_rect(0, 0, 240, (int32_t)cv_h, T_BG);         /* (over the panel: the tiles are on the ground) */
+    cv_rect(0, 0, 240, (int32_t)CV_H, T_BG);         /* (over the panel: the tiles are on the ground) */
     cv_bg = T_BG;
     for (id = 0; id < NPAT; id++) {
         int32_t x = 1 + 30 * (int32_t)(id % 8u), y = 2 + py * (int32_t)(id / 8u);
@@ -1640,7 +1640,7 @@ static void graph_song(void)
 {
     uint16_t g0 = T_BG;
     uint32_t k, p, r, pos;
-    cv_rect(0, 0, 240, (int32_t)cv_h, T_BG);         /* (over the panel, as HOME: the rows are on the ground) */
+    cv_rect(0, 0, 240, (int32_t)CV_H, T_BG);         /* (over the panel, as HOME: the rows are on the ground) */
     cv_bg = T_BG;
     for (pos = 0, k = 0; k < NTRK; pos++, k++) {        /* ((Skiff U3, N1) every track) */
         int32_t y = SG_Y(pos), ty = y + 2;
@@ -1778,6 +1778,11 @@ static void tl_view(uint32_t total, uint32_t cb, int pos, uint32_t at, uint32_t 
         *wn = total;
         return;
     }
+    if (cv_top) {                                    /* ((the relayout) the panel's second band: the first's window) */
+        *w0 = (uint32_t)tlv.w0 * 192u;
+        *wn = z * 192u;
+        return;
+    }
     m = z >= 8u ? z / 8u : 0u;                       /* (a margin: a bar at 8 and 16, 4 at 32) */
     if (tlv.cb != cb + 1u || !pos) {                 /* the cursor moved (or stopped): it stays in, m bars from the edges */
         if (cb < w + m)
@@ -1867,10 +1872,10 @@ static void graph_song_tl(void)
 {
     static tl_clip_t cl[NTRK][NENT];
     uint32_t n[NTRK], k, i, r, total = 0, end, w0 = 0, wn, sel = song.sel % NTRK, ce = sg.entry % NENT, step, cb, lo, hi;
-    int32_t rh = ((int32_t)cv_h - TL_RULE - 2 - TL_SB) / (int32_t)NTRK, top = TL_RULE + 2, tab_x, tab_w, ybot;
+    int32_t rh = ((int32_t)CV_H - TL_RULE - 2 - TL_SB) / (int32_t)NTRK, top = TL_RULE + 2, tab_x, tab_w, ybot;
     uint32_t at = 0, len = 0, pxb, sb;
     char s[16];
-    cv_rect(0, 0, 240, (int32_t)cv_h, T_BG);
+    cv_rect(0, 0, 240, (int32_t)CV_H, T_BG);
     cv_bg = T_BG;
     for (k = 0; k < NTRK; k++) {
         n[k] = tl_clips(k, cl[k], &end);
@@ -2059,7 +2064,7 @@ static void graph_song_tl(void)
         cv_rect(TL_X(at), 0, 1, ybot, T_TEXT);
     sb = (total + 191u) / 192u * 192u;               /* (zoom) the scroll bar: the whole song, the window on it */
     if (wn < total) {
-        int32_t y = (int32_t)cv_h - 2, wsb = TL_X1 - TL_X0;
+        int32_t y = (int32_t)CV_H - 2, wsb = TL_X1 - TL_X0;
 #define TL_SBX(a) (TL_X0 + (int32_t)((int64_t)(a) * wsb / (int64_t)sb))
         cv_rect(TL_X0, y, wsb, 2, ux_mix(T_BG, T_DIM, 55));
         if (lo <= hi)
@@ -2191,7 +2196,7 @@ static void knob_arc(int32_t x, int32_t y, int32_t r, const uint8_t *cov, const 
                 continue;
             for (m = 0; m < 4; m++) {                /* top right, bottom right, bottom left, top left */
                 int32_t s = m == 0 ? q : m == 1 ? 512 - q : m == 2 ? q - 512 : -q;
-                int32_t px = m < 2 ? x + r + i : x + r - 1 - i, py = (m == 0 || m == 3 ? y + r - 1 - j : y + r + j) + cv_oy;
+                int32_t px = m < 2 ? x + r + i : x + r - 1 - i, py = (m == 0 || m == 3 ? y + r - 1 - j : y + r + j) + CV_OY;
                 if (s < -KA_END || s > KA_END || (uint32_t)px >= cv_w || (uint32_t)py >= cv_h)
                     continue;
                 cv_px[(uint32_t)py * cv_w + (uint32_t)px] = (s >= lo && s <= hi ? rv : rt)[a];
@@ -2420,7 +2425,7 @@ static void scope_levels(void)
 static void sk_sea(void)
 {
     static const uint16_t BOAT[4] = {0x0001, 0x7FFE, 0x3FFC, 0x1FF8};   /* (the logo's: 15 x 4, the bow at the right) */
-    int32_t x0 = 120 - SEA_N * SEA_P / 2 + 1, foot = (int32_t)cv_h - 8, rows = 8, i, r, hb = 1;
+    int32_t x0 = 120 - SEA_N * SEA_P / 2 + 1, foot = (int32_t)CV_H - 8, rows = 8, i, r, hb = 1;
     int32_t bx = x0 - 15 * SEA_Z + (int32_t)(fm1_ms / 24u % (uint32_t)(SEA_N * SEA_P + 15 * SEA_Z));   /* (its stern) */
     uint32_t ph = fm1_ms * 2863311u;                 /* (the swell: 8 columns a wave, one wave on every 1.5 s) */
     uint16_t grey = ux_mix(T_SURF, T_TEXT, 30), off = ux_mix(T_SURF, T_TEXT, 8);
@@ -2449,33 +2454,18 @@ static void sk_sea(void)
  * the output, HI-CON's, gone with it) */
 static void graph_scope(void)
 {
-    CAST_READ();                                     /* (Skiff Studio: the sound read here, the copy's at the same block) */
-    scope_levels();
+    if (!cv_top) {                                   /* (once a frame, not once a band) */
+        CAST_READ();                                 /* (Skiff Studio: the sound read here, the copy's at the same block) */
+        scope_levels();
+    }
     sk_sea();
 }
 
 #include "ui_pgraph.c"                               /* (Skiff U5, V1) the pages' own graphs */
 
-static void draw_graph(void)
+/* the panel's drawing, once a band (draw_graph) */
+static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t pad)
 {
-    const page_t *pg = cur_page();
-    const track_t *t = TSEL;
-    uint16_t c = T_TRK(song.sel);                    /* Skiff: BLOCKS draws in the track's colour */
-    uint32_t sig;
-    int32_t pad = graph_pad();                       /* (Skiff) BLOCKS: the panel 16 px taller (ui.c foot_less): ADSR and
-                                                      * LFO grow into it, the fixed layouts sit centred, pad lower */
-    if (!ui.home && pg->graph == GR_TRK && !fr.on) {
-        draw_tracks();
-        return;
-    }
-    if (!ui.home && (pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE)
-        sample_wave_tick(t);
-    sig = fr.on ? steps_hash(t) + (uint32_t)t->p[P_SLEN] * 7u + (song.playing ? t->seq_idx + 1u : 0u) * 977u + 0xF7EEu
-                : graph_signature() + (ui.take_t ? take_box.gen * 2654435761u + 0x7A6Bu : 0u);   /* (Skiff: the TAKE box) */
-    if (!ui.force && sig == ui.graph_sig)
-        return;
-    ui.graph_sig = sig;
-    cv_begin(240, graph_h(), T_BG);
     cv_rrect(3, 0, 234, graph_h(), 5, T_SURF, T_BG);   /* the panel */
     cv_bg = T_SURF;                                  /* (text drawn with cv_text lands on it) */
     cv_oy = GOY + pad;                               /* graphs on a 100 px scale */
@@ -2648,5 +2638,33 @@ static void draw_graph(void)
     cv_oy = 0;
     if (ui.take_t && (int32_t)graph_h() >= TB_Y + TB_H + 1)   /* (Skiff: the TAKE box, ui_take.c) */
         take_box_draw();
-    cv_blit(0, graph_y());
+}
+
+static void draw_graph(void)
+{
+    const page_t *pg = cur_page();
+    const track_t *t = TSEL;
+    uint16_t c = T_TRK(song.sel);                    /* Skiff: BLOCKS draws in the track's colour */
+    uint32_t sig;
+    int32_t pad = graph_pad();                       /* (Skiff) BLOCKS: the panel 16 px taller (ui.c foot_less): ADSR and
+                                                      * LFO grow into it, the fixed layouts sit centred, pad lower */
+    if (!ui.home && pg->graph == GR_TRK && !fr.on) {
+        draw_tracks();
+        return;
+    }
+    if (!ui.home && (pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE)
+        sample_wave_tick(t);
+    sig = fr.on ? steps_hash(t) + (uint32_t)t->p[P_SLEN] * 7u + (song.playing ? t->seq_idx + 1u : 0u) * 977u + 0xF7EEu
+                : graph_signature() + (ui.take_t ? take_box.gen * 2654435761u + 0x7A6Bu : 0u);   /* (Skiff: the TAKE box) */
+    if (!ui.force && sig == ui.graph_sig)
+        return;
+    ui.graph_sig = sig;
+    {
+        uint32_t band;
+        for (CV_BANDS(band, 240u, graph_h())) {   /* ((the relayout) 167 rows: two bands of the pool's canvas) */
+            cv_begin_at(240, graph_h(), band, T_BG);
+            graph_band(pg, t, c, pad);
+            cv_blit(0, graph_y() + band);
+        }
+    }
 }

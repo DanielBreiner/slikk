@@ -267,19 +267,19 @@ static void fmt_kn(char *b, int32_t k, int32_t n)
     *b++ = '/';
     fmt_int(b, n);
 }
-/* layout: header 0..24, four cards 28..72 (57 px at x 3 + 59 c),
- * the panel 76..198 (a SURF area; the graphs live in it), footer 202..240; BG between them */
+/* layout (the relayout, for the 7 px pixel faces): header 0..16, four cards 19..53 (57 px at x 3 + 59 c),
+ * the panel 56..223 (a SURF area; the graphs live in it), footer 226..240; BG between them */
 #define Y_HEAD 0
-#define H_HEAD 24
-#define Y_LABEL 28                    /* the cards */
-#define Y_SEP_END 72
+#define H_HEAD 16
+#define Y_LABEL 19                    /* the cards */
+#define Y_SEP_END 53
 #define CARD_W 57
-#define CARD_H 44
+#define CARD_H 34
 #define CARD_X(c) (3 + 59 * (int32_t)(c))
-#define Y_GRAPH 76                    /* the panel */
-#define H_GRAPH 122
-#define Y_FOOT 202
-#define H_FOOT 38
+#define Y_GRAPH 56                    /* the panel */
+#define H_GRAPH 151
+#define Y_FOOT 210
+#define H_FOOT 30
 
 static struct {
     uint8_t home;
@@ -564,7 +564,7 @@ static uint32_t graph_h(void) { return H_GRAPH + foot_less(); }
 static int32_t graph_pad(void) { return (int32_t)foot_less() / 2; }
 static uint32_t foot_y(void) { return Y_FOOT + foot_less(); }
 static uint32_t foot_h(void) { return H_FOOT - foot_less(); }
-static int32_t foot_line_y(void) { return 19 - (int32_t)foot_less(); }   /* the names' line in the footer's canvas */
+static int32_t foot_line_y(void) { return 0; }   /* the names' line in the footer's canvas (its capitals rows 4..10 of 14) */
 static int32_t ink_w(const aafont_t *f, const char *s)
 {
     int32_t b[4];
