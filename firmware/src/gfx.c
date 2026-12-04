@@ -181,8 +181,8 @@ static void palette_set(uint32_t i)
     ux.neon = i == UI_NEON_INDEX;
     ux.quark = i == UI_QUARK_INDEX;
     ux.skiff = i == UI_SKIFF_INDEX;
-    uf.f = UF_FACE[ux.crypt || ux.neon];         /* (CRYPT, NEON: the pixel faces) */
-    uf.cap = UF_CAP[ux.crypt || ux.neon];
+    uf.f = UF_FACE[1];                           /* (the relayout: every theme the pixel faces) */
+    uf.cap = UF_CAP[1];
     ux.bg = p->bg; ux.surf = p->surf; ux.text = p->text; ux.theme = p->theme;
     ux.accent = p->accent;
     for (k = 0; k < UI_NTRK; k++)

@@ -2649,10 +2649,10 @@ int main(int argc, char **argv)
         cv_begin(COL_W, COL_H, T_BG);
         cv_text(0, 0, &AF_S, "AAAA", T_TEXT);
         cv_text(10, 4, &AF_S, "BBBB", T_TEXT);
-        cv_text_fit(0, 15, &AF_M, "WWWWWWWW", T_THEME, T_BG, COL_W);
-        cv_text(40, 30, &AF_M, "CUT", T_THEME);
+        cv_text_fit(0, 15, &AF_M, "WWWWWWWWWWWW", T_THEME, T_BG, COL_W);
+        cv_text(40, 30, &AF_M, "CUTOFF", T_THEME);
         cv_rrect(2, 31, 20, 13, 3, T_SURF, T_BG);          /* a cell narrower than its word */
-        cv_text(4, 31, &AF_S, "SPILL", T_TEXT);
+        cv_text(4, 34, &AF_S, "SPILL", T_TEXT);         /* (and past the canvas) */
         cv_blit(4, Y_LABEL);
         lint();
         {   /* the alignment check: a word 2 px right of its box's centre, one centred */

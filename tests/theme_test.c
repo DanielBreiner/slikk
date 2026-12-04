@@ -133,9 +133,10 @@ int main(int argc, char **argv)
     palette_set(2);
     cv_begin(3, 1, T_BG); cv_text(0, 0, &probe, "A", T_THEME);
     assert(swap16(cv_px[1]) != hicon);
-    /* fonts (Skiff): Barlow Condensed S 13 px Medium, M 16 px Bold, L 28 px Bold; tabular digits; the ellipsis;
-     * L has capitals only */
-    assert(AF_S.h == 16 && AF_S.asc == 13 && AF_M.h == 20 && AF_M.asc == 16 && AF_L.h == 34 && AF_L.asc == 28);
+    /* fonts (the relayout): the pixel faces in every theme, S and M 1x bold, V 2x, L 3x, on Barlow's line heights;
+     * tabular digits; the ellipsis; capitals only */
+    assert(&AF_S == &AF_S_PX && &AF_M == &AF_M_PX && AF_S.sc == (1u | PX_BOLD) && AF_M.sc == (1u | PX_BOLD));
+    assert(AF_S.h == 16 && AF_M.h == 20 && AF_L.h == 34);
     assert(text_w(&AF_M, "0000") == text_w(&AF_M, "1111") && text_w(&AF_S, "1.25") == text_w(&AF_S, "8.75"));
     assert(glyph(&AF_S, (uint8_t)ELLIPSIS) != glyph(&AF_S, '?') && glyph(&AF_M, (uint8_t)ELLIPSIS) != glyph(&AF_M, '?'));
     assert(text_w(&AF_L, "abc") == text_w(&AF_L, "ABC"));
