@@ -866,7 +866,8 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
        S_MENU_SYNC, S_MENU_SYNC_R, S_MENU_PPQN, S_MENU_SYNCINV,                               /* MENU > AUDIO > SYNC OUT */
        S_SHIFT_SONG, S_HINT_FREE,                                                             /* (2.5) */
        S_MOCK_HOME, S_MOCK_PRESETS, S_MOCK_SEQ, S_MOCK_DRUM, S_MOCK_MIXER, S_MOCK_DIALOG, S_MOCK_MENU,
-       S_SONG_TL, S_SONG_TL_PLAY, S_SONG_TL_LONG, S_SONG_TL_CHAIN, S_SONG_TL_RANGE, S_SONG_TL_CUT, S_SONG_TL_REST, S_SONG_TL_WHOLE, S_SONG_TL_ZOOM4, S_SONG_TL_END, S_SONG_TL_INS, S_SONG_TL_INS_ALL, S_SONG_TL_INS_BLK, S_COUNT };   /* (fork, model C) SONG as a timeline */
+       S_SONG_TL, S_SONG_TL_PLAY, S_SONG_TL_LONG, S_SONG_TL_CHAIN, S_SONG_TL_RANGE, S_SONG_TL_CUT, S_SONG_TL_REST, S_SONG_TL_WHOLE, S_SONG_TL_ZOOM4, S_SONG_TL_END, S_SONG_TL_INS, S_SONG_TL_INS_ALL, S_SONG_TL_INS_BLK,
+       S_MSG_NO, S_MSG_NO_LONG, S_MSG_NO_KEY, S_MSG_WARN, S_COUNT };   /* ((fork) refusals: ui.c ui_no, ui_warn) */   /* (fork, model C) SONG as a timeline */
 static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "message_key", "message_nofile", "presets", "presets_nofav", "user",
     "project", "lanes", "step", "pattern", "chance", "motion", "drum",
     "drum_hand", "drum_cym", "mixer", "mixer_pan", "env", "mod_env", "lfo", "mod", "fx", "slicer", "dly", "scl", "chord", "chord_wide", "chord_off", "chord_kit", "arp",
@@ -903,7 +904,8 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
     "project_clear", "confirm_clear_song", "confirm_clear_trks", "insert_filter", "insert_filter_hp", "chord_strum",
     "chord_strum_alt", "menu_sync", "menu_sync_r", "menu_ppqn", "menu_syncinv", "shift_song", "hint_free_take", "mock_home", "mock_presets", "mock_seq", "mock_drum", "mock_mixer", "mock_dialog", "mock_menu",
     "song_tl", "song_tl_play", "song_tl_long", "song_tl_chain", "song_tl_range", "song_tl_cut", "song_tl_rest",
-    "song_tl_whole", "song_tl_zoom4", "song_tl_end", "song_tl_ins", "song_tl_ins_all", "song_tl_ins_blk"};
+    "song_tl_whole", "song_tl_zoom4", "song_tl_end", "song_tl_ins", "song_tl_ins_all", "song_tl_ins_blk",
+    "msg_no", "msg_no_long", "msg_no_key", "msg_warn"};
 
 /* the scenes of the UI design screens: the state the UI-redesign
  * prototype drew them from (its setup(): two pattern tracks, the drum pattern on track 4, a synthetic scope),
@@ -1067,6 +1069,10 @@ static void setup(int s)
     case S_HOME_IDLE: song.playing = 0; song.batt_raw = 570; ui.hot_col = 1; ui.hot_t = 30; break;
     case S_MESSAGE: ui_say("LOADED ", "07 A VERY LONG PATTERN NAME"); break;
     case S_MESSAGE_KEY: ui_message("HOLD [SAVE]: UNDO"); break;            /* a message with a keycap */
+    case S_MSG_NO: ui_no("PATTERNS FULL", "SAVE > PATTERNS: CLEAR"); break;   /* ((fork) in S: both won't fit M */
+    case S_MSG_NO_LONG: ui_no("T1: BAR 17 MID-PATTERN", "USE BAR 13 OR 21"); break;
+    case S_MSG_NO_KEY: ui_no("NOTHING COPIED", "SHIFT + [OCT-]: COPY"); break;
+    case S_MSG_WARN: ui_warn("CUT BARS 7-8", "NOT COPIED: MID-PATTERN"); break;
     case S_MESSAGE_NOFILE:                          /* a missing sample (ui_input.c sample_notice): USR2 */
         eng(ENGI_SAMPLE); TSEL->p[P_E0] = (int16_t)(SMP_NSETS + 1); memset(snd_said, 0, sizeof snd_said); sample_notice(); break;
     case S_PRESETS: favorite_set(0, 4, 1); favorite_set(0, 5, 1); go_page(GR_BROWSE); break;

@@ -422,11 +422,7 @@ static void name_draw(void)
         nm_draw_panel();
         nm_draw_foot();
     }
-    if (ui.msg_t && !--ui.msg_t && ui.msg2[0]) {
-        str_cpy(ui.msg, ui.msg2, sizeof ui.msg);
-        ui.msg2[0] = 0;
-        ui.msg_t = MSG_T;
-    }
+    msg_tick();
     if (ui.bpm_t)
         ui.bpm_t--;
     ui.force = 0;

@@ -290,9 +290,9 @@ static void fm1_main(void)
     lcd_fill(0, 0, 240, 240, T_BG);
     scrn.idle = fm1_ms;                        /* (MENU > SCREEN OFF: from here) */
     if (clk320.state == CLK_REFUSED)           /* (Skiff) MENU > CPU CLOCK 320 MHZ not switched, then why */
-        ui_way("NO 320 MHZ", CLK_WHY[clk320.why % NELEM(CLK_WHY)]);
+        ui_no("NO 320 MHZ", CLK_WHY[clk320.why % NELEM(CLK_WHY)]);
     else if (clk320.state == CLK_TRIPPED && CLK320_SET)
-        ui_way("NO 320 MHZ", "RESET IN SWITCH");
+        ui_no("NO 320 MHZ", "RESET IN SWITCH");
 
     for (;;) {
         uint32_t m = fm1_ms;

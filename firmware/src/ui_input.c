@@ -1722,7 +1722,7 @@ static void tracks_wipe(void)
     uint32_t k;
     transport_stop_now();
     if (keep_all() == 1) {
-        ui_way("PATTERNS FULL", WAY_PATTERNS);
+        ui_no("PATTERNS FULL", WAY_PATTERNS);
         return;
     }
     for (k = 0; k < NTRK; k++) {
@@ -2197,9 +2197,11 @@ static void sample_notice(void)
         }
         if (snd_said[k] == code)
             continue;
+        if (ui.msg_t && ui.msg_k != MSG_NOTE)       /* ((fork) a refusal up: after it, not over its way out) */
+            return;
         snd_said[k] = (uint8_t)code;
         if (ui.msg_t)
-            str_cpy(ui.msg2, MSG_NO_SAMPLE, sizeof ui.msg2);
+            ui_then(MSG_NO_SAMPLE);
         else
             ui_message(MSG_NO_SAMPLE);
         return;
@@ -2210,7 +2212,7 @@ static void sample_notice(void)
 static void ui_notices(void)
 {
     sample_notice();
-    if (motion_full) { motion_full = 0; ui_way("AUTOMATION FULL", WAY_MOTION); }
+    if (motion_full) { motion_full = 0; ui_no("AUTOMATION FULL", WAY_MOTION); }
     if (midi_hint) {                                    /* MIDI notes into a track that is not selected: ((Skiff U4,
                                                          * F4) its number marked on HOME, ui.c midi_at) */
         midi_at[(midi_hint - 1u) % NTRK] = fm1_ms | 1u;
@@ -2775,7 +2777,7 @@ static void ui_input(void)
         } else {                                        /* MENU > BPM LOCK ON (#58), on HOME (no pages): only with GLO
                                                          * held (and on GLO > GLOBAL, GLO's G4 TAP); says so once a burst */
             if (!lock_ms || fm1_ms - lock_ms > 1000u)
-                ui_way("BPM LOCKED", "GLO + SELECT: TEMPO");   /* ((Skiff U4) and how) */
+                ui_no("BPM LOCKED", "GLO + SELECT: TEMPO");   /* ((Skiff U4) and how) */
             lock_ms = fm1_ms | 1u;
         }
     }

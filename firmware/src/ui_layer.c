@@ -340,7 +340,7 @@ static void free_hint(void)
  * over a dialog or the menu) */
 static void layer_tap(uint32_t l)
 {
-    uint8_t m = ui.msg_t;
+    uint16_t m = ui.msg_t;
     (void)page_tap(LAYERS[l].btn);                      /* ((Skiff U2) REC is no layer button: its press arms, ui_input) */
     if (!((layer_seen >> l) & 1u) && ui.msg_t == m && !ui.confirm && !ui.menu && !ui_hints_off) {
         ui_say("HOLD [", KC[LY_KC[l]].label);
@@ -412,7 +412,7 @@ static void tools_key(uint32_t p)
     if (p == TL_EUCLID) {                               /* (its message: eu_say; one undo copy for all of it) */
         eu_open(TSEL);
         if (!lys.loaded)
-            str_cpy(ui.msg2, "HOLD [SAVE]: UNDO", sizeof ui.msg2);
+            ui_then("HOLD [SAVE]: UNDO");
         lys.loaded = 1;
         ui.force = 1;
         return;
@@ -427,7 +427,7 @@ static void tools_key(uint32_t p)
         ui_message(m);
     }
     if (!lys.loaded)                                    /* (the first one: how to take it back) */
-        str_cpy(ui.msg2, "HOLD [SAVE]: UNDO", sizeof ui.msg2);
+        ui_then("HOLD [SAVE]: UNDO");
     lys.loaded = 1;
     ui.force = 1;
 }
@@ -450,7 +450,7 @@ static void rec_clear(void)
     t->arp_phys = 0;
     ui_message("SEQUENCE CLEARED");
     if (!lys.loaded)                                    /* (the first one: how to take it back) */
-        str_cpy(ui.msg2, "HOLD [SAVE]: UNDO", sizeof ui.msg2);
+        ui_then("HOLD [SAVE]: UNDO");
     lys.loaded = 1;
     ui.force = 1;
 }

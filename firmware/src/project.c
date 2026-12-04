@@ -1404,7 +1404,7 @@ static int project_save_as(uint32_t slot, const char *name)
         return 1;
     }
     if ((kr = keep_all()) != 0) {                      /* (phase 5) the tracks' patterns first: a project names them */
-        ui_way(kr == 1 ? "PATTERNS FULL" : "SAVE ERROR", kr == 1 ? WAY_PATTERNS : "");
+        ui_no(kr == 1 ? "PATTERNS FULL" : "SAVE ERROR", kr == 1 ? WAY_PATTERNS : "");
         return kr;
     }
     project_capture(p);
@@ -1617,7 +1617,7 @@ static void project_load(uint32_t slot)
     (void)stage_cancel();                               /* steps are still while kept), nothing staged comes in; */
                                                         /* what the tracks have kept (a swap made: what went out) */
     if (keep_all() == 1) {
-        ui_way("PATTERNS FULL", WAY_PATTERNS);
+        ui_no("PATTERNS FULL", WAY_PATTERNS);
         return;
     }
     if (!project_restore_runtime(&proj_scratch)) {
@@ -1903,7 +1903,7 @@ static void project_new(void)
     transport_stop_now();
     (void)stage_cancel();
     if (keep_all() == 1) {
-        ui_way("PATTERNS FULL", WAY_PATTERNS);
+        ui_no("PATTERNS FULL", WAY_PATTERNS);
         return;
     }
     transport_req = 2;
@@ -2031,7 +2031,7 @@ static int autosave_boot(int allowed)
     }
     if (flash_ok && !allowed && !(ui_prefs & PREF_RESTORE_OFF))   /* ((Skiff U4, F5) a crash, a hang or a failed boot
                                                          * before: skipped on purpose, and said) */
-        ui_way("SESSION NOT RESTORED", "IT STOPPED BEFORE");
+        ui_no("SESSION NOT RESTORED", "IT STOPPED BEFORE");
 #else
     (void)allowed;
 #endif

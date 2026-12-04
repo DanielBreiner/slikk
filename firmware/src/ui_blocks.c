@@ -87,6 +87,33 @@ static const char *head_title(const char *pn)
 {
     return ui.shift ? "SHIFT" : fr.on ? "FREE TAKE" : ui.home ? pn : page_head();
 }
+/* ((fork) a problem holds the whole top bar (the owner: black on red was too loud; red words, a red rule): a refusal
+ * (MSG_NO) its why in REC's red, the way out after it in the text's; MSG_WARN what was done, then what was not in red.
+ * Both in M when they fit, else in S */
+static void head_problem(const char *a, const char *b, uint32_t k)
+{
+    char w[48];
+    int32_t gap, x, y;
+    uint32_t sig;
+    const aafont_t *f;
+    kc_words(w, sizeof w, b, 1);
+    gap = w[0] ? 12 : 0;
+    f = text_w(&AF_M, a) + gap + text_w(&AF_M, w) <= 228 ? &AF_M : &AF_S;
+    sig = str_hash(str_hash(0x9B0Bu + k * 7u + (uint32_t)(f == &AF_M), a), w);
+    if (!ui.force && sig == ui.head_sig)
+        return;
+    ui.head_sig = sig;
+    cv_begin(240, H_HEAD, T_BG);
+    y = f == &AF_M ? HEAD_MY : HEAD_SY;
+    GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
+    x = cv_free_text(6, y, f, a, k == MSG_WARN ? T_TEXT : T_REC, T_BG, 228);
+    if (w[0] && x + gap < 228) {
+        GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
+        cv_free_text(x + gap, y, f, w, k == MSG_WARN ? T_REC : T_TEXT, T_BG, 234 - x - gap);
+    }
+    cv_rect(0, H_HEAD - 2, 240, 2, T_REC);
+    cv_blit(0, Y_HEAD);
+}
 static void draw_head_blocks(void)
 {
     const track_t *t = TSEL;
@@ -110,20 +137,14 @@ static void draw_head_blocks(void)
         id = rec == 2u ? ICON_X_REC : ICON_X_REC_O, ic = T_REC;
     else
         id = song.playing ? ICON_X_PLAY : ICON_X_STOP, ic = song.playing ? T_THEME : T_MID;
+    if (ui.msg_t && ui.msg_k != MSG_NOTE) {           /* ((fork) a refusal: the whole bar, ui.c ui_no) */
+        head_problem(ui.msg, ui.msg2, ui.msg_k);
+        return;
+    }
     if (SKIFF_TL && !ui.msg_t && tli_why()) {        /* ((fork) something can't be done, as long as it can't (INSERT
-                                                      * blocked): the whole bar says why, in REC's red, till it can;
-                                                      * a message comes over it, then it is back */
-        const char *w = tli_why();
-        const aafont_t *f = text_w(&AF_M, w) <= 228 ? &AF_M : &AF_S;
-        sig = str_hash(0x9B0Bu + (uint32_t)(f == &AF_M), w);
-        if (!ui.force && sig == ui.head_sig)
-            return;
-        ui.head_sig = sig;
-        cv_begin(240, H_HEAD, T_BG);                 /* (the owner: black on red was too loud; red words, a red rule) */
-        GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
-        cv_text_fit(6, f == &AF_M ? HEAD_MY : HEAD_SY, f, w, T_REC, T_BG, 228);
-        cv_rect(0, H_HEAD - 2, 240, 2, T_REC);
-        cv_blit(0, Y_HEAD);
+                                                      * blocked): the whole bar says why till it can; a message comes
+                                                      * over it, then it is back */
+        head_problem(tli_why(), "", MSG_NO);
         return;
     }
     sig = str_hash(str_hash(id * 31u + ic, pos), b) + (ui.msg_t ? str_hash(7u, ui.msg) : ui.layer * 7919u +

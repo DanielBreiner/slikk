@@ -585,6 +585,10 @@ static void take_commit(uint32_t k)
     str_cpy(b, "TAKE T", sizeof b);
     b[6] = (char)('1' + k % NTRK);
     b[7] = 0;
-    ui_say(b, take_lost[k % NTRK] > from ? " PARTIAL" : full ? " AUTO FULL" : "");
-    str_cpy(ui.msg2, "HOLD [SAVE]: UNDO", sizeof ui.msg2);
+    if (take_lost[k % NTRK] > from || full)          /* ((fork) kept, but not all: said with it) */
+        ui_warn(b, take_lost[k % NTRK] > from ? "ITS START LOST" : "AUTOMATION FULL");
+    else {
+        ui_message(b);
+        ui_then("HOLD [SAVE]: UNDO");
+    }
 }

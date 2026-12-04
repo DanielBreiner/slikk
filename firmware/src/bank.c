@@ -1217,11 +1217,11 @@ static void bank_poll_trk(uint32_t k)
         else if (id == NPAT || (rc = pat_keep_now(id, bk_rec)) != 0) {
             if (rc && transport_busy()) {
                 if (q->done == 1u)
-                    ui_way("PATTERNS FULL", "STOP TO SAVE");
+                    ui_no("PATTERNS FULL", "STOP TO SAVE");
                 q->done = 2;
                 return;
             }
-            ui_way("PATTERNS FULL", WAY_PATTERNS);   /* (no id for it; stopped, a flash error) */
+            ui_no("PATTERNS FULL", WAY_PATTERNS);   /* (no id for it; stopped, a flash error) */
         } else if (!trk_pid[k])
             trk_name(k, id);
     }
@@ -1714,11 +1714,17 @@ static int scene_go(uint32_t s)
     rc = scene_recall(s);
     if (rc == 1)
         ui_say(b, " EMPTY");
-    else if (staged)
+    else if (rc == 2 || rc == 4) {                    /* ((fork) loaded, but not all of it: said with it) */
+        char d[24];
+        str_cpy(d, staged ? "" : "LOADED ", sizeof d);
+        str_cpy(d + str_len(d), b, sizeof d - str_len(d));
+        if (staged)
+            str_cpy(d + str_len(d), LAUNCH_AT[launch_mode()], sizeof d - str_len(d));
+        ui_warn(d, rc == 2 ? "AUTOMATION FULL" : "PATTERNS FULL");
+    } else if (staged)
         ui_say(b, LAUNCH_AT[launch_mode()]);
     else
         ui_say("LOADED ", b);
-    str_cpy(ui.msg2, rc == 2 ? "AUTOMATION FULL" : rc == 4 ? "PATTERNS FULL" : "", sizeof ui.msg2);
     return rc;
 }
 /* a SCENE key: scene s recalled, or (SAVE held) stored; what happened, said */
@@ -1756,14 +1762,18 @@ static int entry_go(uint32_t k, uint32_t e)
         return rc;
     }
     if (rc == 4) {
-        ui_way("PATTERNS FULL", WAY_PATTERNS);
+        ui_no("PATTERNS FULL", WAY_PATTERNS);
         return rc;
     }
-    if (staged)
+    if (rc == 2) {                                    /* ((fork) loaded, but its automation did not all fit) */
+        char d[24];
+        str_cpy(d, staged ? b : "LOADED ", sizeof d);
+        str_cpy(d + str_len(d), staged ? LAUNCH_AT[launch_mode()] : b, sizeof d - str_len(d));
+        ui_warn(d, "AUTOMATION FULL");
+    } else if (staged)
         ui_say(b, LAUNCH_AT[launch_mode()]);
     else
-        ui_say(rc == 2 ? "AUTOMATION FULL " : "LOADED ", b);
-    str_cpy(ui.msg2, staged && rc == 2 ? "AUTOMATION FULL" : "", sizeof ui.msg2);
+        ui_say("LOADED ", b);
     return rc;
 }
 static void entry_ui(uint32_t e) { (void)entry_go(song.sel % NTRK, e); }
@@ -1788,7 +1798,7 @@ static int pool_flush_said(int rc)
     bk.gen++;
     ui.force = 1;
     if (rc)
-        ui_way(rc == 4 ? "PATTERNS FULL" : "CLEAR FAILED", rc == 4 ? WAY_PATTERNS : "");
+        ui_no(rc == 4 ? "PATTERNS FULL" : "CLEAR FAILED", rc == 4 ? WAY_PATTERNS : "");
     return rc;
 }
 static void pool_clear(uint32_t id)
@@ -1907,7 +1917,7 @@ static int song_put(uint32_t k, uint32_t e, uint32_t p)
         bank_poll();
         rec_empty(bk_rec, &trk[k]);
         if ((n = pool_alloc()) == NPAT || pat_keep_now(n, bk_rec)) {
-            ui_way("PATTERNS FULL", WAY_PATTERNS);
+            ui_no("PATTERNS FULL", WAY_PATTERNS);
             return 4;
         }
     }
@@ -1930,7 +1940,7 @@ static int song_put(uint32_t k, uint32_t e, uint32_t p)
         return 1;
     }
     if (id == PAT_NONE) {
-        ui_way("NOTHING TO COPY", "");
+        ui_no("NOTHING TO COPY", "");
         return 1;
     }
     bank_poll();
@@ -1949,7 +1959,7 @@ static int song_put(uint32_t k, uint32_t e, uint32_t p)
         }
         n = nid[j - b0] - 1u;
         if ((trk_pid[k] == o + 1u && trk_keep(k)) || n == NPAT || pat_read(o, bk_rec) || pat_keep_now(n, bk_rec)) {
-            ui_way("PATTERNS FULL", WAY_PATTERNS);
+            ui_no("PATTERNS FULL", WAY_PATTERNS);
             return 4;
         }
     }
@@ -2017,7 +2027,7 @@ static int song_snd(uint32_t k, uint32_t e, int set)
 {
     uint8_t b[2] = {0, 0};
     if (set && !snd_of(k, b)) {
-        ui_way("SOUND EDITED", "SAVE > USER FIRST");
+        ui_no("SOUND EDITED", "SAVE > USER FIRST");
         return 1;
     }
     return song_snd_put(k, e, b);
@@ -2111,7 +2121,7 @@ static int song_clear_at(uint32_t k, uint32_t e)
     else if (rc == 3)
         ui_message("STORAGE ERROR");
     else if (rc == 4)
-        ui_way("PATTERNS FULL", WAY_PATTERNS);
+        ui_no("PATTERNS FULL", WAY_PATTERNS);
     else
         ui_message(transport_busy() ? "STOP TO CLEAR" : "CLEAR FAILED");
     ui.force = 1;

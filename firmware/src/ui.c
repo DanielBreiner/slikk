@@ -326,7 +326,8 @@ static struct {
     uint16_t menu_scroll;        /* continuous ABOUT + CREDITS position, pixels */
     uint32_t menu_sig, home_t0;  /* HOME press time (btn_hold) */
     uint8_t force;               /* full redraw pending */
-    uint8_t msg_t;               /* transient message frames */
+    uint16_t msg_t;              /* transient message frames */
+    uint8_t msg_k;               /* ((fork) what ui.msg is: MSG_NOTE, MSG_NO a refusal, MSG_WARN done but not all) */
     uint8_t bpm_t;               /* frames the BPM stays highlighted after a SELECT turn */
     uint8_t act;                 /* action pages: the column whose action OCT+ does, + 1; 0 = none (act_col) */
     uint8_t act2;                /* (Skiff U2) the picked card's second action: USER's KNOB 3 NAME (not ERASE) */
@@ -350,8 +351,9 @@ static struct {
     uint8_t lock;                /* #83: the layer locked open by a double tap (LAYER_*), 0 = none (ui_layer.c) */
     uint16_t pg_down;            /* page buttons down (panel ids) that act when let go */
     uint32_t layer_sig;          /* drawn-state cache of the map */
-    char msg[24];
-    char msg2[24];               /* a second message, shown when the first is over */
+    char msg[32];
+    char msg2[32];               /* a note's second message, shown when the first is over; a refusal's way out (MSG_NO)
+                                  * or what a MSG_WARN did not do, drawn beside it */
     uint32_t enc_t[NE];
     /* drawn-state cache */
     char col[4][32];
@@ -466,12 +468,14 @@ static void scr_wake_now(void)                         /* main.c: the crash scre
     scrn.idle = fm1_ms;
 }
 /* ui_input, every pass: 1 = the pass is swallowed (the screen dark or waking, or the wake gesture going on) */
+static void ui_msg_input(uint32_t any);
 static int scr_input(uint32_t pressed, uint32_t notes)
 {
     uint32_t held = fm1_in.buttons | fm1_in.notes, k;
     int32_t moved = 0;
     if (pressed | notes | held | panel_moved)
         scrn.idle = fm1_ms;
+    ui_msg_input(pressed | notes | panel_moved);
     panel_moved = 0;
     if (scrn.st == SCR_ON && !scrn.eat)
         return 0;
@@ -719,14 +723,14 @@ static void unit_g_poll(void)
  * a second after the start the music stands still: say so, once a start, and where CLOCK is. (A comment on the Learn
  * videos, 2026-10-19: PLAY and REC did nothing after the install till RESET SETTINGS; Skiff's first boot takes CLOCK
  * from the session it restores, unit_g_boot) */
-static void ui_way(const char *s, const char *way);
+static void ui_no(const char *s, const char *way);
 static void clock_wait_poll(void)                /* ((2.2) when the audio ISR gives up, 0.5 s on: seq.c clock_ext_block; a */
 {                                                /* second on, as before, it had stopped already and never said it) */
     if (!midi_clock.starved)
         return;
     midi_clock.starved = 0;
     if (song.g[G_CLOCK])
-        ui_way(song.g[G_CLOCK] == 1 ? "WAITING FOR USB CLOCK" : "WAITING FOR TRS CLOCK", "MENU > MIDI > CLOCK");
+        ui_no(song.g[G_CLOCK] == 1 ? "WAITING FOR USB CLOCK" : "WAITING FOR TRS CLOCK", "MENU > MIDI > CLOCK");
 }
 /* (2.5) every FM-1 on 2 CORES once (main.c, before the second core is started): with one core the 8 voices are all the
  * tracks' (a pad's 4-note chords lose their tails to the next chord and the beat). Kept with ui_set_rev 3 (unit_g_boot),
@@ -798,8 +802,16 @@ static uint8_t *page_lane_p(void) { return TSEL->eng_req % NENGINES == ENGI_DRUM
 static uint32_t page_lane(void) { return *page_lane_p() % 8u; }
 
 /* transient message in the top bar, right of the transport and the BPM: a + b, for MSG_T frames (a second one,
- * ui.msg2, as long after it). (Skiff U1) 90 frames, about 1.5 s: 40 (0.6 s) went by unread while playing */
+ * ui.msg2, as long after it). (Skiff U1) 90 frames, about 1.5 s: 40 (0.6 s) went by unread while playing.
+ * ((fork) a refusal is no note: ui_no) */
 #define MSG_T 90u
+enum { MSG_NOTE, MSG_NO, MSG_WARN };
+/* ((fork) a refusal (ui_no) and a note that did not do all (ui_warn) hold the whole top bar, the problem in REC's
+ * red, its way out beside it: until a key, a knob or a note once MSG_NO_MIN went by (ui_msg_input; the same gesture
+ * going on does not take it away unread), MSG_NO_T at most; a newer message comes over it) */
+#define MSG_NO_T 600u                                  /* 10 s */
+#define MSG_NO_MIN 60u                                 /* 1 s */
+static int msg_held(void) { return ui.msg_t && ui.msg_k != MSG_NOTE && MSG_NO_T - ui.msg_t < MSG_NO_MIN; }
 static void ui_say(const char *a, const char *b)
 {
     uint32_t n;
@@ -807,9 +819,45 @@ static void ui_say(const char *a, const char *b)
     n = str_len(ui.msg);
     str_cpy(ui.msg + n, b, sizeof ui.msg - n);
     ui.msg_t = MSG_T;
+    ui.msg_k = MSG_NOTE;
     ui.msg2[0] = 0;
     ui.take_t = 0;                                     /* (Skiff: a newer word ends the TAKE box: an undo, a notice) */
     ui.undo_w = 0;                                     /* (.. and the undo window: OCT- / OCT+ the octave again) */
+}
+static void ui_problem(uint8_t k, const char *s, const char *b)
+{
+    str_cpy(ui.msg, s, sizeof ui.msg);
+    str_cpy(ui.msg2, b ? b : "", sizeof ui.msg2);
+    ui.msg_t = MSG_NO_T;
+    ui.msg_k = k;
+    ui.take_t = 0;
+    ui.undo_w = 0;
+}
+/* ((fork) a refusal: what can't be, and the way out ("" none), shown together) */
+static void ui_no(const char *s, const char *way) { ui_problem(MSG_NO, s, way); }
+/* ((fork) done, but not all of it: what was done, and what was not, shown together) */
+static void ui_warn(const char *done, const char *not) { ui_problem(MSG_WARN, done, not); }
+/* ((fork) ui_input, every pass: a key, a knob or a note ends a refusal read for MSG_NO_MIN) */
+static void ui_msg_input(uint32_t any)
+{
+    if (any && ui.msg_t && ui.msg_k != MSG_NOTE && !msg_held())
+        ui.msg_t = 0;
+}
+/* ((fork) a note's second part, after it (HOLD SAVE: UNDO): only on a note just said (not on a refusal it did not
+ * come over) */
+static void ui_then(const char *then)
+{
+    if (ui.msg_t && ui.msg_k == MSG_NOTE)
+        str_cpy(ui.msg2, then, sizeof ui.msg2);
+}
+/* every frame, after the draw: the message's time; a note's second part after it */
+static void msg_tick(void)
+{
+    if (ui.msg_t && !--ui.msg_t && ui.msg_k == MSG_NOTE && ui.msg2[0]) {
+        str_cpy(ui.msg, ui.msg2, sizeof ui.msg);
+        ui.msg2[0] = 0;
+        ui.msg_t = MSG_T;
+    }
 }
 
 static void ui_message(const char *s) { ui_say(s, ""); }
@@ -818,12 +866,6 @@ static void ui_message(const char *s) { ui_say(s, ""); }
 #define MIDI_MARK_MS 400u
 static uint32_t midi_at[NTRK] __attribute__((section(".pool")));
 static int midi_mark(uint32_t k) { return midi_at[k % NTRK] && (fm1_ms | 1u) - midi_at[k % NTRK] < MIDI_MARK_MS; }
-/* (Skiff U4, the review's F3) a refusal and, after it, the way out: the header's second message (ui.msg2) */
-static void ui_way(const char *s, const char *way)
-{
-    ui_say(s, "");
-    str_cpy(ui.msg2, way, sizeof ui.msg2);
-}
 #define WAY_PATTERNS "SAVE > PATTERNS: CLEAR"           /* PATTERNS FULL: free a number */
 #define WAY_MOTION "AUTOMATION: DELETE ONE"           /* AUTOMATION FULL: free a record */
 /* a message led by an icon: its first byte (ui_draw.c draw_head draws the icon, then the words) */
@@ -1843,7 +1885,7 @@ static int undo_swap(undo_t *c)
     motion_restore(t);
     motion_snapshot_track(t, &current_motion);
     if (motion_replace_track(t, &c->motion_backup) != 0) {
-        ui_way("AUTOMATION FULL", WAY_MOTION);
+        ui_no("AUTOMATION FULL", WAY_MOTION);
         return 0;
     }
     c->motion_backup = current_motion;
@@ -1930,7 +1972,7 @@ static void undo_step(int redo)
         str_cpy(b, redo ? "REDO T1 " : "UNDO T1 ", sizeof b);
         b[6] = (char)('1' + (c->trk - 1u) % NTRK);
         ui_say(b, c->name);
-        str_cpy(ui.msg2, "[OCT-] BACK  OCT+ REDO", sizeof ui.msg2);
+        ui_then("[OCT-] BACK  OCT+ REDO");
     }
     ui.undo_w = UNDO_WIN;
 }

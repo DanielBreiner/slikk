@@ -224,7 +224,7 @@ static void ev_oct(void)
             return;
         }
         if (motion.count >= MOTION_MAX) {
-            ui_way("AUTOMATION FULL", WAY_MOTION);
+            ui_no("AUTOMATION FULL", WAY_MOTION);
             return;
         }
         motion_undo_take(t, 0);

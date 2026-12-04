@@ -537,24 +537,65 @@ static void tl_bars_say(const char *what, uint32_t lo, uint32_t hi)
     ui_message(b);
 }
 /* a refusal: what and where ("T3: NO CUT AT BAR 18") */
+/* ((fork) the pass of a pattern that t (48ths) falls inside on track k, from the lists: its start and end in *a, *b.
+ * 0: none (t on an edge, in a gap, past the list). Clobbers tlw (a refusal's: the edit is over) */
+static int tl_pass_at(uint32_t k, uint32_t t, uint32_t *a, uint32_t *b)
+{
+    uint32_t i, z, pos = 0, L, span, o, j, c;
+    if (tl_load(k))
+        return 0;
+    for (i = 0; i < tlw_n; i = z + 1u, pos += span) {
+        z = tl_bend(i);
+        L = tl_bpass(i, z);
+        span = L * tlw[z].reps - tl_bsh(i, z);
+        if (t < pos || t >= pos + span)
+            continue;
+        if (!tlw[i].pat)
+            return 0;
+        o = (t - pos) % L;                          /* (into the round) */
+        for (c = 0, j = i; j <= z; c += tlp_len(&tlw[j]), j++)
+            if (o < c + tlp_len(&tlw[j])) {
+                *a = t - (o - c);
+                *b = *a + tlp_len(&tlw[j]);
+                return o != c;
+            }
+        return 0;
+    }
+    return 0;
+}
+/* ((fork) a refusal: why, and what to do instead, together (ui.c ui_no)) */
 static void tl_refuse(uint32_t k, int rc, uint32_t t)
 {
-    char b[24], n[6];
+    char b[32], w[32], n[6];
+    uint32_t a, z;
     b[0] = 'T';
     b[1] = (char)('1' + k % NTRK);
     b[2] = 0;
     fmt_int(n, (int32_t)(t / TL_BAR) + 1);
-    if (rc == 3) {                                  /* "T3: CAN'T CUT BAR 18", then why */
-        str_cpy(b + 2, ": CAN'T CUT BAR ", sizeof b - 2u);
-        ui_way(b, "MID-PATTERN");
-        str_cpy(ui.msg + str_len(ui.msg), n, sizeof ui.msg - str_len(ui.msg));
+    if (rc == 3) {                                  /* "T3: BAR 13 MID-PATTERN", "USE BAR 12 OR 16" */
+        str_cpy(b + 2, ": BAR ", sizeof b - 2u);
+        str_cpy(b + str_len(b), n, sizeof b - str_len(b));
+        str_cpy(b + str_len(b), " MID-PATTERN", sizeof b - str_len(b));
+        w[0] = 0;
+        if (tl_pass_at(k, t, &a, &z)) {             /* (the pattern's edges, the bars they fall in) */
+            str_cpy(w, "USE BAR ", sizeof w);
+            fmt_int(w + str_len(w), (int32_t)(a / TL_BAR) + 1);
+            if ((z + TL_BAR - 1u) / TL_BAR != a / TL_BAR) {
+                str_cpy(w + str_len(w), " OR ", sizeof w - str_len(w));
+                fmt_int(w + str_len(w), (int32_t)((z + TL_BAR - 1u) / TL_BAR) + 1);
+            }
+        }
+        ui_no(b, w);
     } else if (rc == 5) {
-        ui_say(b, ": 16 ENTRIES FULL");
-        str_cpy(ui.msg2, "FEWER ENTRIES FIRST", sizeof ui.msg2);
-    } else if (rc == 6)
-        ui_say(b, ": NO REST FITS");
-    else
-        ui_say(b, ": TOO MANY PARTS");
+        str_cpy(b + 2, ": 16 ENTRIES FULL", sizeof b - 2u);
+        ui_no(b, "REC + EDIT: DELETE ONE");
+    } else if (rc == 6) {
+        str_cpy(b + 2, ": NO REST FITS", sizeof b - 2u);
+        ui_no(b, "ONLY ON A 16TH STEP");
+    } else {
+        str_cpy(b + 2, ": TOO MANY PARTS", sizeof b - 2u);
+        ui_no(b, "");
+    }
 }
 /* before an edit: stopped, every track's steps kept as their patterns (the lists name them all), the lists copied */
 static int tl_begin(void)
@@ -628,7 +669,7 @@ static int tl_copy(int cut)
         }
         for (j = ia; j < ib; j++) {
             if (n >= TLC_N) {
-                ui_message("TOO MUCH TO COPY");
+                ui_no("TOO MUCH TO COPY", "A SHORTER RANGE");
                 tlr.cbars = 0;
                 return 1;
             }
@@ -662,7 +703,7 @@ static void tl_paste(void)
     if (tli.on)
         return;
     if (!tlr.cbars) {
-        ui_way("NOTHING COPIED", "SHIFT + OCT-: COPY");
+        ui_no("NOTHING COPIED", "SHIFT + OCT-: COPY");
         return;
     }
     if (tl_begin())
@@ -756,8 +797,12 @@ static void tl_cutout(void)
     tl_end(!rc, "CUT");
     if (!rc) {
         tl_bars_say("CUT", lo, hi);
-        if (cp == 2)
-            str_cpy(ui.msg2, "NOT COPIED", sizeof ui.msg2);
+        if (cp == 2)                                /* ((fork) cut, the copy refused: said with it) */
+        {
+            char d[24];
+            str_cpy(d, ui.msg, sizeof d);
+            ui_warn(d, "NOT COPIED: MID-PATTERN");
+        }
     }
 }
 /* every track on its entry at 48ths at (bank.c song_from's way, with a chain's repeats as the timeline counts them):
@@ -1101,7 +1146,7 @@ static void tli_commit(void)
         bank_poll();
         rec_empty(bk_rec, &trk[k]);
         if ((n = pool_alloc()) == NPAT || pat_keep_now(n, bk_rec)) {
-            ui_way("PATTERNS FULL", WAY_PATTERNS);
+            ui_no("PATTERNS FULL", WAY_PATTERNS);
             return;
         }
         tli.pick = (uint8_t)(n + 1u);

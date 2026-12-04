@@ -1561,11 +1561,7 @@ static void ui_draw_page(uint32_t counting)
             draw_columns();
             draw_shift();
         }
-        if (ui.msg_t && !--ui.msg_t && ui.msg2[0]) {
-            str_cpy(ui.msg, ui.msg2, sizeof ui.msg);
-            ui.msg2[0] = 0;
-            ui.msg_t = MSG_T;
-        }
+        msg_tick();
         if (ui.hot_t)
             ui.hot_t--;
         if (ui.bpm_t)
@@ -1593,11 +1589,7 @@ static void ui_draw_page(uint32_t counting)
     draw_columns();
     felucca_dbg.stage = 5;
     draw_graph();
-    if (ui.msg_t && !--ui.msg_t && ui.msg2[0]) {     /* the second message (ui_notices) */
-        str_cpy(ui.msg, ui.msg2, sizeof ui.msg);
-        ui.msg2[0] = 0;
-        ui.msg_t = MSG_T;
-    }
+    msg_tick();
     if (ui.bpm_t)
         ui.bpm_t--;
     if (ui.hot_t)

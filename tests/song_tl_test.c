@@ -133,13 +133,43 @@ int main(void)
     ok("A pasted: T3 with its own entries", is(2, "1 1x4 1x4 1x3 3 1x4 R") || is(2, "1 1x8 1x3 3 1x4 R"));
     ok("A pasted: 72 bars", bars(0) == 72u && bars(1) == 72u && bars(2) == 72u);
 
+    /* (fork) a refusal: why and the way out together, held till a key once read, never turned into its second part */
+    {
+        uint32_t f;
+        int k1, k2, k3, k4;
+        ui_message("NOTE");
+        ui_no("PATTERNS FULL", "SAVE > PATTERNS: CLEAR");
+        ui_then("HOLD [SAVE]: UNDO");
+        k1 = ui.msg_k == MSG_NO && !strcmp(ui.msg2, "SAVE > PATTERNS: CLEAR") && ui.msg_t == MSG_NO_T;
+        ui_msg_input(1);
+        k2 = ui.msg_t == MSG_NO_T;                   /* (the gesture that was refused, going on) */
+        for (f = 0; f < MSG_NO_MIN; f++)
+            msg_tick();
+        k3 = ui.msg_t && !strcmp(ui.msg, "PATTERNS FULL");
+        ui_msg_input(0);
+        k3 &= ui.msg_t != 0;
+        ui_msg_input(1);
+        k4 = !ui.msg_t;
+        ok("refusal: said with its way out; a note's second part does not come over it", k1);
+        ok("  .. a key within its first second leaves it; after, ends it; no input keeps it", k2 && k3 && k4);
+        ui_no("PATTERNS FULL", "SAVE > PATTERNS: CLEAR");
+        for (f = 0; f < MSG_NO_T; f++)
+            msg_tick();
+        ok("  .. 10 s at most, and its way out is not said again alone after it", !ui.msg_t);
+        ui_no("PATTERNS FULL", "SAVE > PATTERNS: CLEAR");
+        ui_message("LOADED");
+        ok("  .. a newer message comes over it, a note again", ui.msg_k == MSG_NOTE && !ui.msg2[0]);
+        ui.msg_t = 0;
+    }
+
     /* a cut inside a pattern's pass: refused, nothing changed */
     example();
     memcpy(orig, &lists, sizeof lists);
     range(7, 7);
     tl_cutout();
     ok("bar 7 alone (inside 05's pass): refused", !memcmp(&lists, orig, sizeof lists));
-    ok("  .. its message: T1: CAN'T CUT BAR 7", !strcmp(ui.msg, "T1: CAN'T CUT BAR 7"));
+    ok("  .. refused, with the way: T1: BAR 7 MID-PATTERN, USE BAR 5 OR 9 (05's pass is bars 5-8)",
+       !strcmp(ui.msg, "T1: BAR 7 MID-PATTERN") && !strcmp(ui.msg2, "USE BAR 5 OR 9") && ui.msg_k == MSG_NO);
 
     /* a chain's part cut out: bars 21-24 (B's first part, T3's first pass of 01x3) */
     example();
@@ -238,7 +268,8 @@ int main(void)
     ok("bars 7-8 cut out of 05 x2: 05 x2 ending after step 32, 6 bars", is(0, "5x2e32") && bars(0) == 6u &&
        ent_at48(0, NENT) == 6u * TL_BAR && ent_end(0, 0) == 32u && ent_sh48(0, 0) == 2u * TL_BAR);
     ok("  .. said: CUT BARS 7-8, NOT COPIED (it starts part-way into a pass)",
-       !strcmp(ui.msg, "CUT BARS 7-8") && !strcmp(ui.msg2, "NOT COPIED") && !tlr.cbars);
+       !strcmp(ui.msg, "CUT BARS 7-8") && !strcmp(ui.msg2, "NOT COPIED: MID-PATTERN") &&
+       ui.msg_k == MSG_WARN && !tlr.cbars);
     range(1, 6);
     ok("  .. bars 1-6 copied", !tl_copy(0) && tlr.cbars == 6u);
     range(7, 7);
@@ -259,7 +290,8 @@ int main(void)
     range(3, 3);
     tl_cutout();
     ok("bar 3 alone: refused (bar 4 would start part-way into 05), as it was",
-       !memcmp(&lists, orig, sizeof lists) && !strcmp(ui.msg, "T1: CAN'T CUT BAR 3"));
+       !memcmp(&lists, orig, sizeof lists) && !strcmp(ui.msg, "T1: BAR 3 MID-PATTERN") &&
+       !strcmp(ui.msg2, "USE BAR 1 OR 5"));
     HB_ONE(5, 3);
     lists.end[0][0] = 32;
     ok("05 x3 ending after step 32: 10 bars", bars(0) == 10u);
