@@ -1,0 +1,509 @@
+# tools/screens/library.py: the screen library's numbers. S: a screen (section, key), T: a state (its
+# render id). A number is never reused; delete a line only when its screen is gone for good.
+S	home	home	1.1
+T	home_analog	1.1.1
+T	home_phase	1.1.2
+T	home_lofi	1.1.3
+T	home_sample	1.1.4
+T	home_voice	1.1.5
+T	home_trio	1.1.6
+T	home_wheel	1.1.7
+T	home_grain	1.1.8
+T	home_phys	1.1.9
+T	home_drum	1.1.10
+T	home_noise	1.1.11
+T	home_fm6	1.1.12
+T	home_slice	1.1.13
+T	home_drum_x	1.1.14
+T	shift_home	1.1.15
+T	scene_home	1.1.16
+T	scene_home_idle	1.1.17
+T	scene_chord_kit	1.1.18
+T	scene_motion_card	1.1.19
+T	scene_six_home	1.1.20
+T	scene_shift_home	1.1.21
+T	scene_home_scope	1.1.22
+T	scene_home_scope_play	1.1.23
+T	scene_learn	1.1.24
+T	scene_learn_cc	1.1.25
+T	scene_song_strip	1.1.26
+S	fam1	page:ENV	2.1
+T	page_analog_env	2.1.1
+T	shift_analog_env	2.1.2
+T	scene_env	2.1.3
+T	scene_shift_env	2.1.4
+S	fam1	page:ENV 2	2.2
+T	page_analog_env_2	2.2.1
+T	shift_analog_env_2	2.2.2
+T	scene_env_2	2.2.3
+S	fam2	page:LFO	3.1
+T	page_analog_lfo	3.1.1
+T	shift_analog_lfo	3.1.2
+T	scene_lfo	3.1.3
+T	scene_lfo_run	3.1.4
+S	fam2	page:LFO 2	3.2
+T	page_analog_lfo_2	3.2.1
+T	shift_analog_lfo_2	3.2.2
+T	scene_lfo_2	3.2.3
+S	fam2	page:MOD	3.3
+T	page_analog_mod	3.3.1
+T	shift_analog_mod	3.3.2
+T	scene_mod_env	3.3.3
+T	scene_mod	3.3.4
+T	scene_mod_grid	3.3.5
+S	fam3	page:FX	4.1
+T	page_analog_fx	4.1.1
+T	shift_analog_fx	4.1.2
+T	scene_fx	4.1.3
+T	scene_fx_sends	4.1.4
+S	fam3	page:DRIVE	4.2
+T	page_analog_drive	4.2.1
+T	shift_analog_drive	4.2.2
+T	scene_drive_soft	4.2.3
+T	scene_drive_hard	4.2.4
+T	scene_drive_fold	4.2.5
+T	scene_drive_crush	4.2.6
+T	scene_drive_fuzz	4.2.7
+S	fam3	page:INSERT	4.3
+T	page_analog_insert	4.3.1
+T	shift_analog_insert	4.3.2
+T	scene_insert_fuzz	4.3.3
+T	scene_insert_crush	4.3.4
+T	scene_insert_flanger	4.3.5
+T	scene_insert_filter	4.3.6
+T	scene_insert_filter_hp	4.3.7
+S	fam3	page:SLICER	4.4
+T	page_analog_slicer	4.4.1
+T	shift_analog_slicer	4.4.2
+T	scene_slicer	4.4.3
+S	fam3	page:DUCK	4.5
+T	page_analog_duck	4.5.1
+T	shift_analog_duck	4.5.2
+T	scene_fx_duck	4.5.3
+T	scene_fx_duck_off	4.5.4
+S	fam3	page:DELAY	4.6
+T	scene_fx_delay	4.6.3
+S	fam3	page:REVERB	4.7
+T	scene_fx_reverb	4.7.3
+S	fam4	page:SCALE	5.1
+T	page_analog_scale	5.1.1
+T	shift_analog_scale	5.1.2
+T	scene_scl	5.1.3
+S	fam4	page:CHORD	5.2
+T	page_analog_chord	5.2.1
+T	shift_analog_chord	5.2.2
+T	scene_chord	5.2.3
+T	scene_chord_wide	5.2.4
+T	scene_chord_off	5.2.5
+T	scene_chord_strum	5.2.6
+T	scene_chord_strum_alt	5.2.7
+S	fam4	page:FOLLOW	5.3
+T	page_analog_follow	5.3.1
+T	shift_analog_follow	5.3.2
+T	scene_follow	5.3.3
+T	scene_follow_scale	5.3.4
+T	scene_follow_fit	5.3.5
+T	scene_follow_off	5.3.6
+T	scene_follow_wait	5.3.7
+S	fam5	page:EDIT 1@ANALOG	6.1
+T	page_analog_edit_1	6.1.1
+T	shift_analog_edit_1	6.1.2
+T	scene_edit_analog	6.1.3
+S	fam5	page:EDIT 1@PHASE	6.2
+T	page_phase_edit_1	6.2.1
+S	fam5	page:EDIT 1@LOFI	6.3
+T	page_lofi_edit_1	6.3.1
+S	fam5	page:EDIT 1@SAMPLE	6.4
+T	page_sample_edit_1	6.4.1
+T	scene_edit_sample	6.4.2
+S	fam5	page:EDIT 1@VOICE	6.5
+T	page_voice_edit_1	6.5.1
+S	fam5	page:EDIT 1@TRIO	6.6
+T	page_trio_edit_1	6.6.1
+S	fam5	page:EDIT 1@WHEEL	6.7
+T	page_wheel_edit_1	6.7.1
+T	scene_edit_wheel	6.7.2
+S	fam5	page:EDIT 1@GRAIN	6.8
+T	page_grain_edit_1	6.8.1
+S	fam5	page:EDIT 1@PHYS	6.9
+T	page_phys_edit_1	6.9.1
+T	scene_edit_phys	6.9.2
+S	fam5	page:EDIT 1@DRUM	6.10
+T	page_drum_edit_1	6.10.1
+T	scene_drum_kit_usr	6.10.2
+S	fam5	page:EDIT 1@NOISE	6.11
+T	page_noise_edit_1	6.11.1
+S	fam5	page:EDIT 1@FM6	6.12
+T	page_fm6_edit_1	6.12.1
+T	scene_edit_fm6	6.12.2
+T	scene_fm6_alg_01	6.12.3
+T	scene_fm6_alg_05	6.12.4
+T	scene_fm6_alg_32	6.12.5
+S	fam5	page:EDIT 1@SLICE	6.13
+T	page_slice_edit_1	6.13.1
+S	fam5	page:EDIT 1@DRUM-X	6.14
+T	page_drum_x_edit_1	6.14.1
+S	fam5	page:EDIT 2@ANALOG	6.15
+T	page_analog_edit_2	6.15.1
+T	shift_analog_edit_2	6.15.2
+T	scene_edit_flt	6.15.3
+T	scene_momentary	6.15.4
+S	fam5	page:EDIT 2@PHASE	6.16
+T	page_phase_edit_2	6.16.1
+S	fam5	page:EDIT 2@LOFI	6.17
+T	page_lofi_edit_2	6.17.1
+S	fam5	page:EDIT 2@SAMPLE	6.18
+T	page_sample_edit_2	6.18.1
+S	fam5	page:EDIT 2@VOICE	6.19
+T	page_voice_edit_2	6.19.1
+S	fam5	page:EDIT 2@TRIO	6.20
+T	page_trio_edit_2	6.20.1
+S	fam5	page:EDIT 2@WHEEL	6.21
+T	page_wheel_edit_2	6.21.1
+S	fam5	page:EDIT 2@GRAIN	6.22
+T	page_grain_edit_2	6.22.1
+T	scene_edit_grain	6.22.2
+S	fam5	page:EDIT 2@PHYS	6.23
+T	page_phys_edit_2	6.23.1
+S	fam5	page:EDIT 2@DRUM	6.24
+T	page_drum_edit_2	6.24.1
+S	fam5	page:EDIT 2@NOISE	6.25
+T	page_noise_edit_2	6.25.1
+S	fam5	page:EDIT 2@FM6	6.26
+T	page_fm6_edit_2	6.26.1
+T	scene_fm6_alg_22	6.26.2
+S	fam5	page:EDIT 2@SLICE	6.27
+T	page_slice_edit_2	6.27.1
+S	fam5	page:EDIT 2@DRUM-X	6.28
+T	page_drum_x_edit_2	6.28.1
+S	fam5	page:OPERATOR	6.29
+T	page_fm6_operator	6.29.1
+T	shift_fm6_operator	6.29.2
+T	scene_fm_op_tone	6.29.3
+T	scene_fm_op_env	6.29.4
+T	scene_fm_op_keys	6.29.5
+T	scene_fm_init	6.29.6
+S	fam5	page:ALL OPS	6.30
+T	page_fm6_all_ops	6.30.1
+T	shift_fm6_all_ops	6.30.2
+T	scene_fm_all_algo	6.30.3
+T	scene_fm_all_pitch	6.30.4
+T	scene_fm_all_lfo	6.30.5
+S	fam5	page:LANES	6.31
+T	page_drum_lanes	6.31.1
+T	shift_drum_lanes	6.31.2
+T	scene_lanes	6.31.3
+T	scene_lanes_tune	6.31.4
+T	scene_lanes_usr	6.31.5
+S	fam5	page:SOUND	6.32
+T	page_drum_x_sound	6.32.1
+T	shift_drum_x_sound	6.32.2
+T	scene_dx_sound	6.32.3
+T	scene_dx_sound_2	6.32.4
+T	scene_dx_sound_3	6.32.5
+S	fam5	page:LANE MIX	6.33
+T	page_drum_lane_mix	6.33.1
+T	shift_drum_lane_mix	6.33.2
+T	scene_lane_mix	6.33.3
+T	scene_lane_mix_dx	6.33.4
+S	fam5	page:SLICES	6.34
+T	page_slice_slices	6.34.1
+T	shift_slice_slices	6.34.2
+T	scene_slices_break	6.34.3
+T	scene_slices_usr	6.34.4
+T	scene_slices_nofile	6.34.5
+S	fam5	page:SAMPLES	6.35
+T	scene_samples	6.35.1
+S	fam5	page:VOICE	6.36
+T	page_analog_voice	6.36.1
+T	shift_analog_voice	6.36.2
+T	scene_voice	6.36.3
+T	scene_voice_glide	6.36.4
+S	fam5	page:VOICE 2	6.37
+T	page_analog_voice_2	6.37.1
+T	shift_analog_voice_2	6.37.2
+T	scene_voice_2	6.37.3
+T	scene_voice_2_uni	6.37.4
+S	fam6	page:DELAY	7.1
+T	page_analog_delay	7.1.1
+T	shift_analog_delay	7.1.2
+T	scene_dly	7.1.3
+T	scene_layer_hint	7.1.4
+T	scene_dly_mono	7.1.5
+T	scene_dly_ping	7.1.6
+S	fam6	page:REVERB	7.2
+T	page_analog_reverb	7.2.1
+T	shift_analog_reverb	7.2.2
+T	scene_reverb_spring	7.2.3
+T	scene_reverb_hall	7.2.4
+S	fam6	page:CHORUS	7.3
+T	page_analog_chorus	7.3.1
+T	shift_analog_chorus	7.3.2
+T	scene_chorus	7.3.3
+T	scene_chorus_feedback	7.3.4
+T	scene_chorus_flanger	7.3.5
+T	scene_chorus_phaser	7.3.6
+S	fam6	page:GLOBAL	7.4
+T	page_analog_global	7.4.1
+T	shift_analog_global	7.4.2
+T	scene_global	7.4.3
+T	scene_global_swing	7.4.4
+S	fam7	page:PRESETS	8.1
+T	page_analog_presets	8.1.1
+T	shift_analog_presets	8.1.2
+T	scene_presets	8.1.3
+T	scene_presets_nofav	8.1.4
+T	scene_presets_bass	8.1.5
+S	fam7	page:USER	8.2
+T	page_analog_user	8.2.1
+T	shift_analog_user	8.2.2
+T	scene_user	8.2.3
+T	scene_user_foot	8.2.4
+S	fam7	page:PATTERNS	8.3
+T	page_analog_patterns	8.3.1
+T	shift_analog_patterns	8.3.2
+T	scene_pool	8.3.3
+T	scene_pool_empty	8.3.4
+T	scene_pool_unused	8.3.5
+S	fam7	page:PROJECT	8.4
+T	page_analog_project	8.4.1
+T	shift_analog_project	8.4.2
+T	scene_project	8.4.3
+T	scene_project_named	8.4.4
+T	scene_project_new	8.4.5
+T	scene_project_clear	8.4.6
+S	fam8	page:ARP	9.1
+T	page_analog_arp	9.1.1
+T	shift_analog_arp	9.1.2
+T	scene_arp	9.1.3
+T	scene_arp_on	9.1.4
+S	fam8	page:ARP 2	9.2
+T	page_analog_arp_2	9.2.1
+T	shift_analog_arp_2	9.2.2
+T	scene_arp_2	9.2.3
+S	fam9	page:NOTES	10.1
+T	page_analog_notes	10.1.1
+T	shift_analog_notes	10.1.2
+T	scene_step	10.1.3
+T	scene_drum	10.1.4
+T	scene_drum_hand	10.1.5
+T	scene_drum_cym	10.1.6
+T	scene_roll_empty	10.1.7
+T	scene_roll_acid	10.1.8
+T	scene_roll_chords	10.1.9
+T	scene_roll_ties	10.1.10
+T	scene_roll_len32_p2	10.1.11
+T	scene_roll_high	10.1.12
+T	scene_roll_low	10.1.13
+T	scene_roll_wide	10.1.14
+T	scene_roll_playing	10.1.15
+T	scene_roll_locks	10.1.16
+T	scene_roll_lock_held	10.1.17
+T	scene_drum_locks	10.1.18
+T	scene_drum_lock_held	10.1.19
+T	scene_play_gate	10.1.20
+T	scene_shift_step	10.1.21
+T	scene_notes_range	10.1.22
+T	scene_notes_pick	10.1.23
+T	scene_notes_overlap	10.1.24
+T	scene_notes_chain	10.1.25
+S	fam9	page:FEEL	10.2
+T	page_analog_feel	10.2.1
+T	shift_analog_feel	10.2.2
+T	scene_chance	10.2.3
+T	scene_chance_flam	10.2.4
+T	scene_play_dir	10.2.5
+T	scene_step_tiles	10.2.6
+T	scene_step_tiles_bar2	10.2.7
+T	scene_step_tiles_drum	10.2.8
+T	scene_step_mark	10.2.9
+T	scene_feel_range	10.2.10
+S	fam9	page:PATTERN	10.3
+T	page_analog_pattern	10.3.1
+T	shift_analog_pattern	10.3.2
+T	scene_pattern	10.3.3
+T	scene_pattern_64	10.3.4
+S	fam9	page:AUTOMATION	10.4
+T	page_analog_automation	10.4.1
+T	shift_analog_automation	10.4.2
+T	scene_motion	10.4.3
+T	scene_motion_rec	10.4.4
+T	scene_motion_off	10.4.5
+T	scene_motion_locks	10.4.6
+T	scene_auto_list	10.4.7
+T	scene_auto_list_add	10.4.8
+T	scene_auto_list_drum	10.4.9
+T	scene_auto_list_delete	10.4.10
+S	fam9	page:SONG	10.5
+T	page_analog_song	10.5.1
+T	shift_analog_song	10.5.2
+T	scene_song	10.5.3
+T	scene_song_playing	10.5.4
+T	scene_song_copy	10.5.5
+T	scene_song_clear	10.5.6
+T	scene_six_song	10.5.7
+T	scene_song_rest	10.5.8
+T	scene_song_rest_pick	10.5.9
+T	scene_song_once	10.5.10
+T	scene_song_new	10.5.11
+T	scene_song_copyplus	10.5.12
+T	scene_song_chain	10.5.13
+T	scene_song_chain3	10.5.14
+T	scene_song_sound	10.5.15
+T	scene_song_sounds	10.5.16
+T	scene_song_chains	10.5.17
+T	scene_song_chain_copy	10.5.18
+T	scene_shift_song	10.5.19
+T	scene_song_tl	10.5.20
+T	scene_song_tl_play	10.5.21
+T	scene_song_tl_long	10.5.22
+T	scene_song_tl_chain	10.5.23
+T	scene_song_tl_range	10.5.24
+T	scene_song_tl_cut	10.5.25
+T	scene_song_tl_rest	10.5.26
+T	scene_song_tl_whole	10.5.27
+T	scene_song_tl_zoom4	10.5.28
+T	scene_song_tl_end	10.5.29
+T	scene_song_tl_ins	10.5.30
+T	scene_song_tl_ins_all	10.5.31
+T	scene_song_tl_ins_blk	10.5.32
+S	fam10	page:MIXER	11.1
+T	page_analog_mixer	11.1.1
+T	shift_analog_mixer	11.1.2
+T	scene_mixer	11.1.3
+T	scene_mixer_pan	11.1.4
+T	scene_six_mixer	11.1.5
+S	layer	layer:FX	12.1
+T	scene_perform_peek	12.1.1
+T	scene_perform_held	12.1.2
+T	scene_perform_wait	12.1.3
+T	scene_perform_harm	12.1.4
+T	scene_layer_lock_fx	12.1.5
+T	scene_six_fx	12.1.6
+S	layer	layer:GLO	12.2
+T	scene_layer_glo_peek	12.2.1
+T	scene_layer_glo_active	12.2.2
+T	scene_layer_glo_ext	12.2.3
+T	scene_head_glo_turn	12.2.4
+T	scene_six_glo	12.2.5
+S	layer	layer:SCL	12.3
+T	scene_layer_scl_peek	12.3.1
+T	scene_layer_scl_active	12.3.2
+S	layer	layer:EDIT	12.4
+T	scene_layer_edit_peek	12.4.1
+T	scene_layer_edit_active	12.4.2
+T	scene_layer_edit_user	12.4.3
+T	scene_layer_lock	12.4.4
+T	scene_six_edit	12.4.5
+T	scene_six_edit_said	12.4.6
+S	layer	layer:SEQ	12.5
+T	scene_layer_seq_tools	12.5.1
+T	scene_layer_seq_tools_drum	12.5.2
+S	layer	layer:REC	12.6
+T	scene_layer_rec	12.6.1
+T	scene_layer_rec_set	12.6.2
+S	layer	layer:PERFORM	12.7
+T	scene_layer_perform	12.7.1
+T	scene_layer_perform_scenes	12.7.2
+T	scene_six_perform	12.7.3
+S	menu	menu:DISPLAY	13.1
+T	scene_menu	13.1.1
+T	scene_menu_leds	13.1.2
+S	menu	menu:AUDIO	13.2
+T	scene_menu_speaker	13.2.1
+T	scene_menu_audio	13.2.2
+T	scene_menu_sync	13.2.3
+T	scene_menu_sync_r	13.2.4
+T	scene_menu_ppqn	13.2.5
+T	scene_menu_syncinv	13.2.6
+S	menu	menu:CONTROL	13.3
+T	scene_menu_hold	13.3.1
+T	scene_menu_slide	13.3.2
+S	menu	menu:SYSTEM	13.4
+T	scene_menu_end	13.4.1
+T	scene_menu_system	13.4.2
+S	menu	menu:MIDI	13.5
+T	scene_menu_midi	13.5.1
+T	scene_menu_midi_scroll	13.5.2
+S	dialog	dialog:confirm_seq	14.1
+T	scene_confirm_seq	14.1.1
+S	dialog	dialog:confirm_project	14.2
+T	scene_confirm_project	14.2.1
+S	dialog	dialog:confirm_load	14.3
+T	scene_confirm_load	14.3.1
+S	dialog	dialog:confirm_user	14.4
+T	scene_confirm_user	14.4.1
+S	dialog	dialog:confirm_motion	14.5
+T	scene_confirm_motion	14.5.1
+S	dialog	dialog:confirm_erase	14.6
+T	scene_confirm_erase	14.6.1
+S	dialog	dialog:confirm_init	14.7
+T	scene_confirm_init	14.7.1
+S	dialog	dialog:confirm_pool	14.8
+T	scene_confirm_pool	14.8.1
+S	dialog	dialog:confirm_entry	14.9
+T	scene_confirm_entry	14.9.1
+S	dialog	dialog:confirm_entry_last	14.10
+T	scene_confirm_entry_last	14.10.1
+S	dialog	dialog:confirm_init_dx	14.11
+T	scene_confirm_init_dx	14.11.1
+S	dialog	dialog:confirm_empty	14.12
+T	scene_confirm_empty	14.12.1
+S	dialog	dialog:confirm_clear_song	14.13
+T	scene_confirm_clear_song	14.13.1
+S	dialog	dialog:confirm_clear_trks	14.14
+T	scene_confirm_clear_trks	14.14.1
+S	name	name	15.1
+T	scene_name_user	15.1.1
+T	scene_name_typing	15.1.2
+T	scene_name_123	15.1.3
+T	scene_name_empty	15.1.4
+T	scene_name_full	15.1.5
+T	scene_name_playing	15.1.6
+S	header	header:Messages	16.1
+T	scene_message	16.1.1
+T	scene_message_key	16.1.2
+T	scene_message_nofile	16.1.3
+T	scene_hint_free_take	16.1.4
+S	header	header:Top bar	16.2
+T	scene_batt_0	16.2.1
+T	scene_batt_1	16.2.2
+T	scene_batt_2	16.2.3
+T	scene_batt_3	16.2.4
+T	scene_batt_usb	16.2.5
+T	scene_countin	16.2.6
+T	scene_countin_2bars	16.2.7
+T	scene_head_play_rec	16.2.8
+T	scene_head_rec_other	16.2.9
+T	scene_head_bpm_turn	16.2.10
+T	scene_head_bpm_lock	16.2.11
+T	scene_head_bpm_locked	16.2.12
+T	scene_head_downbeat	16.2.13
+T	scene_head_beat_2	16.2.14
+T	scene_head_project	16.2.15
+S	header	header:Boxes	16.3
+T	scene_take_box	16.3.1
+T	scene_take_partial	16.3.2
+T	scene_undo_box	16.3.3
+T	scene_free_take	16.3.4
+T	scene_free_take_turned	16.3.5
+S	header	header:Refusals and warnings	16.4
+T	scene_msg_no	16.4.1
+T	scene_msg_no_long	16.4.2
+T	scene_msg_no_key	16.4.3
+T	scene_msg_warn	16.4.4
+S	header	header:States	16.5
+T	scene_state_nosample	16.5.1
+T	scene_state_clock	16.5.2
+T	scene_state_ram	16.5.3
+S	system	about	17.1
+T	scene_about	17.1.1
+T	scene_about_rec	17.1.2
+T	scene_about_credits	17.1.3
+T	scene_about_end	17.1.4
+S	system	system:uboot	17.2
+T	scene_uboot	17.2.1
+S	system	system:calibration	17.3
+T	scene_calibration	17.3.1
+S	system	system:splash	17.4
+T	scene_splash	17.4.1

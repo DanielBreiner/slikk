@@ -2506,12 +2506,124 @@ static void al_table(void)
             al_count, al_nst, al_fail, al_lost);
 }
 
+/* ((fork) the screen library, tools/screens/library.py) SCREENS_DIR set: every scene and every page, in SKIFF and HI-CON,
+ * as SCREENS_DIR/ppm/<PAL>_scene_<name>.ppm and <PAL>_page_<engine>_<page>.ppm, and SCREENS_DIR/screens.tsv: what each
+ * shows (its surface: page, home, layer, shift, menu tab, dialog, name, about, system; its page and engine; flags) */
+static void scr_slug(char *d, uint32_t n, const char *s)
+{
+    uint32_t k = 0;
+    for (; *s && k + 1u < n; s++)
+        d[k++] = (*s >= 'A' && *s <= 'Z') ? (char)(*s + 32) : (*s >= 'a' && *s <= 'z') || (*s >= '0' && *s <= '9') ? *s : '_';
+    d[k] = 0;
+}
+static void scr_meta(FILE *t, const char *id, int s)
+{
+    static const char *const LY[LAYER_N] = {"", "FX", "GLO", "SCL", "EDIT", "SEQ", "REC", "PERFORM"};
+    char surf[48];
+    if (s == S_SPLASH || s == S_CALIBRATION || s == S_UBOOT)
+        snprintf(surf, sizeof surf, "system");
+    else if (ui.uboot)
+        snprintf(surf, sizeof surf, "system");
+    else if (ui.menu == 2)
+        snprintf(surf, sizeof surf, "about");
+    else if (ui.menu)
+        snprintf(surf, sizeof surf, "menu:%s", MTAB_NAME[MI_TAB[ui.menu_sel % MI_COUNT]]);
+    else if (name_on())
+        snprintf(surf, sizeof surf, "name");
+    else if (ui.confirm)
+        snprintf(surf, sizeof surf, "dialog");
+    else if (ui.layer)
+        snprintf(surf, sizeof surf, "layer:%s", LY[ui.layer % LAYER_N]);
+    else if (ui.shift)
+        snprintf(surf, sizeof surf, "shift:%s", ui.home ? "HOME" : PAGES[ui.page].title);
+    else if (ui.home)
+        snprintf(surf, sizeof surf, "home");
+    else
+        snprintf(surf, sizeof surf, "page:%s", PAGES[ui.page].title);
+    fprintf(t, "%s\t%s\t%s\t%u\t%u\t%s%s%s%s\n", id, surf, ENGINES[TSEL->eng_req % NENGINES]->name,
+            (unsigned)PAGES[ui.page].fam, (unsigned)ui.page, ui.msg_t ? "msg " : "",
+            ui.take_t ? "box " : "", song.playing ? "playing " : "", ui.msg_t && ui.msg_k != MSG_NOTE ? "problem" : "");
+}
+static int screens_out(const char *dir)
+{
+    static const char *const PALS[2] = {"SKIFF", "HI-CON"};
+    char path[512], id[96], es[24], ps[24];
+    uint32_t s, q, p, e, i, pi[2] = {UI_SKIFF_INDEX, UI_SKIFF_INDEX};
+    FILE *t;
+    for (p = 0; p < NPALETTES; p++)
+        for (q = 0; q < 2u; q++)
+            if (!strcmp(UI_PALETTES[p].name, PALS[q])) pi[q] = p;
+    snprintf(path, sizeof path, "%s/screens.tsv", dir);
+    if (!(t = fopen(path, "w"))) { fprintf(stderr, "cannot write %s\n", path); return 1; }
+    fprintf(t, "id\tsurface\tengine\tfam\tpage\tflags\n");
+    for (s = 0; s < S_COUNT; s++) {
+        if (!FELUCCA_FM4 && (s == S_OP_ENV || (s >= S_ALG1 && s <= S_OP_LEVEL)))
+            continue;
+        snprintf(id, sizeof id, "scene_%s", S_NAME[s]);
+        for (q = 0; q < 2u; q++) {
+            setup((int)s);
+            pal(pi[q]);
+            draw((int)s);
+            write_ppm(dir, PALS[q], id);
+            if (!q) scr_meta(t, id, (int)s);
+        }
+    }
+    for (i = 0; i < NPAGES; i++) {                    /* every page: an engine's own (EDIT) for each engine that has it, */
+        int per = PAGES[i].scope == SC_ENGINE, done = 0;   /* the others once (ANALOG's, else the first that has it) */
+        for (e = 0; e < NENGINES && !(done && !per); e++) {
+            if (!eng_ok(e)) continue;
+            state(); eng(e);
+            ui.home = 0; ui.page = (uint8_t)i; page_entered();
+            if (!page_visible(i)) continue;
+            scr_slug(es, sizeof es, ENGINES[e]->name);
+            scr_slug(ps, sizeof ps, PAGES[i].title);
+            snprintf(id, sizeof id, "page_%s_%s", es, ps);
+            for (q = 0; q < 4u; q++) {                /* (2, 3: SHIFT held, its map of the page) */
+                state(); eng(e);
+                ui.home = 0; ui.page = (uint8_t)i; page_entered();
+                ui.shift = q >= 2u;
+                pal(pi[q & 1u]);
+                draw(-1);
+                if (q >= 2u && done) continue;          /* (the map once a page) */
+                snprintf(id, sizeof id, "%s_%s_%s", q >= 2u ? "shift" : "page", es, ps);
+                write_ppm(dir, PALS[q & 1u], id);
+                if (!(q & 1u)) scr_meta(t, id, -1);
+            }
+            done = 1;
+        }
+    }
+    for (e = 0; e < NENGINES; e++) {                 /* HOME's cards: each engine's */
+        if (!eng_ok(e)) continue;
+        scr_slug(es, sizeof es, ENGINES[e]->name);
+        snprintf(id, sizeof id, "home_%s", es);
+        for (q = 0; q < 2u; q++) {
+            state(); eng(e); go_home(); pal(pi[q]);
+            draw(-1);
+            write_ppm(dir, PALS[q], id);
+            if (!q) scr_meta(t, id, -1);
+        }
+        if (e) continue;
+        for (q = 0; q < 2u; q++) {                   /* (SHIFT's map of HOME, once) */
+            state(); eng(e); go_home(); ui.shift = 1; pal(pi[q]);
+            draw(-1);
+            write_ppm(dir, PALS[q], "shift_home");
+            if (!q) scr_meta(t, "shift_home", -1);
+        }
+    }
+    fclose(t);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     const char *out = argc > 1 ? argv[1] : "build/ui_new";
     char path[600];
     uint32_t p, s;
     static const char *const SHOW[] = {"SKIFF", "HI-CON", "PAPER", "CRYPT", "NEON", "QUARK"};   /* ((Skiff, R1) THEME's) */
+    if (getenv("SCREENS_DIR")) {                       /* ((fork) the screen library only (tools/screens/library.py) */
+        rep = fopen("/dev/null", "w");
+        return screens_out(getenv("SCREENS_DIR"));
+    }
     snprintf(path, sizeof path, "%s/report.txt", out);
     rep = fopen(path, "w");
     if (!rep) { fprintf(stderr, "cannot write %s\n", path); return 1; }
