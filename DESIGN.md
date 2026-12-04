@@ -84,7 +84,7 @@ Things to avoid:
 - **On a chain** (2.0, #44): a TAKE keeps the chain's last whole round, each part's pass into it (`bank.c` `take_part`), and a note held over a switch goes on into the next part's first steps. Each part gets its own undo copy: the part shown first; the others' are undone on them (elsewhere: UNDO NEEDS PATTERN 07). PLAY ONE LOOP FIRST until a whole round has played.
 - **What it says:**
   - **BLOCKS:** the TAKE box sits over the panel for about 2 s. It shows the track's number on its colour, TAKE KEPT, what went in (14 NOTES, 3 KNOB MOVES; AUTOMATION FULL when the moves found no room), and [SAVE] HOLD TO UNDO. A newer message, an undo for example, ends it.
-  - **Views with no panel for the box** (a layer, LARGE's tall cards, the MIXER): TAKE T1 in the header, then HOLD [SAVE]: UNDO (U4: one wording for the undo hint).
+  - **Views with no panel for the box** (a layer, the MIXER): TAKE T1 in the header, then HOLD [SAVE]: UNDO (U4: one wording for the undo hint).
   - **Partial:** TAKE PARTIAL (TAKE T1 PARTIAL in the header) when more than about 128 notes in the pass overflowed the log.
   - PLAY ONE LOOP FIRST, NOTHING PLAYED or DISARM REC FOR A TAKE when there is nothing to take (U4: the way out, not just the problem).
 - **Hint:** while HOME is held, the header says [SAVE] TAKE.
@@ -346,7 +346,7 @@ PAN. `preset_fill` asks it before writing a preset's sends; DIGITAL's `fm4_load_
   - HOME: the selected track's lane at its size (its name over its engine), the other five compact: 18 px, the number in M, the name in S, 12 px cells (`ui_home.c`).
   - SEQ › SONG: six rows, 20 px bands 22 apart, 15 px tiles.
   - PERFORM: six track rows and SCN, 17 px rows 19 apart, 13 px tiles.
-  - MIXER: six 36 px strips at the layer maps' columns (`ui_graph.c` `mix_strip`): the number, its state (recording a square in REC, armed its outline in the accent, muted M), the sound's first word, LEVEL a fader with the output meter beside it and its dB under it, the PAN (L31, C, R37). REV is on the cards only (the selected track's KNOB 3). The selected track's strip is a band of its colour. LARGE: the number, the state, the name, LEVEL as a gauge and the meter under it.
+  - MIXER: six 36 px strips at the layer maps' columns (`ui_graph.c` `mix_strip`): the number, its state (recording a square in REC, armed its outline in the accent, muted M), the sound's first word, LEVEL a fader with the output meter beside it and its dB under it, the PAN (L31, C, R37). REV is on the cards only (the selected track's KNOB 3). The selected track's strip is a band of its colour.
   - GLO's cards: four, the ones around the selected track (T1–T4, or the four ending at T5 or T6; `ui.c` `trk_top`), KNOB 1–4 their LEVELs.
 - **The key maps show all six:**
   - GLO: SOLO 1–6 on F G A B C D, then ALL on E4, FILL on F4, TAP on G4 (two columns wide; in this order since 1.2.1, #11), MUTE 1–6 on F# G# A# C# D# F#. 36 px cells.
@@ -437,7 +437,7 @@ tails, on two 18; 2.5 on two cuts none. To pay for it:
   - The modulators are thin lines in their own colours (the palette's six), the one picked brighter; the picked operator's breakpoints are rings, the one the knob just turned filled. Tabs OP1 .. OP6 above, the picked one outlined; under each its line's colour (a carrier's the ramp); on TONE each with its ratio.
   - KEYS and MORE: the picked operator's level across the keyboard (MIDI 21 .. 108, 0 to -48 dB), BREAK a dotted line with its note, C4 a dot. ALGO: the algorithm chart with the picked operator lit, and what it does (OP4 MODULATES OP3, GOES TO THE OUTPUT, IS SILENT). PITCH: the pitch envelope over the note, the sound's outline behind. LFO and DEPTH: two seconds of vibrato from the key, FADE bringing it in, the tremolo under it.
   - The simulation runs only when what it draws changes (`fm_sig`), at most a few ms.
-  - **In the themes of their own** (FM6 LAB T, 2026-10-13): CRYPT's fire (the ramp ash, blood, ember, gold, flame; square chunky strokes; skulls for handles, the one turned aflame; a flame where it bites; stone tabs, the picked one gold-framed; the ASCII shade under the sound; KEYS' BREAK a dagger; the vibrato a snake), NEON's night to sunset (cyan, violet, pink, orange, yellow; tubes and their glow; sparkles; a laser where it bites; the striped sun and the grid behind; glass tabs, a laser frame; the sun's bands under KEYS, PITCH and LFO; BREAK a laser), QUARK's energy (dim cyan, cyan, white, gold; the modulators a bubble chamber's dotted tracks in the colour charges; nuclei; a collision where it bites; a Monte Carlo fill under the sound; a cell's brackets on the tabs). ALGO's picked operator: a gold frame, a laser, brackets. SKIFF, HI-CON and PAPER as drawn above.
+  - **In the themes of their own** (FM6 LAB T, 2026-10-13): CRYPT's, NEON's and QUARK's, removed with those themes in the relayout (2026-12). SKIFF and HI-CON as drawn above.
 - **INIT SOUND** on an FM6 track is the bare sine to build from: `FM6_INIT` (OP1 alone, ALG 1), SLOT OWN, the macros at 0; SAVE held undoes it. An FM6 track on its own patch shows the patch's name (INIT VOICE) where the sound's name goes.
 - **Saved as a sound** (SAVE › USER): the user sound keeps the whole patch, as before (`up_fm6.c`); a name typed for it goes into the patch's own name too (its first 10 letters), so a `.syx` from the web editor carries it. The automatic name and a factory patch (F n) leave it alone.
 
@@ -478,14 +478,17 @@ tails, on two 18; 2.5 on two cuts none. To pay for it:
 
 ## Visual tokens: BLOCKS (direction B, chosen 2026-10-07)
 
-**Type:** Barlow Condensed, SIL OFL 1.1. Labels are lighter than the bold values.
+**Type** (since the relayout, 2026-12, every theme): our own 5×7 pixel glyphs (`tools/gen_pixel_font.py`, CRYPT's
+face first), every pixel full or empty, capitals only (lower case folds to them). Each face keeps Barlow Condensed's
+line height and centres its capitals on Barlow's, so every layout holds (`gfx.c` AF_S AF_M AF_L AF_V, CAP_IN). Before
+the relayout the screen was Barlow Condensed (SIL OFL 1.1), as the web editor still is.
 
 | Face | Font | Use |
 |---|---|---|
-| S | Medium 13 px | Labels, units, lists |
-| M | Bold 16 px | Names, the header, values too wide for V |
-| V | Bold 24 px | Knob card values (BLOCKS): three figures and a unit fit a card |
-| L | Bold 28 px | Big numbers |
+| S | Pixel 1× bold | Labels, units, lists |
+| M | Pixel 1× bold | Names, the header, values too wide for V |
+| V | Pixel 2× | Knob card values (BLOCKS): three figures and a unit fit a card |
+| L | Pixel 3× | Big numbers |
 
 **Palette SKIFF**: neutral, so the colour belongs to the tracks.
 
@@ -536,7 +539,7 @@ The colours differ in lightness as well as hue, and always appear with the track
 - **The header names the page, the footer where it is** (U4, the review's L5): the header the page's name (EDIT: the engine's own, OSC, KIT), the footer at the right only its place in the family (1/4; with the page's icon), so a name is said once. NOTES' scale (C MIN, the footer's before) sits under the roll at its right.
 - **No silent dead ends** (U4, F7): SELECT at a family's first or last page flashes the footer's n/m; OCT+ on an action page with nothing picked says PICK WITH A KNOB FIRST; a second layer's button says ONE LAYER AT A TIME; GLO's TAP counts the taps before the tempo (TAP 2 MORE); PRESETS on SLICES picks the slice (KNOB 1's).
 - **MENU > SYSTEM > RESET SETTINGS** (U4, A3): its dialog on the page under the MENU, then every MENU setting as a new unit has it (Skiff's palette, BPM LOCK ON, CLOCK INT, MIDI IN CH1-6, TUNE 0, HINTS ON ..); the calibration, the favourites and the music stay.
-- **One word for one thing** (U4, the review's L1–L3; `params.c` TP / GP, the engines' rows, the cards' own words): spelled out where the card has room (Barlow Condensed fits 8 letters), the vocabulary of the review's appendix: LEVEL, ATTACK DECAY SUSTAIN RELEASE, CUTOFF PITCH SHAPE (the ENV's and LFO's routings; (2.0) MOD's grid: CUT), PHASE, OCTAVE, SWING, CHANCE, ORDER, SCALE, QUANTIZE, TRANSP, LENGTH, DIST CHORUS DELAY REVERB, VOICE GLIDE GL MODE PRIORITY DETUNE, SLICER PATTERN, CHORD VOICING, CLOCK FEEDBACK COLOR ROUTE ENGINE; on the engines DETUNE, NOISE, CUTOFF, DRIVE, KEYTRK, CRUSH, SWEEP, VIBRATO, VOWEL, BREATH, RANDOM, PITCH (every semitone pitch: SAMPLE's and the drums' TUNE, VOICE's SHIFT, TRIO's PITCH2 PITCH3), SOURCE, DENSITY, SPREAD, STRUCT, BRIGHT, ACCENT, EXCITE, DRIFT, ALGO, MOD LVL, RATIO, MOD ENV, VEL MOD, PATCH (FM6's SLOT), MORPH, COLOR (DRUM-X's TONE, its sheet's COLR); the cards VELOCITY, CHANCE, RATCHET, SOURCE DEST AMOUNT (MOD). One name, one meaning (L2): DEST for a destination (DST was distortion too), RVRS for reverse (REV is reverb: SLICE's, the play direction's), PLAYED for the arp's order as played. The lanes CL HAT and OP HAT in full, BD SD CH OH on the grid. AUTOMATION's PARAM card shows ENV or LFO on its label's line (ENV ATTACK). The web editor's library files keyed by the labels of before (LVL ATK ..) still load: `legacyKeys` takes them to today's by id.
+- **One word for one thing** (U4, the review's L1–L3; `params.c` TP / GP, the engines' rows, the cards' own words): spelled out where the card has room (it fits 8 letters), the vocabulary of the review's appendix: LEVEL, ATTACK DECAY SUSTAIN RELEASE, CUTOFF PITCH SHAPE (the ENV's and LFO's routings; (2.0) MOD's grid: CUT), PHASE, OCTAVE, SWING, CHANCE, ORDER, SCALE, QUANTIZE, TRANSP, LENGTH, DIST CHORUS DELAY REVERB, VOICE GLIDE GL MODE PRIORITY DETUNE, SLICER PATTERN, CHORD VOICING, CLOCK FEEDBACK COLOR ROUTE ENGINE; on the engines DETUNE, NOISE, CUTOFF, DRIVE, KEYTRK, CRUSH, SWEEP, VIBRATO, VOWEL, BREATH, RANDOM, PITCH (every semitone pitch: SAMPLE's and the drums' TUNE, VOICE's SHIFT, TRIO's PITCH2 PITCH3), SOURCE, DENSITY, SPREAD, STRUCT, BRIGHT, ACCENT, EXCITE, DRIFT, ALGO, MOD LVL, RATIO, MOD ENV, VEL MOD, PATCH (FM6's SLOT), MORPH, COLOR (DRUM-X's TONE, its sheet's COLR); the cards VELOCITY, CHANCE, RATCHET, SOURCE DEST AMOUNT (MOD). One name, one meaning (L2): DEST for a destination (DST was distortion too), RVRS for reverse (REV is reverb: SLICE's, the play direction's), PLAYED for the arp's order as played. The lanes CL HAT and OP HAT in full, BD SD CH OH on the grid. AUTOMATION's PARAM card shows ENV or LFO on its label's line (ENV ATTACK). The web editor's library files keyed by the labels of before (LVL ATK ..) still load: `legacyKeys` takes them to today's by id.
 - **Messages say the way out** (U4, the review's F3, L6): a refusal names what to do, on the header's second line where it needs one (`ui.c` `ui_way`): PATTERNS FULL, then SAVE > PATTERNS: CLEAR; AUTOMATION FULL, then AUTOMATION: DELETE ONE; BPM LOCKED, then GLO + SELECT: TEMPO; PLAY ONE LOOP FIRST, DISARM REC FOR A TAKE, NOTHING BEFORE TO JOIN, STOP TO ERASE / RENAME / SAVE as it is. Musicians' words for developers': CLOCK IS EXTERNAL, SLICES NOW MANUAL, PICK A USR SAMPLE FIRST, SAVED UNTIL POWER OFF (no flash), STORAGE ERROR, UPDATE MODE, KEYS RECORD LANES, HOLD [GLO]: SHORTCUTS, UNDONE: SEQUENCE / MIX / SCALE / REC, PATTERN 06 CLEARED, SOUND INITIALIZED. After a crash the session is not restored on purpose, and the boot says SESSION NOT RESTORED. MIDI IN into a track not selected marks its number on HOME for 0.4 s (was a header message every 4 s, covering the title). Values show up to 7 letters (SPRING, MELLOW; were cut at 5), the card falling to M, then S, where V is too wide. AUTOMATION names a lane as its kit plays it (CONGA). The REC layer says CLICK, COUNT-IN, CLICK LVL as MENU > AUDIO does; GLOBAL's swing is SWING+ (it adds to PATTERN's SWG).
 - **Every page has a graph of its own** (U5, the review's V1; `ui_pgraph.c`, design/mock_u5.py): (2.0, D 1A, design/mockups/v2_mod.png) MOD the seven fixed routings as a grid, the LFO and the ENV a row each, PITCH CUT SHAPE AMP a column (the ENV's AMP the envelope itself: -), the route picked white, over the matrix's four slots as routes 8 to 11 (ENV DEST's and LFO DEST's own graphs went with their pages); DELAY the dry hit and an echo every TIME, the first MIX high, each next FEEDBACK lower (`fx.c`), over the bar's beats; REVERB the first reflections and the tail SIZE long, its top dimmed by DAMP, SPRING's coil; CHORUS the dry line and its drifting copy (one modulated delay), (phase 9) FEEDBACK its copy's copy fainter behind, FLANGER and PHASER their response across the spectrum (the comb, the two notches) drawn as FLT's curve; REVERB's HALL the tail twice ROOM's; FX › DRIVE (phase 9) the TYPE's transfer curve at the DIST, the straight line behind it, and one sine cycle through it as `fx.c` runs it (CRUSH's hold, TONE's low-pass in it); GLOBAL a bar's 16 steps, the off steps late by SWING+ over where they would be, the long:short share; VOICE what the mode does and the GLIDE between two notes; VOICE 2 the engine's voices, those sounding lit, the next one outlined (POLY, ROT), DETUNE's UNI spread; ANALOG's OSC the wave and its detuned second, FLT the low pass's curve, its peak at CUTOFF as high as RES; ARP and ARP 2 one graph, the arp's notes over 16 steps from the notes held (else C E G, said), GATE a tile's length, SWING, the steps CHANCE skips outlined. Of a page's curves the knob just turned (else the biggest amount) is the track's colour, the others MID, a zero one DIM. The other engines' EDIT pages keep their charts (FM6, WHEEL, SAMPLE) or the output's scope; FM6's OPERATOR and ALL OPS draw the note as the engine plays it (FM6 LAB, below).
 - **The page families** (U3, the review's structure; `params.c` `PAGES`, `ui.c` `page_visible`):
@@ -545,7 +548,7 @@ The colours differ in lightness as well as hue, and always appear with the track
   - SEQ goes by task: (2.0) NOTES, FEEL, PATTERN, AUTOMATION, SONG last (STEP, ROLL, CHANCE, PLAY before). On a drum track NOTES and FEEL are the grid.
   - AUTOMATION is 1.1.5's AUTO LIST: the records, and a first row of its own (ROW ALL) with PLAY on KNOB 2 and CLEAR on KNOB 4. The AUTOMATION page of before, its counts and scope, is gone.
   - EDIT > LANES (DRUM) is one page: KNOB 1 the lane (the grid's too), KNOB 2 its LEVEL, (phase 9) KNOB 3 its TUNE (±12 semitones, 0.0 as the kit has it), KNOB 4 its DECAY (a signed offset, 0 as the kit has it), the eight as faders; a held step's KNOB 2 3 4 lock that lane's. DRUM-X has its sheet's LEVEL instead (and tunes its sounds there).
-  - (2.0, #36, the user's pick 1A of design/mockups/v2_feats.png) EDIT > LANE MIX, DRUM's and DRUM-X's (after LANES, after SOUND): KNOB 1 the lane (DRUM: LANES' and the grid's; DRUM-X: the sheet's; a key struck picks its lane, the same key again too: `ui.c` `lane_follow`, `seq.c` `last_hits`), KNOB 2 its LEVEL, KNOB 3 its PAN (-64 .. 63 as the track's, the card -31 %); a held step's KNOB 2 3 lock them. The panel (`ui_graph.c` `graph_lmix`): LANES' faders 20 px shorter (`lane_fader`, its themes' too), under each its pan, a row 20 px wide, C its middle, the pan a 5 x 7 mark (CRYPT a skull on a dotted leader, NEON a spark on a glass line, QUARK a nucleus on its energy levels) and written as the MIXER writes it (C, L31, R100: `pan_txt`), then the name's tile 2 px lower than LANES'.
+  - (2.0, #36, the user's pick 1A of design/mockups/v2_feats.png) EDIT > LANE MIX, DRUM's and DRUM-X's (after LANES, after SOUND): KNOB 1 the lane (DRUM: LANES' and the grid's; DRUM-X: the sheet's; a key struck picks its lane, the same key again too: `ui.c` `lane_follow`, `seq.c` `last_hits`), KNOB 2 its LEVEL, KNOB 3 its PAN (-64 .. 63 as the track's, the card -31 %); a held step's KNOB 2 3 lock them. The panel (`ui_graph.c` `graph_lmix`): LANES' faders 20 px shorter (`lane_fader`), under each its pan, a row 20 px wide, C its middle, the pan a 5 x 7 mark and written as the MIXER writes it (C, L31, R100: `pan_txt`), then the name's tile 2 px lower than LANES'.
   - (#21) EDIT > SAMPLES (a SAMPLE track on a USR set with samples, after EDIT 2): KNOB 1 the sample (its number; a key played picks its sample), KNOB 2 its LEVEL (square law as LANES', 100 % the sample as uploaded), KNOB 3 and 4 its REVERB and DELAY, added to the track's sends (127 at most in all; `fx.c` `smx_render`: before DRIVE and the INSERT, after the track's LEVEL, mute, SLICER and DUCK); the panel its waveform, as SET's. Kept with the slot (`slice_store.c`: after SLICE's record, for that slot header only) once the page is left with the music stopped (MIX SAVED); never a lock or automation. The editor's Samples tab and `fm1_sample_upload.py mix` set the same values (cmd 81 SMP_MIX).
   - (2.0, #35, the user's pick A of design/mockups/v2_kits.png) DRUM's KIT goes on to **USR1–USR3**, a user sample slot as the kit (`eng_drum.c` `drum_user`, `drum_smp`): each lane plays the slot's narrowest zone holding its key (`drum_user_zone`, the lanes' GM notes), the sample as recorded whatever the zone's root; the kit's and LANES' TUNE and DECAY (shorter only), LANES' LEVEL, LANE MIX's PAN, the open hat cut by the closed one, the grid, DUCK's KICK and DRIVE as on a synthesized kit; TONE under its middle a low-pass. A lane without a zone is silent, its fader and name dim (`ui_graph.c` `lane_fader_of`); the sound's name is the slot's (MY KIT) unless a user sound is loaded. The editor's Samples tab builds such a slot (Drum kit: a WAV a lane, cut to where the sound is, each with a level; one gain for the kit, so the files keep their levels to each other: `kitZones`).
   - A page that changes nothing on the track's engine is not there: ENV, ENV 2, VOICE, VOICE 2 and SCALE on DRUM and DRUM-X (`engine_t.oneshot`), ENV and ENV 2 on FM6 (`ownenv`); VOICE 2 is ALLOC, DTUNE and (1.3) SPREAD (PAN, MUTE: MIXER's). A card that does nothing there is dimmed: (2.0) MOD's routes the LFO to PITCH CUT SHAPE on the hits, the ENV's there and on FM6 (`mod_dead`; ENV DEST was hidden there), DRUM's KICK on a model kit, (1.3) LFO's RATE while LFO 2 SYNC is on, SPREAD on MONO and LEGATO. A button with no page says so (NO ENV ON DRUM); a page a track no longer has goes to its family's first (or HOME) and says so too.
@@ -555,105 +558,31 @@ The colours differ in lightness as well as hue, and always appear with the track
 - **Sentence case** for the lines that explain, as the mockup's dialog and TAKE box: recording starts after 1, list ALL to add sounds, teach each button and knob. Titles, labels, values and key hints stay in capitals.
 - **Track numbers** (`icons.c` `cv_trk`): no cushions. The number stands alone in its track's colour, as on the HOME lanes: V where Felucca's 16 px cushion went (footer, MIXER, the GLO layer's SOLO keys), M where its 12 px one went (the GLO cards, the layers' mute keys). It's INK on a light tile or a held key, and DIM for a silent track. The TAKE box's chip, the number on its colour, is the one square, as in the mockup.
 
-**Defaults:** a new unit gets SKIFF. **THEME** (the review's R1; MENU > THEME, was COLOR; `tools/gen_ui_palettes.py`): SKIFF, HI-CON, PAPER, CRYPT, NEON, QUARK. A unit on HI-CON or PAPER keeps it; on any other palette of before (GREY, GREEN, AMBER, ICE, VIOLET, ROSE, NIGHT, MONO, Felucca's twenty) it starts on SKIFF. CRYPT (`gfx.c` `ux.crypt`) brings its own font and widgets too (the theming phases C2-C4); NEON (`ux.neon`) CRYPT's
-font and its own widgets (N1-N8); QUARK (`ux.quark`) Skiff's Barlow faces and its own widgets (Q1-Q5).
+**Defaults:** a new unit gets SKIFF. **THEME** (the review's R1; MENU › DISPLAY › THEME, was COLOR;
+`tools/gen_ui_palettes.py`): **SKIFF** (each track its own colour) or **HI-CON** (high contrast), then CUSTOM. A unit
+on HI-CON keeps it; on any other palette or theme of before (PAPER, CRYPT, NEON, QUARK, GREY, GREEN, AMBER, ICE,
+VIOLET, ROSE, NIGHT, MONO, Felucca's twenty) it starts on SKIFF. Both draw the same pixel faces (Type, above) and
+BLOCKS' widgets.
 
 **THEME CUSTOM** (#27, @tradiuz; after Felucca 1.6's CUSTOM palette; design/mock_c27.py, mockups/c27_sheet.png): the
-user's eleven colours from the web editor (BG SURF TEXT THEME ACCENT and the six tracks'), in a look they pick: a
-built-in THEME's faces and widgets (`gfx.c` `ux_cpal` over `palette_set`, `ui.c` `theme_apply`). THEME's last value
-while a set is stored. The other tokens come from the five as for every palette, and each look's motifs are drawn in
-them (CRYPT's skulls, stone and pixel letters, NEON's chrome, bands and high score table, QUARK's brackets, fills and
-collisions); a motif's own art keeps its colours (the torch's flame, the sun's bands). The SMK-37's pads take the
-tracks' colours as the screen does. **PLAYHEAD** (#27; MENU › DISPLAY, under THEME): THEME, the figure at HOME's
-playhead on the selected lane (CRYPT's torch, NEON's car, QUARK's collision), or LINE, the playhead's line only.
+user's eleven colours from the web editor (BG SURF TEXT THEME ACCENT and the six tracks'), in the look of SKIFF or
+HI-CON (`gfx.c` `ux_cpal` over `palette_set`, `ui.c` `theme_apply`). THEME's last value while a set is stored. The
+other tokens come from the five as for every palette. The SMK-37's pads take the tracks' colours as the screen does.
 
-**CRYPT** (THEME; design/mock_crypt.py B TORCHLIT with A's ASCII graphs and the motifs the user asked for: skulls, snakes, torches, swords; `ui_crypt.c`):
-- **Letters:** our own 5×7 pixel glyphs (`tools/gen_pixel_font.py`), every pixel full or empty: labels 1×, names a 1× bold, card values 2×, MENU > LARGE's 3×; capitals only (lower case folds to them). Each face keeps its Barlow face's line height and centres its capitals on Barlow's, so every layout holds; `gfx.c`'s AF_S AF_M AF_L AF_V and CAP_IN follow the theme.
-- **Stone and frames:** stone (a speckled tile, `gfx.c` `cr_stone`) wherever BLOCKS lays a SURF tile (`cv_rrect`, so every cell, list and box follows): the graph panel, cards, HOME's lanes, the MIXER's strips, the layer maps' and SHIFT's cells, the MENU's rows, the dialog (a tablet); the ASCII double line round the panel, the MENU and the dialog. The hot card is lit, framed in amber; the MENU's selected row and tabs are square.
-- **The motifs:** a card's gauge is a sword (the hilt, the blade as long as the value, its edge gold; MENU › LARGE's tall cards too); REC is a blood drop (another track armed: its outline); the header ends in a castle wall's crenels; HOME's playhead lines are gold with a torch (twice the size, in a dark outline, after the hardware test) on the selected track's; the MIXER's levels are torches (ember at the foot, gold at the top, a flame on it; muted: out, its mark a crossed skull); the splash a skull between two torches.
-- **ASCII steps:** HOME's step cells and the drum grid's hits are characters: # a note or a hit (the drum grid's accents bright), - a tie, . nothing.
-- **The MENU as an old book's contents:** a dotted leader from each name to its value (AUTOMATION's rows too).
-- **The SEQ pages:** PATTERN's steps ASCII (# - .); the piano roll's notes swords (a gold crossguard where the note
-  starts, the blade as long as it lasts, its edge bright), its cursor and playhead gold; the step tiles plaques, their
-  border engraved (the edited one's gold); the pool's and SONG's tiles stone.
-- **The graphs as ASCII art** (`cr_art`: a level a 6 px character column, joined by 2 px strokes, _ / \ _| as the curve moves): ENV with skulls on its three points over a ':' shade; LFO a snake along its path up to where the LFO is now; DELAY # columns under skulls, the dry hit under a torch; REVERB's tail in shade characters # * + : ., its top blood (DAMP), SPRING's coil ~; CHORUS's copy a snake; GLOBAL # columns, ^ where an off step would be; VOICE's glide timed by a sword; VOICE 2's voices skulls, the next one in a gold double frame; OSC's wave with blood in its teeth; FLT's curve with a skull on its peak and a dagger at the cutoff; ARP's notes #, a skipped one a crossed skull; (phase 9) DRIVE's curve a snake, its head at the end, the straight line faint behind it, its sine as OSC's wave, blood in its teeth; FLANGER's and PHASER's response as FLT's curve over its shade, a skull on the middle peak; CHORUS's FEEDBACK copy MID art behind the snake; HALL as ROOM's tail. FX's sends and DRUM LANES' levels are the MIXER's torches; SLICER's steps # columns (a GATE step ':' as high as it stays open, STUT '='); WHEEL's drawbars # columns as far out as they are; DUCK the level as ASCII art over the shade, the source's hits ^ under it. The ':' shade is DIM (LINE vanished into the stone's specks).
+**PAPER, CRYPT, NEON and QUARK** (THEMEs with their own fonts, widgets, motifs, scopes and splashes; `ui_crypt.c`,
+`ui_neon.c`, `ui_quark.c`) were removed in the relayout (2026-12), and with them MENU › DISPLAY › PLAYHEAD (THEME or
+LINE: it only hid their torch, car and collision) and MENU › DISPLAY › LARGE (one layout for every screen).
 
-**The LFO's graphs** (every theme; LFO, LFO 2; `ui_graph.c` `lfo_view_at`): the LFO over 2 s from its retrigger (a phrase's first note), as it runs: RATE's cycles in it, PHASE where it starts, FADE rising from nothing; a dot (CRYPT: the snake's head) where it is now, crossing the whole graph in the 2 s; past them the window scrolls, the last 2 s. (The hardware test: RATE and FADE did nothing to the old two fixed cycles.)
+**The LFO's graphs** (every theme; LFO, LFO 2; `ui_graph.c` `lfo_view_at`): the LFO over 2 s from its retrigger (a phrase's first note), as it runs: RATE's cycles in it, PHASE where it starts, FADE rising from nothing; a dot where it is now, crossing the whole graph in the 2 s; past them the window scrolls, the last 2 s. (The hardware test: RATE and FADE did nothing to the old two fixed cycles.)
 
-**NEON** (THEME, synthwave; design/mock_neon.py A SUNSET, the user's pick, with all four motifs: the car, the sun and
-the grid, VHS snow, the high score table; `ui_neon.c`):
-- **Letters:** CRYPT's pixel faces. The values in chrome, slanted (`gfx.c` `cv_fx_on`: a px right every 3 rows above the
-  baseline, a ramp down the capitals: white, sky blue, violet at the horizon, orange to gold); the header's BPM and the
-  track numbers slanted. Next to a unit the value's top passes over the unit's (its gap at the unit's height).
-- **Glass and dusk:** every SURF cell glass (its top edge lit violet); the hot card a dusk (gold, orange, pink) in a
-  white frame; a card's gauge an 80s dash bargraph (slanted segments, cyan, violet, pink as they climb), MENU › LARGE's
-  too. A neon rule (pink, violet, cyan) under the header and over the footer; REC a red light, glowing.
-- **HOME:** a highway: the selected lane a neon sign (its colour into violet), the others asphalt with the lane's paint
-  between them; a step a lit tube, nothing a dim dash; the playhead a cyan laser and on the selected lane the car (24 x 8,
-  after the hardware test: 2x hid too many steps) in a dark outline, its nose at the playhead, its light trails back over
-  the steps just played.
-- **MIXER, PERFORM:** VU columns (cyan, violet, pink, gold), LEVEL's cap white; a muted track no signal: VHS snow (MUTE;
-  selected: dark snow on its band).
-- **The scope** (HOME tapped on HOME; an engine's EDIT without a chart): the sound as the skyline: the wave a ridge of
-  vector mountains over the horizon, the striped sun behind it swelling with how loud it is, the grid floor running
-  toward the viewer. CRYPT's (2.5, after the user's Ossuary synth): six creatures in a row, a track's each, always the
-  same (1 a skull, 2 a ghost, 3 a candle, 4 a witch, 5 a hooded monk, 6 a demon), bone in tiny ASCII ramp glyphs
-  (`ui_crypt.c` `cr_creature`, their art in `tools/gen_sprites.py`), the track's number under each: a track playing
-  surges out of the dark (its glyphs up the ramp), its eyes burning in its colour, the candle's flame flickering, fuller
-  the louder; loud, its rows slip sideways and its glyphs break; silent, a faint outline; muted, its eyes crossed out
-  (MENU › LARGE's strip: the fire of before, the wave burning up from the foot). SKIFF's (2.5, `ux.skiff`): the logo's
-  sea (design/logo/make_logo.py): 18 columns of rounded cells, the tracks' colours in bands (track 1 at the left), each
-  band's swell as high as its track is loud and rolling on, a muted or silent track's band grey; the logo's skiff
-  sailing across over and over, on the highest crest under it.
-- **MENU:** an arcade's high score table: ranks 1ST..6TH, slanted, in the tracks' colours; dotted leaders; values cyan;
-  the selected row and tab a sunset bar. The dialog: night glass in a double neon frame, the page under it paused like a
-  tape (every other row darker); CANCEL lit cyan, the action red neon. The splash: the striped sun between palms, the
-  grid floor, the car.
-- **The graphs:** every curve glows (`cv_line_t`: a ring out of it on the background only). ENV over the sun's bands, its
-  points sparkles; LFO a ridge of vector mountains, a white-hot trail into a sparkle where it is now; DELAY's echoes on the
-  grid toward a dim sun, ghosting wider; FLT and DUCK over the sun's bands, and (phase 9) DRIVE's curve, FLANGER's and PHASER's
-  response and REVERB's tail (its reflections lit tubes, DAMP's share violet), sparkles at DRIVE's ends and at the
-  chorus copy's, a ghost behind it its FEEDBACK; GLOBAL, FX's sends, LANES and WHEEL VU columns;
-  SLICER, the piano roll's notes, the drum grid's hits and the step tiles lit tubes; the cursor a cyan laser.
-- **The SEQ pages:** PATTERN's steps lit tubes, the cursor a laser under them; the roll's playhead a laser; a list's
-  selected row a sunset bar (AUTOMATION, the presets), AUTOMATION's values cyan on dotted leaders; the pool's tiles glass,
-  the pick a dusk; SONG's band its colour into violet, the entry playing a lit tube.
-
-**QUARK** (THEME, particle physics; design/mock_quark.py A COLLIDER, the user's pick, with all four motifs: beams and
-collisions, dark matter, the hazard sign, the polar scope; `ui_quark.c`, its circles on `sine_i`):
-- **The colour charges:** the six tracks red, green, blue and their anticolours cyan, magenta, yellow; values and curves
-  cyan, the one active thing gold. Skiff's Barlow faces.
-- **The cells:** a card is the periodic table's cell: bracket corners, the knob's number top right where the label leaves
-  room, the gauge energy levels (a dot every 4 px); the hot cell cyan. The panel in an instrument's bracket corners;
-  dotted rules under the header and over the footer; REC a red nucleus.
-- **HOME:** the lanes beam pipes (the selected one a beam, its colour faint, its walls lit; the others two rails); a note
-  a bunch of particles, spent (a ring) once played this bar, a tie its trail; the playhead the beam line, dotted gold, and
-  on the selected lane a collision whose tracks fly out a new way each step.
-- **MIXER, PERFORM:** the level a calorimeter tower (its cells the energy deposited, a gold cap); a muted track dark
-  matter: a dotted, empty tower (DARK), a dotted outline round its row.
-- **MENU:** an instrument's settings: the values readouts in brackets on dotted leaders, the row a cyan tint in corners,
-  its value gold. The dialog: gold corners, what can't be undone under the radiation sign, CANCEL cyan, the action in
-  red brackets. The splash: an atom in a collision's tracks.
-- **The graphs:** ENV a Monte Carlo fill under the curve, its points nuclei, DECAY's and RELEASE's half-lives written
-  on it; LFO the orbit and its projection (the electron's height drawn out as the wave, dashed to where it is now);
-  DELAY a decay chain; FLT and DUCK Monte Carlo fills, and (phase 9) DRIVE's curve (a nucleus on its top, the electron at
-  its sine's end), FLANGER's and PHASER's response and REVERB's tail (its reflections towers, DAMP's share sparse);
-  CHORUS's copy ends in the electron, its FEEDBACK copy dotted; GLOBAL, FX's sends, LANES, WHEEL and SLICER calorimeter towers;
-  the roll's notes bubble tracks from their vertex (its cursor in gold corners); the drum grid's hits and PATTERN's steps
-  bunches. The scope (HOME tapped on HOME; 1.3.3, Q6): the 1.2 tour video's event display, live: each note a track
-  plays a collision at the vertex, three particles flying out in the track's colour and curling in the field; (2.5)
-  they live as long as the note sounds: lit while it plays, fading with its release (a hit's as it rings out), gone
-  with its voice (a sounding voice an event; UNISON's and MONO's one); round the beam pipe's rings the calorimeter,
-  eight towers a track, as loud as the track is; the vertex gold, brighter just after a hit. (It replaced Q5's wave
-  wrapped round the detector.)
+**The scope** (HOME tapped on HOME; an engine's EDIT without a chart): HI-CON a plain scope. SKIFF's (2.5,
+`ux.skiff`): the logo's sea (design/logo/make_logo.py): 18 columns of rounded cells, the tracks' colours in bands (track 1 at the left), each band's swell as high as its track is loud and rolling on, a muted or silent track's band grey; the logo's skiff sailing across over and over, on the highest crest under it.
 
 **The web editor looks like the unit** (1.0; `design/editor_looks.png` A BLOCKS, the user's pick over a softer app
 look): the night, each section a tile, white values, Barlow Condensed for headings, labels and values, each track its
 colour (the track buttons, the mixer's strips, the Song tab's rows), the sliders and the steps in the selected track's.
-Once connected it follows the unit's THEME: SKIFF and HI-CON dark, PAPER light (cream tiles, ink), CRYPT (stone, bone,
-amber headings), NEON (glass, pink headings glowing) or QUARK (a detector's dark, cyan headings on a dotted rule), each
-with its tracks' colours; before that, the system's light or dark (`web/editor.html`, `data-theme`; colours only as
-tokens). (#27) In THEME CUSTOM the editor's tokens are the set's colours and its look's faces stay (`customTokens`);
+Once connected it follows the unit's THEME: SKIFF and HI-CON dark, each with its tracks' colours; before that, the system's light or dark (`web/editor.html`, `data-theme`; colours only as
+tokens). (#27) In THEME CUSTOM the editor's tokens are the set's colours (`customTokens`);
 Settings › Device display edits the set: eleven colour wells, Look, Start from… (a THEME's own colours), shown on the
 device as they change (RAM only), Save, Revert, Remove, and a warning for colours hard to read (nothing is refused).
 
@@ -685,7 +614,6 @@ read every 400 ms while it is there. No firmware of its own and no setting: it w
 | Name | The sound (M) over its engine (S), from x 28 |
 | Step cells | 16 cells of 6×16 px from x 100, a 2 px gap, 2 px more between beats; an empty step is a LINE block |
 | Playhead | A 1 px line before the step playing |
-| MENU › LARGE (2.5, #97, the user's 8C) | Under the tall cards the strip names the six sounds, two columns of three, the selected one a band of its colour, each theme's lanes as HOME's (`ui_graph.c` `graph_names`); HOME tapped: the scope, as before. Redrawn on a change (`home_sig`), not every other frame as the scope. Before, LARGE showed the scope there and the footer named the selected sound only: a reporter lost the instrument list |
 
 **Still open:**
 - the 20 MHz LCD clock, `LCD_BAUD=2`, to try on hardware.

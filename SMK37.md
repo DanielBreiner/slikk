@@ -114,7 +114,7 @@ loader 7,859 B (the limit: 7,936 B, below).
   PRESETS, and K5..K8 are KNOB 1..4. This is a bring-up default, and HARDWARE CALIBRATION (OCTAVE- + OCTAVE+ at
   power-on) re-teaches it. The knobs use Skiff's own detent decoder, with its frame constants retimed for the SMK's
   625 scans a second (the FM-1 does about 909). SHIFT's map names the controls as the SMK prints them (K4, BT,
-  SEQ REC, ...), and MENU > LARGE's knob pills say K5..K8. The play button is printed with a play sign, which the
+  SEQ REC, ...). The play button is printed with a play sign, which the
   screen's fonts don't have, so the map calls it PLAY.
 - **MASTER on K1:** a virtual pot, 24 steps a detent. The header says its level while it turns (`MASTER 70%`), and
   the settings keep it once it rests 1.5 s, so it comes back at power-on.

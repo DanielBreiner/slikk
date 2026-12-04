@@ -183,11 +183,11 @@ async function editorMock() {
   const names = [];
   for (let e = 0; e < info.nengines; e++) names.push(E.parse[E.CMD.NAMES](await rq(E.req.names(e))).names);
   let prefs = await E.readDevicePreferences(rq, info, names);
-  ok(info.uiCaps === 25 && prefs.palettes.length === 6 && prefs.palettes[0] === "SKIFF" && prefs.palettes[1] === "HI-CON" && prefs.palettes[2] === "PAPER" && prefs.palettes[3] === "CRYPT" && prefs.palettes[4] === "NEON" && prefs.palettes[5] === "QUARK",
+  ok(info.uiCaps === 25 && prefs.palettes.length === 2 && prefs.palettes[0] === "SKIFF" && prefs.palettes[1] === "HI-CON",   /* ((the relayout) PAPER CRYPT NEON QUARK gone) */
      "editor: preference capabilities (palette, favorites, (#27) COLORS) and palette names");
-  const pal = E.parse[E.CMD.UI_SET](await rq(E.req.uiSet(0, 2)));
-  ok(pal.rc === 0 && pal.palette === 2, "editor: display preference 0 (palette) round trip");
-  ok(E.parse[E.CMD.UI_SET](await rq(E.req.uiSet(0, 6))).rc === 1, "editor: out-of-range palette refused");   /* (5: QUARK) */
+  const pal = E.parse[E.CMD.UI_SET](await rq(E.req.uiSet(0, 1)));
+  ok(pal.rc === 0 && pal.palette === 1, "editor: display preference 0 (palette) round trip");
+  ok(E.parse[E.CMD.UI_SET](await rq(E.req.uiSet(0, 2))).rc === 1, "editor: out-of-range palette refused");   /* (1: HI-CON) */
   ok(E.parse[E.CMD.UI_SET](await rq(E.req.uiSet(1, 1))).rc === 2, "editor: the retired font weight answers not supported");
   ok(E.parse[E.CMD.FAV_SET](await rq(E.req.favSet(info.nengines, 31, true))).rc === 1, "editor: empty user slot cannot be favorited");
   await rq(E.req.favSet(0, 0, true));
@@ -224,37 +224,37 @@ async function editorMock() {
   const none = await E.readDevicePreferences(() => { throw new Error("unexpected request"); }, { uiCaps: 0 }, []);
   ok(none === null, "editor: old firmware receives no unsupported preference requests");
   {   /* (Skiff #27) COLORS (39): THEME CUSTOM on the mock as the firmware has it (tests/editor_test.c custom_colors) */
-    const set = E.PAL_BUILTIN[5].c.map((x, i) => (i === 0 ? 0x0841 : x));
+    const set = E.PAL_BUILTIN[1].c.map((x, i) => (i === 0 ? 0x0841 : x));
     let c = E.parse[E.CMD.COLORS](await rq(E.req.colors()));
     ok(E.CMD.COLORS === 39 && c.rc === 0 && !c.stored && !c.active && c.c.length === 11,
        "editor: COLORS (#27): none stored, eleven colours (22 bytes in pack7)");
-    c = E.parse[E.CMD.COLORS](await rq(E.req.colors(0, 5, set)));
-    ok(c.rc === 0 && !c.stored && m.state.custom.preview && m.state.custom.preview.look === 5 && m.state.palette === prefs.state.palette,
+    c = E.parse[E.CMD.COLORS](await rq(E.req.colors(0, 1, set)));
+    ok(c.rc === 0 && !c.stored && m.state.custom.preview && m.state.custom.preview.look === 1 && m.state.palette === prefs.state.palette,
        "editor: COLORS op 0 shows a set in a look, stores nothing");
-    c = E.parse[E.CMD.COLORS](await rq(E.req.colors(1, 4, set)));
-    ok(c.rc === 0 && c.stored && c.active && c.look === 4 && c.c.join() === set.join() && m.state.palette === 4,
-       "editor: COLORS op 1 stores the set and uses it, in its look (NEON)");
+    c = E.parse[E.CMD.COLORS](await rq(E.req.colors(1, 0, set)));
+    ok(c.rc === 0 && c.stored && c.active && c.look === 0 && c.c.join() === set.join() && m.state.palette === 0,
+       "editor: COLORS op 1 stores the set and uses it, in its look (SKIFF)");
     let pr = await E.readDevicePreferences(rq, info, names, prefs, true);
-    ok(pr.palettes.length === 7 && pr.palettes[6] === "CUSTOM" && pr.state.palette === 6 && pr.colors.stored && pr.colors.look === 4,
+    ok(pr.palettes.length === 3 && pr.palettes[2] === "CUSTOM" && pr.state.palette === 2 && pr.colors.stored && pr.colors.look === 0,
        "editor: THEME CUSTOM listed last, in use after a store");
     await rq(E.req.uiSet(0, 1));
     pr = await E.readDevicePreferences(rq, info, names, pr);
-    ok(pr.state.palette === 1 && pr.palettes.length === 7 && pr.colors.stored && !pr.colors.active,
+    ok(pr.state.palette === 1 && pr.palettes.length === 3 && pr.colors.stored && !pr.colors.active,
        "editor: another THEME keeps the set (CUSTOM still listed)");
-    ok(E.parse[E.CMD.UI_SET](await rq(E.req.uiSet(0, 6))).palette === 6 && m.state.palette === 4,
-       "editor: UI_SET 6 is CUSTOM again, in its look");
+    ok(E.parse[E.CMD.UI_SET](await rq(E.req.uiSet(0, 2))).palette === 2 && m.state.palette === 0,
+       "editor: UI_SET 2 is CUSTOM again, in its look");
     const long = E.req.colors(1, 0, set);
     long[1].push(0);                                        /* (a byte more) */
     ok(E.req.colors(1, 0, set)[1].length === 28 && E.parse[E.CMD.COLORS](await rq([E.CMD.COLORS, [1, 0, 3]])).rc === 1 &&
-       E.parse[E.CMD.COLORS](await rq(E.req.colors(1, 6, set))).rc === 1 &&
+       E.parse[E.CMD.COLORS](await rq(E.req.colors(1, 2, set))).rc === 1 &&
        E.parse[E.CMD.COLORS](await rq(long)).rc === 1 &&
        E.parse[E.CMD.COLORS](await rq([E.CMD.COLORS, [2, 0]])).rc === 1 && m.state.custom.flags === 3,
        "editor: a short or long COLORS, a look past the themes, op 2 with a byte more: rc 1, the set kept");
     c = E.parse[E.CMD.COLORS](await rq(E.req.colors(2)));
     pr = await E.readDevicePreferences(rq, info, names, pr, true);
-    ok(c.rc === 0 && !c.stored && pr.palettes.length === 6 && pr.state.palette === 4,
+    ok(c.rc === 0 && !c.stored && pr.palettes.length === 2 && pr.state.palette === 0,
        "editor: COLORS op 2 removes the set: CUSTOM gone, THEME the look's own");
-    ok(E.parse[E.CMD.UI_SET](await rq(E.req.uiSet(0, 6))).rc === 1, "editor: no set, no CUSTOM (UI_SET 6: rc 1)");
+    ok(E.parse[E.CMD.UI_SET](await rq(E.req.uiSet(0, 2))).rc === 1, "editor: no set, no CUSTOM (UI_SET 2: rc 1)");
     await rq(E.req.uiSet(0, prefs.state.palette));
     /* each theme's colours to start from == the firmware's: tools/gen_ui_palettes.py's own output, made here (a build/gen is only
        as new as the last build in its tree; an old one failed this check on a clean checkout) */
@@ -273,20 +273,21 @@ async function editorMock() {
     ok(E.PAL_BUILTIN.every((b) => !E.colorWarnings(b.c).length) &&
        E.colorWarnings([0x0841, 0x18c3, 0x0861, ...E.PAL_BUILTIN[0].c.slice(3)]).some((x) => x.a === "TEXT" && x.b === "BG"),
        "editor: no theme of the device's gets a warning; TEXT on BG unreadable does");
-    const tk = E.customTokens(E.PAL_BUILTIN[2].c);
+    const light = [0xf77c, 0xe6d9, 0x20e3, 0x0aa8, 0xa9c1, 0x0aa8, 0x0aa8, 0x0aa8, 0x0aa8, 0x0aa8, 0x0aa8];   /* (PAPER's, before the relayout) */
+    const tk = E.customTokens(light);
     ok(tk["--bg"] === E.hex565(0xf77c) && tk["--t6"] === E.hex565(0x0aa8) && tk["--head"] === E.hex565(0x0aa8) &&
-       tk["color-scheme"] === "light" && E.customTokens(E.PAL_BUILTIN[5].c)["color-scheme"] === "dark" &&
+       tk["color-scheme"] === "light" && E.customTokens(E.PAL_BUILTIN[1].c)["color-scheme"] === "dark" &&
        [0, 0x0841, 0xffff, 0x4e9f, 0xf77c].every((x) => E.from565hex(E.hex565(x)) === x) && E.luma565(0xf77c) > 128 &&
        E.mix565(0x0000, 0xffff, 50) === 0x8410,
        "editor: CUSTOM's tokens (BG, the tracks, THEME for headings, light or dark), RGB565 <-> #rrggbb, gfx.c's mix and luma");
   }
   if (!E.readDeviceMenu) console.log(`${"editor: MENU settings (this editor has none)".padEnd(64)} skip`);
   else {   /* the MENU settings (1.0.4): INFO 4E 01 count, MENU_DESC (72), MENU_SET (73) */
-    ok(info.menuCount === 19 && info.menuCount === E.MENU.length,
-       "editor: INFO advertises the MENU settings (4E 01 19: Skiff's; STYLE and FX LATCH gone, (#27) PLAYHEAD, (2.0) RETURN, (2.5) KEEP SENDS)");
+    ok(info.menuCount === 17 && info.menuCount === E.MENU.length,
+       "editor: INFO advertises the MENU settings (4E 01 17: Skiff's; STYLE, FX LATCH, LARGE and (#27) PLAYHEAD gone, (2.0) RETURN, (2.5) KEEP SENDS)");
     const items = await E.readDeviceMenu(rq, info);
     const byName = (n) => items.find((d) => d.name === n);
-    ok(items.length === 19 && items.map((d) => d.id).join() === E.MENU.map((x) => x.id).join() &&
+    ok(items.length === 17 && items.map((d) => d.id).join() === E.MENU.map((x) => x.id).join() &&
        items.map((d) => d.name).join() === E.MENU.map((x) => x.name).join() &&
        items.every((d) => d.kind === 0 && d.min === 0 && d.names.length === d.max - d.min + 1) &&
        items[0].name === "THEME" && eq(items[0].names, prefs.palettes) && items[0].value === m.state.palette &&
@@ -295,14 +296,14 @@ async function editorMock() {
        "editor: MENU_DESC lists every setting, its value names and value");
     ok(items.every((d, i) => d.tab === E.MENU[i].tab && d.tabName === E.MENU_TABS[d.tab]),
        "editor: MENU_DESC gives each setting's tab on the device, after its names");
-    ok(E.parse[E.CMD.MENU_DESC](await rq(E.req.menuDesc(19))).id === 127, "editor: MENU_DESC past the list answers id 127");
+    ok(E.parse[E.CMD.MENU_DESC](await rq(E.req.menuDesc(17))).id === 127, "editor: MENU_DESC past the list answers id 127");
     let r = E.parse[E.CMD.MENU_SET](await rq(E.req.menuSet(4, 3)));
-    ok(r.rc === 0 && r.id === 4 && r.value === 3 && E.parse[E.CMD.MENU_DESC](await rq(E.req.menuDesc(3))).value === 3,
+    ok(r.rc === 0 && r.id === 4 && r.value === 3 && E.parse[E.CMD.MENU_DESC](await rq(E.req.menuDesc(2))).value === 3,
        "editor: MENU_SET round trip (LEDS INV)");
     const pal = m.state.palette;
     r = E.parse[E.CMD.MENU_SET](await rq(E.req.menuSet(0, 50)));
-    ok(r.rc === 0 && r.value === 5 && E.parse[E.CMD.UI_STATE](await rq(E.req.uiState())).palette === 5,
-       "editor: MENU_SET clamps (THEME 50 -> 5, QUARK), the same setting as UI_SET 0");
+    ok(r.rc === 0 && r.value === 1 && E.parse[E.CMD.UI_STATE](await rq(E.req.uiState())).palette === 1,
+       "editor: MENU_SET clamps (THEME 50 -> 1, HI-CON), the same setting as UI_SET 0");
     r = E.parse[E.CMD.MENU_SET](await rq(E.req.menuSet(17, 9)));
     ok(r.rc === 0 && r.id === 17 && r.value === 4, "editor: MENU_SET clamps (SCREEN OFF 9 -> 60 MIN)");
     await rq(E.req.menuSet(17, 3));

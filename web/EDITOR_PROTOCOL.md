@@ -893,8 +893,9 @@ weight and no longer sets it), bit 2 reserved for a MIDI monitor, bit 3 favorite
 | 39 COLORS (Skiff #27) | none, or op [, look, pack7 colours] | rc, flags, look, pack7 colours (THEME CUSTOM, below) |
 
 UI_SET ids: 0 palette (0..count-1, the order of UI_PALETTES: GREY GREEN AMBER ICE VIOLET ROSE PAPER
-HI-CON NIGHT MONO; 1.0.2: GREY is the MONO of 1.0.1, MONO a new black and white palette; Skiff: SKIFF HI-CON PAPER
-CRYPT NEON QUARK, and (#27) CUSTOM last while a set is stored), 1 font (retired: rc 2), 2 reserved, 3 preset filter (0 all, 1 favorites). Unsupported state
+HI-CON NIGHT MONO; 1.0.2: GREY is the MONO of 1.0.1, MONO a new black and white palette; Skiff: SKIFF HI-CON (the
+relayout removed PAPER CRYPT NEON QUARK; a stored id of one loads as SKIFF), and (#27) CUSTOM last while a set is
+stored), 1 font (retired: rc 2), 2 reserved, 3 preset filter (0 all, 1 favorites). Unsupported state
 fields are 127.
 Both u28 signatures are four least-significant-first 7-bit bytes; compare them
 to refresh changed favorites and user slots. Factory references use stable
@@ -998,10 +999,10 @@ MENU › DISPLAY › THEME has the user's colours as its last value, CUSTOM, onc
 Felucca 1.6's CUSTOM palette and its PALETTE_GET / PALETTE_SET by Leo Kuroshita; Skiff's 80 is PERFORM, so here one
 command does both). A set is eleven colours: BG SURF TEXT THEME ACCENT, then the six tracks' (T1..T6), each RGB565,
 22 bytes low byte first as the device stores them and sent as pack7 (26 bytes; Felucca sends three 7-bit bytes a
-colour, which costs the FM-1 more code), and a look: the built-in THEME (0..5, the order of
-`UI_PALETTES`) whose faces and widgets it wears (CRYPT's pixel letters and skulls, NEON's chrome and sun, QUARK's
-brackets; SKIFF, HI-CON and PAPER: BLOCKS). The device derives the other tokens from the five as for its own palettes
-(`firmware/src/gfx.c` `palette_set`); a look's art keeps its own colours (CRYPT's flame, NEON's sun bands). `uiCaps`
+colour, which costs the FM-1 more code), and a look: the built-in THEME (0..1, SKIFF HI-CON, the order of
+`UI_PALETTES`) whose faces and widgets it wears: BLOCKS, both (the relayout: PAPER CRYPT NEON QUARK, and with them
+their own faces and art, gone). The device derives the other tokens from the five as for its own palettes
+(`firmware/src/gfx.c` `palette_set`). `uiCaps`
 bit 4 says the device has it; firmware without it answers no COLORS.
 
 | cmd | Request args | Reply args |
@@ -1066,16 +1067,16 @@ is told: no list of settings is fixed in the editor. INFO advertises `4E 01 coun
   A tab may hold items with no value that are not offered (this firmware: SYSTEM also holds CALIBRATION and ABOUT).
   For a kind it does not know, an editor cannot find the tab (it does not know that kind's bytes).
 
-This firmware (count 19; tabs 0 DISPLAY, 1 CONTROL, 2 AUDIO, 3 SYSTEM; 1.0.5 had the first 12, 1.1 the first 15, 1.2
+This firmware (count 17; tabs 0 DISPLAY, 1 CONTROL, 2 AUDIO, 3 SYSTEM; 1.0.5 had the first 12, 1.1 the first 15, 1.2
 before SCALE LEDS the first 16, before SCREEN OFF the first 17; Skiff before #27 the first 16, 2.0 to 2.2 the first 18; the SMK-37 build has
-KEY VELOCITY, id 18, before PLAYHEAD and no LEDS). (Skiff U2) STYLE, id 1, and FX LATCH, id 7, are retired:
+KEY VELOCITY, id 18, before RETURN and no LEDS). (Skiff U2) STYLE, id 1, and FX LATCH, id 7, are retired:
 BLOCKS is the only look, and a locked FX layer (SHIFT + FX) latches. (The relayout) LARGE, id 2, is retired too: one
-layout for every screen. Their ids stay unused (a MENU_SET to one answers rc 1), and the indexes after them are lower
+layout for every screen; and PLAYHEAD, id 19, with the themes that drew a figure at the playhead. Their ids stay unused (a MENU_SET to one answers rc 1), and the indexes after them are lower
 than before:
 
 | index | id | name | kind | values (min 0) | default | tab |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0 | 0 | THEME (Felucca's COLOR) | 0 | 0..5: SKIFF HI-CON PAPER CRYPT NEON QUARK (the order of `UI_PALETTES`); (#27) 6 CUSTOM while a set is stored | SKIFF (a new unit) | 0 DISPLAY |
+| 0 | 0 | THEME (Felucca's COLOR) | 0 | 0..1: SKIFF HI-CON (the order of `UI_PALETTES`; the relayout removed PAPER CRYPT NEON QUARK); (#27) 2 CUSTOM while a set is stored | SKIFF (a new unit) | 0 DISPLAY |
 | 1 | 3 | ANIM | 0 | 0 ON, 1 OFF | ON | 0 DISPLAY |
 | 2 | 4 | LEDS | 0 | 0 OFF, 1 DIM LO, 2 DIM HI, 3 INV (darkest first, as the menu steps them) | DIM HI | 0 DISPLAY |
 | 3 | 5 | HOLD | 0 | 0 "0.3 s", 1 "0.4 s", 2 "0.5 s", 3 "0.6 s" | 0.4 s | 1 CONTROL |
@@ -1090,12 +1091,8 @@ than before:
 | 12 | 15 | RESTORE LAST | 0 | 0 ON, 1 OFF (1.2) | ON | 3 SYSTEM |
 | 13 | 16 | SCALE LEDS | 0 | 0 OFF, 1 ON (1.2) | OFF | 1 CONTROL |
 | 14 | 17 | SCREEN OFF | 0 | 0 NEVER, 1 "5 MIN", 2 "15 MIN", 3 "30 MIN", 4 "60 MIN" (1.1.5) | 30 MIN | 0 DISPLAY |
-| 15 | 19 | PLAYHEAD | 0 | 0 THEME, 1 LINE (Skiff #27) | THEME | 0 DISPLAY |
-| 16 | 20 | RETURN | 0 | 0 SNAP, 1 "1 BEAT", 2 "1 BAR" (Skiff 2.0) | 1 BAR | 1 CONTROL |
-| 17 | 21 | KEEP SENDS | 0 | 0 OFF, 1 ON (Skiff 2.5): ON, a sound load keeps the track's CHORUS DELAY REVERB sends | OFF | 1 CONTROL |
-
-PLAYHEAD (id 19, Skiff #27): THEME draws the THEME's figure at the playhead on HOME's selected lane (CRYPT's torch,
-NEON's car, QUARK's collision), LINE the playhead's line only; SKIFF, HI-CON and PAPER draw no figure either way.
+| 15 | 20 | RETURN | 0 | 0 SNAP, 1 "1 BEAT", 2 "1 BAR" (Skiff 2.0) | 1 BAR | 1 CONTROL |
+| 16 | 21 | KEEP SENDS | 0 | 0 OFF, 1 ON (Skiff 2.5): ON, a sound load keeps the track's CHORUS DELAY REVERB sends | OFF | 1 CONTROL |
 
 The device's AUDIO tab shows SPEAKER EQ, USB LEVEL, CLICK, CLICK LEVEL, COUNT-IN (index 6, 7, 9, 10, 11).
 CLICK: the metronome while the transport runs: OFF, REC (while a track is armed), ON (always); CLICK LEVEL its

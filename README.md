@@ -177,7 +177,7 @@ Edge, over USB MIDI).
 | **Sound** | per track: an envelope (in milliseconds or note values) and a second one for modulation (ENV 2), an LFO (free or synced to the tempo), one MOD page for where they go (the LFO's four depths, the envelope's three, a 4-slot modulation matrix), DIST in five types (INSERT's SOFT, HARD, FOLD, CRUSH, FUZZ) with a TONE, an INSERT (drives, a bitcrusher, phaser, flanger, chorus, (2.5) a filter from low-pass to high-pass) with MIX, the SLICER (16 patterns), DUCK (sidechain), SPREAD (the voices across the stereo field); a drum kit's lanes tuned, their decay set and (2.0) panned one by one; arpeggiator (14 modes), chord keys (9 chords, 5 voicings, (2.5) strummed), 16 scales; MONO, LEGATO, UNISON, glide |
 | **Effects** | chorus (CHORUS, FLANGER or PHASER, with FEEDBACK), delay and reverb (ROOM, SPRING or a stereo HALL) as sends; (2.5) the delay MONO, STEREO or PING, each track's PAN reaching it, and with STEREO or PING the chorus's CHORUS and FLANGER in stereo |
 | **Memory** | 4 projects, 32 user sounds, 3 user sample slots; the music comes back at power-on (RESTORE LAST); 6 levels of undo |
-| **Screen** | 240 × 240 colour; a graph on every page; HOME held shows every control's job; 6 themes and colours of your own; LARGE mode with tall cards |
+| **Screen** | 240 × 240 colour; a graph on every page; HOME held shows every control's job; 2 themes and colours of your own; one pixel font |
 | **MIDI and USB** | USB MIDI in and out, TRS MIDI in; (2.2) everything the tracks play goes out on their channels (steps, arp, chords, ratchets), MIDI clock and Start / Stop out, a track as an external synth's (EXT), knob CCs out, remote buttons ((2.5) and knobs), a channel for the selected track, TRS-to-USB thru, Song Position in; clock from inside, USB or TRS; MIDI LEARN for any knob; Program Change; a stereo USB audio input to record the master on a computer ([MIDI implementation](#midi-implementation)) |
 | **Editor** | in the browser: sounds, steps, the mixer, the song lists, scenes and pattern pool, projects, the DRUM-X kit, the settings, PLAY, STOP and REC |
 | **Audio** | 44.1 kHz |
@@ -286,8 +286,6 @@ the modulators make it bite).
 </tr>
 </table>
 
-![OPERATOR in CRYPT, NEON and QUARK](docs/img/fm6_themes.png)
-
 ### Sound: every page draws what it does
 
 <table>
@@ -325,14 +323,10 @@ the modulators make it bite).
 
 ### Themes
 
-MENU › THEME: **SKIFF** (each track its own colour), **HI-CON**, **PAPER**, **CRYPT** (stone, amber and pixel letters,
-the graphs as ASCII art, torches and skulls), **NEON** (synthwave: chrome numbers, neon, the striped sun and the grid,
-a car on HOME's highway) and **QUARK** (particle physics: beams and collisions, nuclei, calorimeter towers):
-
-![HOME in the six themes: SKIFF, HI-CON, PAPER, CRYPT, NEON, QUARK](docs/img/themes.png)
-
-**CUSTOM** takes your own colours from the web editor (a theme's five and the six tracks'), in the look of any of
-them. MENU › DISPLAY › PLAYHEAD LINE leaves HOME's playhead a line, without the torch, the car or the collision.
+MENU › DISPLAY › THEME: **SKIFF** (each track its own colour, the default) or **HI-CON** (high contrast). Both draw
+the same bold pixel letters. **CUSTOM**, last, takes your own colours from the web editor (a theme's five and the six
+tracks'), in the look of SKIFF or HI-CON. A unit saved on PAPER, CRYPT, NEON or QUARK (removed in 2026-12) starts on
+SKIFF.
 
 ### The web editor
 
@@ -478,11 +472,10 @@ the page: click or tap the buttons and keys, drag or scroll a knob, Shift-click 
   (every list emptied, the patterns kept; SAVE held puts the song back) and CLEAR TRACKS (every track's steps, the
   sounds kept, each pattern kept in SAVE › PATTERNS to load back); the two CLEARs ask first. MENU › CONTROL › KEEP SENDS ON: a
   new sound keeps the track's CHORUS, DELAY and REVERB
-- **Screen and LEDs:** the BLOCKS look in Barlow Condensed with Fukiai icons; six themes; MENU › LARGE for tall
-  cards ((2.5, #97) HOME's six sounds named under them); messages say the way out; idle buttons glow, what can be
+- **Screen and LEDs:** the BLOCKS look in a bold pixel font with Fukiai icons; two themes (SKIFF, HI-CON) and
+  CUSTOM; one layout for every screen; messages say the way out; idle buttons glow, what can be
   pressed breathes, never blinks. (2.5) Where PRESETS does something special, a card of its own says what (DELAY's
-  MODE, PATTERN's DIR, INSERT's MIX); HOME tapped shows each theme's own view of the voices (QUARK's particles, SKIFF's
-  sea and boat, CRYPT's creatures)
+  MODE, PATTERN's DIR, INSERT's MIX); HOME tapped shows the voices: SKIFF its sea and boat, HI-CON a plain scope
 - **USB and MIDI:** class-compliant MIDI in and out, TRS MIDI in, a stereo USB audio input to record the
   master on a computer; channels 1–6 play tracks 1–6 (MENU › MIDI IN CH1-6), and (1.3) each track can listen on a
   channel of its own (MENU › MIDI › T1–T6 CHANNEL); clock from internal, USB or TRS. (2.2) **NOTES OUT ALL**: every note
@@ -679,8 +672,8 @@ and BREAK 1.1's own break.
 
 ## Menu
 
-Hold **HOME** and let it go for the menu. It is in five tabs: **DISPLAY** (THEME, PLAYHEAD, LARGE, ANIM, LEDS,
-SCREEN OFF, HINTS), **CONTROL** (HOLD, KNOB ACCEL, BPM LOCK, SCALE LEDS, STEP PREVIEW, RETURN, KEEP SENDS), **AUDIO** (SPEAKER EQ,
+Hold **HOME** and let it go for the menu. It is in five tabs: **DISPLAY** (THEME, ANIM, LEDS, SCREEN OFF,
+HINTS), **CONTROL** (HOLD, KNOB ACCEL, BPM LOCK, SCALE LEDS, STEP PREVIEW, RETURN, KEEP SENDS), **AUDIO** (SPEAKER EQ,
 USB LEVEL, CLICK, CLICK LEVEL, COUNT-IN, TUNE, SYNC OUT, SYNC PPQN, SYNC INVERT), **SYSTEM** (RESTORE LAST, CPU, CPU CLOCK, HARDWARE CALIBRATION, RESET
 SETTINGS, ABOUT) and **MIDI** (CLOCK, CLOCK OUT, MIDI IN, AUTO CHANNEL, T1–T6 CHANNEL, NOTES OUT, CC OUT, THRU, REMOTE,
 MIDI LEARN, LEARN CLEAR); a tab of more than six rows scrolls.
@@ -692,18 +685,10 @@ every setting back as a new unit has it. The web editor's Settings tab reads and
 <details>
 <summary><b>Every setting</b></summary>
 
-- **THEME:** SKIFF (each track its own colour), HI-CON (high contrast), PAPER (light), CRYPT (a dungeon synth's:
-  stone, amber, pixel letters, the graphs as ASCII art, torches and skulls), NEON (synthwave: chrome numbers, neon,
-  the striped sun and the grid, a car on HOME's highway) or QUARK (particle physics: beams and collisions, nuclei,
-  calorimeter towers, the tracks the colour charges); the web editor follows it; and CUSTOM, last, once the web
-  editor has stored colours of your own (1.4). A unit on a palette of before that is gone (GREY, GREEN, AMBER, ICE,
-  VIOLET, ROSE, NIGHT, MONO) starts on SKIFF
-- **PLAYHEAD** (1.4): THEME (default) or LINE: HOME's playhead a plain line, without the theme's torch, car or
-  collision
-- **LARGE:** OFF or ON: on HOME and the value pages the four knob cards grow tall, marked K1–K4, with
-  larger labels and values about twice the size; the graph below becomes a strip (2.5, #97: on HOME the six tracks'
-  sounds, two columns; HOME tapped: the scope). Lists, the piano roll,
-  the drum grid and the quick layers keep their layout with larger labels
+- **THEME:** SKIFF (each track its own colour, the default) or HI-CON (high contrast); the web editor follows it;
+  and CUSTOM, last, once the web editor has stored colours of your own (1.4), in the look of SKIFF or HI-CON. A unit
+  on a palette or theme of before that is gone (PAPER, CRYPT, NEON, QUARK, GREY, GREEN, AMBER, ICE, VIOLET, ROSE,
+  NIGHT, MONO) starts on SKIFF
 - **ANIM:** ON or OFF; OFF shows every change at once, without rolling digits, a gliding piano roll or
   the LED sweep at power-on
 - **LEDS:** OFF (no glow), DIM LO, DIM HI (default) or INV (the idle LEDs lit, the active ones dark; (2.7) REC
@@ -974,7 +959,7 @@ Skiff stands on Felucca. If it is useful to you, support Felucca's author:
   [CrispyZebra](https://github.com/hugelton/CrispyZebra), GPL-3.0); the DRUM voices and kits; the Hügelton Sample
   Pack (the drum samples, GPL-3.0-only, not CC0); the [Fukiai](https://github.com/hugelton/Fukiai) icon
   font ([MIT](LICENSES/MIT-Fukiai.txt))
-- Fonts: [Barlow Condensed](https://github.com/jpt/barlow) by The Barlow Project Authors (the screen and the editor),
+- Fonts: [Barlow Condensed](https://github.com/jpt/barlow) by The Barlow Project Authors (the editor),
   [SIL OFL 1.1](LICENSES/OFL-BarlowCondensed.txt); [Inter Tight](https://github.com/rsms/inter-tight) by The Inter Project Authors (the control card), [SIL OFL 1.1](LICENSES/OFL-InterTight.txt);
   the browser emulator's labels: [DotGothic16](https://github.com/fontworks-fonts/DotGothic16) by The DotGothic16 Project Authors, [SIL OFL 1.1](LICENSES/OFL-DotGothic16.txt)
 - Samples: [Versilian Studios](https://versilian-studios.com/) [VSCO-2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and [VCSL](https://github.com/sgossner/VCSL), CC0 1.0: the SAMPLE sets, also SLICE's PIANO ([attribution](assets/samples-cc0/ATTRIBUTION.txt))

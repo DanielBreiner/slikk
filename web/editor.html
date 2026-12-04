@@ -16,9 +16,9 @@
   /* ((Skiff 1.0) the look is the unit's BLOCKS (design/editor_looks.png A, the user's pick): the night, tiles, white
      values, Barlow Condensed (OFL, fonts/) for headings, labels and values, each track its colour, the sliders in the
      selected track's (--trk: renderTrackbar). Once connected the tokens follow the unit's THEME (renderPreferences:
-     SKIFF and HI-CON dark, PAPER light, CRYPT NEON QUARK their own, each with its tracks' colours,
-     tools/gen_ui_palettes.py); before that, the system's. Colours only here, as tokens. ((Skiff W6) DIM 4.5:1 and more
-     on BG and TILE; LINE, an input's edge, 3:1 and more on TILE) */
+     SKIFF and HI-CON dark, CUSTOM light or dark by its BG, each with its tracks' colours, tools/gen_ui_palettes.py;
+     (PAPER, CRYPT, NEON, QUARK and their looks) gone); before that, the system's. Colours only here, as tokens.
+     ((Skiff W6) DIM 4.5:1 and more on BG and TILE; LINE, an input's edge, 3:1 and more on TILE) */
   @font-face { font-family: "Barlow Condensed"; src: url("fonts/BarlowCondensed-Medium.ttf") format("truetype"); font-weight: 500;
                font-display: swap; }
   @font-face { font-family: "Barlow Condensed"; src: url("fonts/BarlowCondensed-Bold.ttf") format("truetype"); font-weight: 700;
@@ -33,21 +33,6 @@
   }
   :root[data-theme="dark"] { --bg: #0c0c0c; --tile: #1e1e1e; --raise: #2c2c2c; --hover: #3a3a3a; --fg: #ffffff; --dim: #8c8c8c;
     --line: #6e6e6e; --rec: #ff4848; --txmix: 100%; color-scheme: dark; }
-  /* (Skiff) the unit's THEME CRYPT: its dark and stone, bone text, amber headings */
-  :root[data-theme="crypt"] { --bg: #0a0705; --tile: #221810; --raise: #33251a; --hover: #45321f; --fg: #ecd6ac; --dim: #9a8868;
-    --line: #6e5a42; --rec: #e85842; --txmix: 100%; --head: #ffb020; color-scheme: dark;
-    --t1: #ec6e32; --t2: #f2b63c; --t3: #decea6; --t4: #e85842; --t5: #acac5c; --t6: #cc86b0; }
-  :root[data-theme="crypt"] h1, :root[data-theme="crypt"] h2 { font-family: ui-monospace, Consolas, Menlo, monospace; }
-  /* (Skiff) NEON: its night and glass, pink headings glowing */
-  :root[data-theme="neon"] { --bg: #0c041a; --tile: #1e0c32; --raise: #2e1650; --hover: #3e2068; --fg: #f4ecff; --dim: #a890cc;
-    --line: #7050a0; --rec: #ff4060; --txmix: 100%; --head: #ff58be; color-scheme: dark;
-    --t1: #ff40b0; --t2: #30e0ff; --t3: #ffde5a; --t4: #ff8038; --t5: #aa64ff; --t6: #50ffaa; }
-  :root[data-theme="neon"] h1, :root[data-theme="neon"] h2 { font-style: italic; text-shadow: 0 0 6px #ff58be88; }
-  /* (Skiff) QUARK: a detector's dark, cyan headings on a dotted rule, the colour charges */
-  :root[data-theme="quark"] { --bg: #03070c; --tile: #0a1520; --raise: #13243a; --hover: #1d3352; --fg: #d8f3ff; --dim: #7fa6bc;
-    --line: #3f6c8c; --rec: #ff5460; --txmix: 100%; --head: #4fd1ff; color-scheme: dark;
-    --t1: #ff5460; --t2: #46dc82; --t3: #5a8cff; --t4: #3cdcf0; --t5: #e660e6; --t6: #fadc50; }
-  :root[data-theme="quark"] h2 { border-bottom: 1px dotted var(--head); padding-bottom: 3px; }
   html { color-scheme: light dark; }
   body { margin: 0; background: var(--bg); color: var(--fg);
          font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
@@ -657,10 +642,6 @@ const PAL_ROLES = ["BG", "SURF", "TEXT", "THEME", "ACCENT", "T1", "T2", "T3", "T
 const PAL_BUILTIN = [
   ["SKIFF", 0x0841, 0x18c3, 0xffdf, 0xffdf, 0xffdf, 0xfac6, 0x2616, 0xfde0, 0x941f, 0xfb75, 0xa726],
   ["HI-CON", 0x0000, 0x2945, 0xffdf, 0xff40, 0x073f, 0xff40, 0xff40, 0xff40, 0xff40, 0xff40, 0xff40],
-  ["PAPER", 0xf77c, 0xe6d9, 0x20e3, 0x0aa8, 0xa9c1, 0x0aa8, 0x0aa8, 0x0aa8, 0x0aa8, 0x0aa8, 0x0aa8],
-  ["CRYPT", 0x0820, 0x20c2, 0xeeb5, 0xfd84, 0xfeef, 0xeb66, 0xf5a7, 0xde74, 0xeac8, 0xad6b, 0xcc36],
-  ["NEON", 0x0823, 0x1866, 0xf77f, 0xfad7, 0x371f, 0xfa16, 0x371f, 0xfeeb, 0xfc07, 0xab3f, 0x57f5],
-  ["QUARK", 0x0021, 0x08a4, 0xdf9f, 0x4e9f, 0xff0c, 0xfaac, 0x46f0, 0x5c7f, 0x3efe, 0xe31c, 0xfeea],
 ].map(([name, ...c]) => ({ name, c }));
 const rgb8 = (c) => [(c >> 11) * 255 / 31 | 0, ((c >> 5) & 63) * 255 / 63 | 0, (c & 31) * 255 / 31 | 0];   /* (as the generator's) */
 const hex565 = (c) => "#" + rgb8(c).map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -749,7 +730,6 @@ const MENU = [
   { id: 14, name: "COUNT-IN", names: ["OFF", "1 BAR", "2 BARS"], def: 0, tab: 2 }, { id: 15, name: "RESTORE LAST", names: ["ON", "OFF"], def: 0, tab: 3 },
   { id: 16, name: "SCALE LEDS", names: ["OFF", "ON"], def: 0, tab: 1 },
   { id: 17, name: "SCREEN OFF", names: ["NEVER", "5 MIN", "15 MIN", "30 MIN", "60 MIN"], def: 3, tab: 0 },
-  { id: 19, name: "PLAYHEAD", names: ["THEME", "LINE"], def: 0, tab: 0 },   /* ((Skiff #27) HOME's figure at the playhead, or the line) */
   { id: 20, name: "RETURN", names: ["SNAP", "1 BEAT", "1 BAR"], def: 2, tab: 1 },   /* ((2.0) how MOMENTARY, FX's macros, throws come back) */
   { id: 21, name: "KEEP SENDS", names: ["OFF", "ON"], def: 0, tab: 1 }];   /* ((2.5) ON: a sound load keeps CHORUS DELAY REVERB) */
 /* (Skiff W1) a step's trig condition (core.h TC_NAME; INFO 43 01 says how many) */
@@ -2651,7 +2631,7 @@ function makeMockDevice(opt = {}) {
     uiCaps: opt.legacy || opt.v3 || opt.v5 ? 0 : opt.uiCaps ?? 25,   /* ((Skiff #27) 16: COLORS) */
     custom: { flags: 0, look: 0, c: new Array(11).fill(0), preview: null },   /* ((Skiff #27) THEME CUSTOM's set) */
     palette: 0, font: 0, monitor: 0, filter: 0, bankSig: 0,
-    palettes: ["SKIFF", "HI-CON", "PAPER", "CRYPT", "NEON", "QUARK"],   // (Skiff, R1) THEME: the device's list (tools/gen_ui_palettes.py)
+    palettes: ["SKIFF", "HI-CON"],   // (Skiff, R1) THEME: the device's list (tools/gen_ui_palettes.py)
     favorites: Array.from({ length: ENG.length + 1 }, () => []),
     watch: false, v4: false, lastReq: 0,
   };
@@ -6826,10 +6806,9 @@ function applyCustom(c) {
 }
 function renderPreferences(force = false) {
   const d = dev, p = d && d.preferences;
-  const LOOK = { SKIFF: "dark", "HI-CON": "dark", PAPER: "light", CRYPT: "crypt", NEON: "neon", QUARK: "quark" };   /* (Skiff 1.0) */
   const cu = p && p.palettes[p.state.palette] === "CUSTOM" && p.colors && p.colors.stored ? p.colors : null;
-  const lk = cu && LOOK[(PAL_BUILTIN[cu.look] || {}).name];
-  const look = !p ? null : cu ? (["crypt", "neon", "quark"].includes(lk) ? lk : luma565(cu.c[0]) > 128 ? "light" : "dark") :
+  const LOOK = { SKIFF: "dark", "HI-CON": "dark" };   /* (Skiff 1.0; PAPER CRYPT NEON QUARK and their looks gone) */
+  const look = !p ? null : cu ? (luma565(cu.c[0]) > 128 ? "light" : "dark") :
     LOOK[p.palettes[p.state.palette]];                                                     /* unit's THEME; none: the system's */
   if (look) document.documentElement.dataset.theme = look;
   else delete document.documentElement.dataset.theme;
