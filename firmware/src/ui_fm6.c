@@ -249,12 +249,14 @@ static uint32_t fm_sig(void)
 }
 
 /* ------------------------------------------------------------------ the panel: the note as the engine plays it --- */
-#define FM_X0 10                                        /* the graph: x 10 .. 229, y 26 .. 119 (the canvas's) */
+#define FM_X0 10                                        /* the graph: x 10 .. 229, y 32 .. 129 (the canvas's) */
 #define FM_XW 220
 #define FM_HW 160                                       /* the held note's columns; the release the rest */
-#define FM_GY 26
-#define FM_GH 94
-#define FM_CY 124                                       /* the caption's row, 12 high */
+#define FM_GY 32                                        /* ((the relayout v3) the panel's 150 rows: the tabs 6 .. 23, */
+#define FM_GH 98                                        /* their lines 26, the graph, the caption 134 .. 145) */
+#define FM_CY 134                                       /* the caption's row, 12 high */
+#define FM_TY 6                                         /* the tabs' row, FM_TH high */
+#define FM_TH 18
 #define FM_TOP (15 << 16)                               /* levels Q16 log2 (6 dB a unit): full scale, */
 #define FM_SPAN (10 << 16)                              /* the 60 dB drawn, */
 #define FM_HEAT (10 << 16)                              /* a modulator's 60 dB of heat */
@@ -537,10 +539,10 @@ static void fm_caption(const fm_sim_t *s, const uint16_t *sh)
     cv_text_r(229, FM_CY + CAP_IN(S, 12), &AF_S, b, T_MID, T_SURF);
     if (!sh)
         return;
-    cv_text_r(129, FM_CY + CAP_IN(S, 12), &AF_S, "SINE", T_DIM, T_SURF);
-    for (j = 0; j < 12u; j++)
-        cv_rect(132 + (int32_t)j * 3, FM_CY + 3, 3, 7, sh[j]);
-    cv_text(171, FM_CY + CAP_IN(S, 12), &AF_S, "FM", T_DIM);
+    cv_text_r(143, FM_CY + CAP_IN(S, 12), &AF_S, "SINE", T_DIM, T_SURF);   /* ((the relayout v3) the key right, by */
+    for (j = 0; j < 12u; j++)                                                /* the length: the left's caption clear */
+        cv_rect(146 + (int32_t)j * 2, FM_CY + 3, 2, 7, sh[j]);
+    cv_text(173, FM_CY + CAP_IN(S, 12), &AF_S, "FM", T_DIM);
 }
 /* the operator tabs: OP1 .. OP6 outlined, the one picked in TEXT; under each its line's colour (a carrier's: the
  * ramp: it shows the heat); TONE: the ratio beside the number */
@@ -553,13 +555,13 @@ static void fm_tabs(const fm_sim_t *s, const uint16_t *sh, int ratios)
         int on = k == sel, live = s->live >> k & 1u;
         uint16_t ink = on ? T_TEXT : live ? T_MID : T_DIM;
         char b[8];
-        cv_frame(x, 4, 34, 17, on ? T_TEXT : T_DIM);
+        cv_frame(x, FM_TY, 34, FM_TH, on ? T_TEXT : T_DIM);
         if (on)
-            cv_frame(x + 1, 5, 32, 15, T_TEXT);
+            cv_frame(x + 1, FM_TY + 1, 32, FM_TH - 2, T_TEXT);
         if (ratios) {
             b[0] = (char)('1' + k);
             b[1] = 0;
-            cv_text_on(x + 5, 4 + CAP_IN(S, 17), &AF_S, b, ink, T_SURF);
+            cv_text_on(x + 5, FM_TY + CAP_IN(S, FM_TH), &AF_S, b, ink, T_SURF);
             if (op[FP_MODE])
                 str_cpy(b, FM_HZ[op[FP_FC] & 3u], sizeof b);
             else if (op[FP_FC])
@@ -567,20 +569,22 @@ static void fm_tabs(const fm_sim_t *s, const uint16_t *sh, int ratios)
             else
                 str_cpy(b, ".5", sizeof b);
             str_cpy(b + str_len(b), op[FP_MODE] ? "" : "x", sizeof b - str_len(b));
-            cv_text_r(x + 30, 4 + CAP_IN(S, 17), &AF_S, b, live ? T_MID : T_DIM, T_SURF);
+            if (!op[FP_MODE] && ink_w(&AF_S, b) > 30 - 5 - 6 - 4)   /* ((the relayout v3, the review's B9) "14x" */
+                b[str_len(b) - 1u] = 0;                             /* would touch the number: "14" */
+            cv_text_r(x + 30, FM_TY + CAP_IN(S, FM_TH), &AF_S, b, live ? T_MID : T_DIM, T_SURF);
         } else {
             b[0] = 'O', b[1] = 'P', b[2] = (char)('1' + k), b[3] = 0;
-            GFX_HOOK_ALIGN(x, 4, x + 34, 21, AL_HV, "FM6 operator tab name centred");
-            cv_text_in(x, 4 + CAP_IN(S, 17), 34, &AF_S, b, ink, T_SURF);
+            GFX_HOOK_ALIGN(x, FM_TY, x + 34, FM_TY + FM_TH, AL_HV, "FM6 operator tab name centred");
+            cv_text_in(x, FM_TY + CAP_IN(S, FM_TH), 34, &AF_S, b, ink, T_SURF);
         }
         if (!live)
             continue;
         if (s->car >> k & 1u) {
             uint32_t j;
             for (j = 0; j < 12u; j++)
-                cv_rect(x + 3 + (int32_t)j * 2 + (j > 5u) * 4, 23, 2, 2, sh[j]);
+                cv_rect(x + 3 + (int32_t)j * 2 + (j > 5u) * 4, FM_TY + FM_TH + 2, 2, 2, sh[j]);
         } else
-            cv_rect(x + 3, 23, 28, 2, T_TRK(k));
+            cv_rect(x + 3, FM_TY + FM_TH + 2, 28, 2, T_TRK(k));
     }
 }
 /* the handles on line l's stage ends (stages 0..3); filled: hot (0xFF none) */
@@ -725,7 +729,7 @@ static void fm_algo(const track_t *t, uint16_t c)
     uint8_t m[6];
     uint32_t alg = fm6_alg_of(t), sel = fm_ui[0] % 6u, k, n = 0;
     char b[32];
-    cv_oy = GOY + graph_pad();
+    cv_oy = 0;                                       /* ((the relayout v3) the chart on the panel's height) */
     graph_fm6(t, c);
     cv_oy = 0;
     fm6_routes(alg, m);
@@ -849,7 +853,7 @@ static void fm_lfo(const fm_sim_t *s, uint16_t c)
     else {
         str_cpy(t, pmd ? "VIBRATO " : "TREMOLO ", sizeof t);
         fm_tenths(t + 8, (int32_t)fm_lfo_hz10(q[FP_LFS]), 0);
-        str_cpy(t + str_len(t), " HZ, IN AFTER ", sizeof t - str_len(t));
+        str_cpy(t + str_len(t), " HZ FROM ", sizeof t - str_len(t));   /* ((the relayout v3) clear of "2.0 S") */
         fm_secs(t + str_len(t), in < 0 ? 0 : in);
     }
     cv_text_on(10, FM_CY + CAP_IN(S, 12), &AF_S, t, T_MID, T_SURF);

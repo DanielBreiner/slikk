@@ -343,10 +343,9 @@ static void pr_bars(const step_t *st, int32_t x, int32_t w, uint16_t c, int acc_
  * 100 % or a condition: a 4 px INK block in its corner (the mockup's), a lock: one at its top right. The number under
  * it: MID, the step playing's in REC's colour. BLOCKS: on the black ground, as the mockup; the block centred up and
  * down in the panel. A drum track: the grid (graph_grid), as on NOTES */
-#define TL_W 27                                       /* a tile 27 x 33, 29 apart from x 4: 4 .. 233 */
-#define TL_H 33
-#define TL_P 58                                       /* the rows 58 apart: a tile, its number, the gap */
-#define TL_NY 15                                      /* a note's name: its capitals rows 18 .. 27 of the tile */
+#define TL_W 27                                       /* a tile 27 x 50, 29 apart from x 4: 4 .. 233 */
+#define TL_H 50                                       /* ((the relayout v3) the two rows fill the panel) */
+#define TL_P 72                                       /* the rows 72 apart: a tile, its number, the gap */
 static void graph_tiles(const track_t *t, uint16_t c)
 {
     uint32_t i, len = (uint32_t)t->p[P_SLEN], base = ui.bank * 16u;
@@ -367,12 +366,12 @@ static void graph_tiles(const track_t *t, uint16_t c)
         if (on) {
             (void)feel_text(nb, st, nsel.view);
             GFX_HOOK_ALIGN(x, 0, x + TL_W, 0, AL_H, "step tile note centred");
-            cv_text_in(x, y + TL_NY, TL_W, &AF_S, nb, T_INK, fill);
+            cv_text_in(x, y + CAP_IN(S, TL_H), TL_W, &AF_S, nb, T_INK, fill);
             if (step_chance(st) < 100u || st->cond)
-                cv_rect(x + 2, y + 2, 4, 4, T_INK);
+                cv_rect(x + 3, y + 3, 4, 4, T_INK);
         }
         if ((locks >> si) & 1u)
-            cv_rect(x + TL_W - 6, y + 2, 4, 4, on || cur ? T_INK : T_MID);
+            cv_rect(x + TL_W - 7, y + 3, 4, 4, on || cur ? T_INK : T_MID);
         fmt_int(nb, (int32_t)si + 1);
         GFX_HOOK_ALIGN(x, 0, x + TL_W, 0, AL_H, "step tile number centred");
         cv_text_in(x, y + TL_H + 3 - AF_S_CAP_Y, TL_W, &AF_S, nb, song.playing && si == t->seq_idx ? T_REC : T_MID, g);
@@ -1065,8 +1064,12 @@ static void graph_wheel(const track_t *t, uint16_t c)
         cv_text_in(x + 3, 82, 12, &AF_S, names[k], T_MID, T_SURF);   /* under the bar, by its ink */
     }
 }
-/* The FM charts' parts: an operator box 21 x 17 (rows 23 px apart, columns 24), junction dots, Manhattan routes */
-#define FM_BH 17
+/* The FM charts' parts: an operator box 29 x 22 (rows 30 px apart, columns 34: (the relayout v3) the panel's size),
+ * junction dots, Manhattan routes */
+#define FM_BH 22
+#define FM_BX 14                                     /* the box: x - FM_BX .. x + FM_BX */
+#define FM_CP 34
+#define FM_RP 30
 static void fm_dot(int32_t x, int32_t y, uint16_t c) { cv_rect(x - 1, y - 1, 3, 3, c); }
 /* a Manhattan route, 1 px: down from (x0, y0) to the jog row jy, across to x1, down to y1 */
 static void fm_route(int32_t x0, int32_t y0, int32_t x1, int32_t jy, int32_t y1, uint16_t c)
@@ -1078,17 +1081,17 @@ static void fm_route(int32_t x0, int32_t y0, int32_t x1, int32_t jy, int32_t y1,
 /* a feedback loop on the operator box at (x, y): out of its right side, up, back in on top with an arrow */
 static void fm_loop(int32_t x, int32_t y, uint16_t c)
 {
-    cv_rect(x + 11, y + 5, 5, 1, c);
-    cv_rect(x + 15, y - 4, 1, 9, c);
-    cv_rect(x, y - 4, 15, 1, c);
+    cv_rect(x + FM_BX + 1, y + 7, 5, 1, c);
+    cv_rect(x + FM_BX + 5, y - 4, 1, 11, c);
+    cv_rect(x, y - 4, FM_BX + 5, 1, c);
     cv_rect(x, y - 4, 1, 4, c);
     cv_line(x - 2, y - 3, x - 1, y - 2, c); cv_line(x + 2, y - 3, x + 1, y - 2, c);
 }
 /* the output bus under the carriers (the leftmost at cl, the rightmost at cr) at y bus, an arrow out on the right */
 static void fm_bus(int32_t cl, int32_t cr, int32_t bus)
 {
-    cv_rect(cl, bus, cr + 24 - cl, 1, T_MID);
-    cv_line(cr + 20, bus - 3, cr + 23, bus, T_MID); cv_line(cr + 20, bus + 3, cr + 23, bus, T_MID);
+    cv_rect(cl, bus, cr + 28 - cl, 1, T_MID);
+    cv_line(cr + 24, bus - 3, cr + 27, bus, T_MID); cv_line(cr + 24, bus + 3, cr + 27, bus, T_MID);
 }
 
 #ifndef FM6_CHART_HOOK
@@ -1173,10 +1176,10 @@ static void graph_fm6(const track_t *t, uint16_t c)
         for (j = 0; j < 6u; j++)
             fan[j] += (uint8_t)(m[k] >> j & 1u);
     }
-    bus = 50 + (27 + 23 * (int32_t)top) / 2;         /* the chart centred on the 100 px scale */
+    bus = (PH + 10) / 2 + (35 + FM_RP * (int32_t)top) / 2 - 3;   /* the chart centred under the label */
     for (k = 0; k < 6u; k++) {
-        x[k] = 120 + (int32_t)(FM6_CELL[alg][k] & 7u) * 24 - (int32_t)hi * 12;
-        y[k] = bus - 6 - FM_BH - 23 * (int32_t)(FM6_CELL[alg][k] >> 4);
+        x[k] = 120 + (int32_t)(FM6_CELL[alg][k] & 7u) * FM_CP - (int32_t)hi * FM_CP / 2;
+        y[k] = bus - 6 - FM_BH - FM_RP * (int32_t)(FM6_CELL[alg][k] >> 4);
         if (car >> k & 1u) { cl = x[k] < cl ? x[k] : cl; cr = x[k] > cr ? x[k] : cr; }
     }
     for (k = 0; k < 6u; k++) {                       /* into k: its sources down to its jog row, across, down */
@@ -1203,12 +1206,12 @@ static void graph_fm6(const track_t *t, uint16_t c)
         uint16_t f = hotset >> k & 1u || pick ? T_ACCENT : c, fill = fill_c ? f : T_RAISE;
         char n[2] = {(char)('1' + k), 0};
         FM6_CHART_HOOK(FMH_BOX, k, 0);
-        cv_rrect(x[k] - 10, y[k], 21, FM_BH, 3, fill, T_SURF);
-        GFX_HOOK_ALIGN(x[k] - 10, y[k], x[k] + 11, y[k] + FM_BH, AL_HV, "FM6 operator number in its box");
-        cv_text_in(x[k] - 10, y[k] + CAP_IN(S, FM_BH), 21, &AF_S, n, fill_c ? T_INK : on ? f : T_DIM, fill);
+        cv_rrect(x[k] - FM_BX, y[k], 2 * FM_BX + 1, FM_BH, 3, fill, T_SURF);
+        GFX_HOOK_ALIGN(x[k] - FM_BX, y[k], x[k] + FM_BX + 1, y[k] + FM_BH, AL_HV, "FM6 operator number in its box");
+        cv_text_in(x[k] - FM_BX, y[k] + CAP_IN(S, FM_BH), 2 * FM_BX + 1, &AF_S, n, fill_c ? T_INK : on ? f : T_DIM, fill);
     }
     FM6_CHART_HOOK(FMH_LABEL, 0, 0);
-    cv_text(10, 4 - GOY, &AF_S, b, hot == P_E0 || hot == P_E7 ? T_ACCENT : T_MID);
+    cv_text(10, 8, &AF_S, b, hot == P_E0 || hot == P_E7 ? T_ACCENT : T_MID);
     FM6_CHART_HOOK(FMH_END, alg, 0);
 }
 
@@ -1237,10 +1240,10 @@ static void graph_fm(const track_t *t, uint16_t c)
         int32_t col = FM_CELL[alg][k] & 7, row = FM_CELL[alg][k] >> 4;
         lo = col < lo ? col : lo; hi = col > hi ? col : hi; top = row > top ? row : top;
     }
-    bus = 50 + (27 + 23 * top) / 2;                  /* the chart centred on the 100 px scale */
+    bus = PH / 2 + (35 + FM_RP * top) / 2 - 3;       /* the chart centred in the panel */
     for (k = 0; k < 4u; k++) {
-        x[k] = 120 + (FM_CELL[alg][k] & 7) * 24 - (lo + hi) * 12;
-        y[k] = bus - 6 - FM_BH - 23 * (FM_CELL[alg][k] >> 4);
+        x[k] = 120 + (FM_CELL[alg][k] & 7) * FM_CP - (lo + hi) * FM_CP / 2;
+        y[k] = bus - 6 - FM_BH - FM_RP * (FM_CELL[alg][k] >> 4);
         if (FM_CELL[alg][k] < 0x10) { car |= 1u << k; cl = x[k] < cl ? x[k] : cl; cr = x[k] > cr ? x[k] : cr; }
     }
     for (k = 0; k < 4u; k++) {                       /* into k: sources down to its jog row, across, down */
@@ -1262,9 +1265,9 @@ static void graph_fm(const track_t *t, uint16_t c)
         char b[2] = {(char)('1' + k), 0};
         uint32_t on = t->p[P_FM1_LEVEL + k * 5u] != 0, fill_c = (car >> k & 1u) && on;
         uint16_t f = k == hop ? T_ACCENT : c, fill = fill_c ? f : T_RAISE;
-        cv_rrect(x[k] - 10, y[k], 21, FM_BH, 3, fill, T_SURF);
-        GFX_HOOK_ALIGN(x[k] - 10, y[k], x[k] + 11, y[k] + FM_BH, AL_HV, "DIGITAL operator number in its box");
-        cv_text_in(x[k] - 10, y[k] + CAP_IN(S, FM_BH), 21, &AF_S, b, fill_c ? T_INK : on ? f : T_DIM, fill);
+        cv_rrect(x[k] - FM_BX, y[k], 2 * FM_BX + 1, FM_BH, 3, fill, T_SURF);
+        GFX_HOOK_ALIGN(x[k] - FM_BX, y[k], x[k] + FM_BX + 1, y[k] + FM_BH, AL_HV, "DIGITAL operator number in its box");
+        cv_text_in(x[k] - FM_BX, y[k] + CAP_IN(S, FM_BH), 2 * FM_BX + 1, &AF_S, b, fill_c ? T_INK : on ? f : T_DIM, fill);
     }
 }
 #endif
@@ -1616,21 +1619,21 @@ static void graph_user(void)
  * patterns, 8 x 8, a kept one its number in a tile (BLOCKS: SURF on the black ground; FLAT, LINE: RAISE on the
  * panel): TEXT while something uses it, MID and outlined DIM while nothing does (it can be cleared: bank.c pool_refs);
  * the one KNOB 1 picked TEXT, INK on it (outlined TEXT when unused); an empty id a dot */
-#define PV_W 28                                      /* a tile 28 wide, 30 apart from x 1: 1 .. 238 */
-static void graph_bank(void)
+#define PV_W 26                                      /* a tile 26 wide, 29 apart from x 6: 6 .. 235 ((the relayout v3) */
+static void graph_bank(void)                         /* 3 px between them, 4 to the panel's top, 18 a row) */
 {
-    int32_t th = 15, py = 17;
+    int32_t th = 15, py = 18;
     uint16_t tile = T_SURF;
     uint32_t id, n;
     cv_rect(0, 0, 240, (int32_t)CV_H, T_BG);         /* (over the panel: the tiles are on the ground) */
     cv_bg = T_BG;
     for (id = 0; id < NPAT; id++) {
-        int32_t x = 1 + 30 * (int32_t)(id % 8u), y = 2 + py * (int32_t)(id / 8u);
+        int32_t x = 6 + 29 * (int32_t)(id % 8u), y = 4 + py * (int32_t)(id / 8u);
         int pick = id == ui.bslot % NPAT;
         uint16_t fill = pick ? T_TEXT : tile;
         char s[3];
         if (!pool_used(id)) {
-            cv_rect(x + 13, y + th / 2, 2, 2, T_DIM);
+            cv_rect(x + 12, y + th / 2, 2, 2, T_DIM);
             if (pick)
                 cv_frame(x, y, PV_W, th, T_TEXT);
             continue;
@@ -2169,14 +2172,20 @@ static void graph_events(void)
 static void graph_slots(void)
 {
     uint32_t i;
-    for (i = 0; i < 4u; i++) {
-        int32_t y = 12 + (int32_t)i * 26;
+    for (i = 0; i < 4u; i++) {                       /* ((the relayout v3) four 30 px rows fill the panel: the slot's */
+        int32_t y = 8 + (int32_t)i * 34;             /* letter in V, its name in S) */
         char b[4];
         int sel = (int32_t)i + 1 == song.g[G_SLOT], used = graph_project_used(i);
         const char *n = graph_project_name(i);
+        uint16_t bg = sel ? T_THEME : T_RAISE;
         b[0] = (char)('A' + i);
         b[1] = 0;
-        list_row(y, sel, b, T_MID, !used ? "--" : n[0] ? n : "USED", used ? T_TEXT : T_DIM, 232);
+        cv_rrect(6, y, 228, 30, 3, bg, T_SURF);
+        GFX_HOOK_ALIGN(0, y, 0, y + 30, AL_V, "project slot letter centred up/down");
+        cv_text_on(16, y + CAP_IN(V, 30), &AF_V, b, sel ? T_INK : used ? T_TEXT : T_MID, bg);
+        GFX_HOOK_ALIGN(0, y, 0, y + 30, AL_V, "project slot name centred up/down");
+        cv_free_text(46, y + CAP_IN(S, 30), &AF_S, !used ? "--" : n[0] ? n : "USED", sel ? T_INK : used ? T_TEXT : T_DIM,
+                     bg, 226 - 46);
     }
 }
 /* MIXER page: four SURF columns, one under each card: the track number on its cushion (in the accent:
@@ -2588,7 +2597,7 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
             graph_browse();
             break;
         case GR_SLOTS:
-            cv_oy = pad;
+            cv_oy = 0;
             graph_slots();
             break;
         case GR_USER:
@@ -2674,7 +2683,7 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
             if (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_WHEEL) graph_wheel(t, c);
             else if ((pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE &&
                      sample_wave.ready) graph_sample(c);   /* ((#21) SAMPLES: the sample's) */
-            else if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6) graph_fm6(t, c);   /* EDIT 1 and 2 */
+            else if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6) { cv_oy = 0; graph_fm6(t, c); }   /* EDIT 1 and 2 */
             else if (analog_page(pg, t)) {           /* (Skiff U5) ANALOG's OSC and FLT */
                 cv_oy = 0;
                 if (pg->id[0] == P_E0) graph_osc(t, c);
@@ -2682,7 +2691,7 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
             }
 #if FELUCCA_FM4
             else if ((pg->scope == SC_ENGINE || pg->id[0] == P_FM1_LEVEL) && t->eng_req % NENGINES == ENGI_DIGITAL)
-                graph_fm(t, c);                      /* (OP LEVEL too: the levels on the chart) */
+                { cv_oy = 0; graph_fm(t, c); }       /* (OP LEVEL too: the levels on the chart) */
 #endif
             else { cv_oy = 0; graph_scope(); }   /* (it centres itself in the canvas) */
             break;
