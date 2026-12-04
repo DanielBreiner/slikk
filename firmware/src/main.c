@@ -307,7 +307,7 @@ static void fm1_main(void)
                                                          * both cores still (ui.c cpu_boot_byte); saved, said once */
             c1_fell = 0;
             settings_save();
-            ui_message("CRASHED: NOW 320 MHZ");
+            ui_no("CRASHED: NOW 320 MHZ", "");
         }
         if ((*(volatile uint8_t *)&fm1_c1_gave_up || c1_fell == 1u) && !c1_told) {   /* ((Skiff 1.3) the ISR's: core 1
                                                          * misread or stopped answering on this FM-1, ((2.7, #126) or
@@ -319,7 +319,7 @@ static void fm1_main(void)
                 CPU2_BYTE &= (uint8_t)~1u;
                 settings_save();
             }
-            ui_message("CORE 2 FAILED: 1 CORE");
+            ui_no("CORE 2 FAILED: 1 CORE", "");
         }
 #endif
         {

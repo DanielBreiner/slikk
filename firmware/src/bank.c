@@ -1803,14 +1803,21 @@ static int pool_flush_said(int rc)
 }
 static void pool_clear(uint32_t id)
 {
-    char b[16];
+    char b[24];
     id %= BK_POOL;
     if (!BK_ON) {
-        ui_message("STORAGE ERROR");
+        ui_no("STORAGE ERROR", "");
         return;
     }
-    if (transport_busy() || pool_refs(id)) {
-        ui_message(transport_busy() ? "STOP TO CLEAR" : "IN USE");
+    if (transport_busy()) {
+        ui_no("STOP TO CLEAR", "");
+        return;
+    }
+    if (pool_refs(id)) {                              /* ((fork) as SAVE > PATTERNS says it: how many, not IN USE) */
+        str_cpy(b, "USED BY ", sizeof b);
+        fmt_int(b + str_len(b), (int32_t)pool_refs(id));
+        str_cpy(b + str_len(b), pool_refs(id) == 1u ? " ENTRY" : " ENTRIES", sizeof b - str_len(b));
+        ui_no(b, "");
         return;
     }
     memset(bk_rec, 0, BK_REC);
@@ -1855,7 +1862,7 @@ static void pool_empty(uint32_t id)
     uint32_t k;
     id %= BK_POOL;
     if (!BK_ON || transport_busy() || pat_read(id, bk_rec)) {
-        ui_message(!BK_ON ? "STORAGE ERROR" : transport_busy() ? "STOP TO EMPTY" : "NOTHING TO EMPTY");
+        ui_no(!BK_ON ? "STORAGE ERROR" : transport_busy() ? "STOP TO EMPTY" : "NOTHING TO EMPTY", "");
         return;
     }
     rec_empty(bk_rec, 0);
@@ -1877,7 +1884,7 @@ static void pool_clear_unused(void)
     uint32_t id, n = 0;
     int rc = 0;
     if (!BK_ON || transport_busy()) {
-        ui_message(!BK_ON ? "STORAGE ERROR" : "STOP TO CLEAR");
+        ui_no(!BK_ON ? "STORAGE ERROR" : "STOP TO CLEAR", "");
         return;
     }
     memset(bk_rec, 0, BK_REC);
@@ -1936,7 +1943,7 @@ static int song_put(uint32_t k, uint32_t e, uint32_t p)
         return 0;
     }
     if (f == NENT) {
-        ui_message("NO EMPTY ENTRY AFTER");
+        ui_no("NO EMPTY ENTRY AFTER", "");
         return 1;
     }
     if (id == PAT_NONE) {
@@ -2119,11 +2126,11 @@ static int song_clear_at(uint32_t k, uint32_t e)
     if (rc == 0)
         ui_say(b, " CLEARED");
     else if (rc == 3)
-        ui_message("STORAGE ERROR");
+        ui_no("STORAGE ERROR", "");
     else if (rc == 4)
         ui_no("PATTERNS FULL", WAY_PATTERNS);
     else
-        ui_message(transport_busy() ? "STOP TO CLEAR" : "CLEAR FAILED");
+        ui_no(transport_busy() ? "STOP TO CLEAR" : "CLEAR FAILED", "");
     ui.force = 1;
     return rc;
 }
@@ -2142,7 +2149,7 @@ static void song_from(void)
         return;
     }
     if (song.g[G_CLOCK]) {
-        ui_message("CLOCK EXTERNAL");
+        ui_no("CLOCK EXTERNAL", "MENU > MIDI > CLOCK");
         return;
     }
     transport_stop_now();

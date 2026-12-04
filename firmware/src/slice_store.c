@@ -141,7 +141,7 @@ static void slc_store_poll(void)
             rc = r != 3 && r > rc ? r : rc;
         }
     if (rc)
-        ui_message(rc == 1 ? "TOO LONG TO SAVE" : "SAVE ERROR");
+        ui_no(rc == 1 ? "TOO LONG TO SAVE" : "SAVE ERROR", "");
     else if (w)
         ui_message(slc_man_save ? "SLICES SAVED" : "MIX SAVED");
     slc_man_save = smx_save = 0;

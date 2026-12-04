@@ -84,7 +84,7 @@ static slc_man_t *slice_edit_begin(uint32_t *k)
     slc_man_t *m;
     if (!s || !SLC_SRC_USR(src)) {
         static const char *const EMPTY[3] = {"USR1 EMPTY", "USR2 EMPTY", "USR3 EMPTY"};
-        ui_message(SLC_SRC_USR(src) ? EMPTY[src - 1u] : "PICK A USR SAMPLE FIRST");
+        ui_no(SLC_SRC_USR(src) ? EMPTY[src - 1u] : "PICK A USR SAMPLE FIRST", "");
         return 0;
     }
     *k = src - 1u;
@@ -107,7 +107,7 @@ static slc_man_t *slice_edit_begin(uint32_t *k)
         }
     }
     if (!m || !m->n) {
-        ui_message("SAMPLE TOO SHORT");
+        ui_no("SAMPLE TOO SHORT", "");
         return 0;
     }
     return m;
@@ -173,7 +173,7 @@ static void slice_act(uint32_t c)
         return;
     }
     if (j >= n) {
-        ui_message("PICK A SLICE");
+        ui_no("PICK A SLICE", "");
         return;
     }
     if (!(m = slice_edit_begin(&k)))
@@ -181,7 +181,7 @@ static void slice_act(uint32_t c)
     j = j < m->n ? j : m->n - 1u;
     if (c == 3u) {
         if (!j) {
-            ui_message("NOTHING BEFORE TO JOIN");
+            ui_no("NOTHING BEFORE TO JOIN", "");
             return;
         }
         j = slc_man_join(m, j);
@@ -189,7 +189,7 @@ static void slice_act(uint32_t c)
         uint32_t before = m->n;
         j = slc_man_split(slc_get(k + 1u), m, j);
         if (m->n == before) {
-            ui_message(before >= SLC_AUTO ? "32 SLICES AT MOST" : "SLICE TOO SHORT");
+            ui_no(before >= SLC_AUTO ? "32 SLICES AT MOST" : "SLICE TOO SHORT", "");
             return;
         }
     }

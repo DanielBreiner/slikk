@@ -143,7 +143,7 @@ static void layer_arm(uint32_t pressed, uint32_t now)
             if (l != ui.ly && ly_avail(l))
                 other |= ly_bit(l);
         if ((pressed & other) && layer_open())
-            ui_message("ONE LAYER AT A TIME");
+            ui_no("ONE LAYER AT A TIME", "");
         return;
     }
     for (l = LAYER_FX; l < LAYER_N; l++)
@@ -373,7 +373,7 @@ static void glo_tap(void)
 {
     uint32_t n = lys.ntap, i;
     if (song.g[G_CLOCK]) {
-        ui_message("TAP: CLOCK IS EXTERNAL");
+        ui_no("TAP: CLOCK IS EXTERNAL", "MENU > MIDI > CLOCK");
         return;
     }
     if (n && fm1_ms - lys.tap[n - 1u] > 2000u)
@@ -438,7 +438,7 @@ static void rec_clear(void)
 {
     track_t *t = TSEL;
     if (seq_is_empty(t) && !motion_count(t)) {
-        ui_message("NOTHING TO CLEAR");
+        ui_no("NOTHING TO CLEAR", "");
         return;
     }
     undo.keep = 0;
@@ -691,7 +691,7 @@ static int layer_play(void)
     if (layer_open() != LAYER_GLO || !(fm1_in.buttons & ly_bit(LAYER_GLO)))
         return 0;
     if (song.g[G_CLOCK] && song.playing) {
-        ui_message("RESTART: CLOCK EXTERNAL");
+        ui_no("RESTART: CLOCK EXTERNAL", "MENU > MIDI > CLOCK");
         return 1;
     }
     if (lists.song)
@@ -762,7 +762,7 @@ static uint32_t layer_oct(uint32_t pressed, uint32_t oct)
             lys.cook = 0;
             ui_message(lys.l == LAYER_REC ? "UNDONE: REC" : "UNDONE: SEQUENCE");   /* ((Skiff U4) was PUT BACK) */
         } else if (lys.l == LAYER_PERF) {               /* (Skiff) nothing staged to come in: patterns, mutes */
-            ui_message(stage_cancel() ? "CANCELLED" : "NOTHING STAGED");
+            if (stage_cancel()) ui_message("CANCELLED"); else ui_no("NOTHING STAGED", "");
         } else if (lys.l == LAYER_GLO) {
             for (k = 0; k < NTRK; k++) {
                 trk[k].p[P_MUTE] = lys.v[k];

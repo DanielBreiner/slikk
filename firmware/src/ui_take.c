@@ -506,17 +506,17 @@ static void take_commit(uint32_t k)
     if (len > NSTEP)
         len = NSTEP;
     if (rec_on(t)) {
-        ui_message("DISARM REC FOR A TAKE");          /* (REC records it already; (Skiff U4) the way) */
+        ui_no("DISARM REC FOR A TAKE", "");          /* (REC records it already; (Skiff U4) the way) */
         return;
     }
     if (take_pass[k % NTRK] < 2u) {
-        ui_message("PLAY ONE LOOP FIRST");            /* not a whole pass played since PLAY (the first is pass 1) */
+        ui_no("PLAY ONE LOOP FIRST", "");            /* not a whole pass played since PLAY (the first is pass 1) */
         return;
     }
     want = take_pass[k % NTRK] - 1u;                  /* the pass before the one playing (or stopped in) */
     if ((e = trk_ent(k)) < NENT && ent_block(k, e, &b0, &b1)) {   /* ((2.0, #44) on a chain: its last whole round, */
         if (!chain_pl[k % NTRK]) {                                 /* each part's pass into it (the others' first, */
-            ui_message("PLAY ONE LOOP FIRST");                     /* each with an undo copy of its own) */
+            ui_no("PLAY ONE LOOP FIRST", "");                     /* each with an undo copy of its own) */
             return;
         }
         chain = 1;
@@ -526,7 +526,7 @@ static void take_commit(uint32_t k)
                 take_part(k, j, chain_pl[k % NTRK] + j - b0, tmp, &notes, &moves, &full);
     }
     if (!chain && want <= take_p0[k % NTRK]) {        /* ((2.5) that pass was another pattern's: the one now came in */
-        ui_message("PLAY ONE LOOP FIRST");            /* after it (launch.c launch_swap), so it isn't put in this one */
+        ui_no("PLAY ONE LOOP FIRST", "");            /* after it (launch.c launch_swap), so it isn't put in this one */
         return;
     }
     from = chain ? chain_pl[k % NTRK] : want;
@@ -539,7 +539,7 @@ static void take_commit(uint32_t k)
     notes += mine;
     moves += j;
     if (!notes && !moves && !tied) {
-        ui_message("NOTHING PLAYED");
+        ui_no("NOTHING PLAYED", "");
         return;
     }
     if (mine || j || tied) {                          /* ((2.0, #44) a chain's other parts only: this one as it is) */

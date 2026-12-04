@@ -291,7 +291,7 @@ static int up_put(uint32_t k, const up_rec_t *r)
     if (k >= UP_SLOTS)
         return 1;
     if (transport_busy()) {                            /* no flash erase while playing (project_save) */
-        ui_message("STOP TO SAVE");
+        ui_no("STOP TO SAVE", "");
         return 2;
     }
     bk = &up_bank[k / UP_PER_BANK];
@@ -509,11 +509,11 @@ static void up_ui_named(uint32_t op, uint32_t k, const char *name)   /* 0 load, 
     int rc;
     up_slot_label(l, k);
     if ((op < 2u || op == 3u) && !up_used(k)) {
-        ui_message(up_old(k) ? "OLD FORMAT" : "EMPTY SLOT");   /* ((2.0) converted by the editor's Restore) */
+        ui_no(up_old(k) ? "OLD FORMAT" : "EMPTY SLOT", "");   /* ((2.0) converted by the editor's Restore) */
         return;
     }
     if (op && (song.playing || transport_req == 1u)) {    /* (up_put refuses too) */
-        ui_message(op == 1u ? "STOP TO ERASE" : op == 3u ? "STOP TO RENAME" : "STOP TO SAVE");
+        ui_no(op == 1u ? "STOP TO ERASE" : op == 3u ? "STOP TO RENAME" : "STOP TO SAVE", "");
         return;
     }
     if (op == 0u) {
@@ -523,9 +523,9 @@ static void up_ui_named(uint32_t op, uint32_t k, const char *name)   /* 0 load, 
     }
     rc = op == 1u ? up_put(k, 0) : op == 3u ? up_rename(k, name) : up_store(k, name);
     if (rc == 3)
-        ui_message(op == 1u ? "ERASED UNTIL POWER OFF" : op == 3u ? "RENAMED UNTIL POWER OFF" : "SAVED UNTIL POWER OFF");
+        ui_warn(op == 1u ? "ERASED" : op == 3u ? "RENAMED" : "SAVED", "UNTIL POWER OFF");
     else if (rc)
-        ui_message(op == 1u ? "ERASE ERROR" : "SAVE ERROR");
+        ui_no(op == 1u ? "ERASE ERROR" : "SAVE ERROR", "");
     else
         ui_say(op == 1u ? "ERASED " : op == 3u ? "RENAMED " : "SAVED ", l);
     ui.force = 1;

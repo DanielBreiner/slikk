@@ -664,15 +664,15 @@ static __attribute__((noinline)) int tl_resize_ok(track_t *t, uint32_t p, uint32
 {
     motion_store_t m;
     if (p == TL_DOUBLE && len >= NSTEP) {
-        ui_message("64 STEPS: NO ROOM");
+        ui_no("64 STEPS: NO ROOM", "");
         return 0;
     }
     if (p == TL_HALF && len < 2u) {
-        ui_message("1 STEP: NO HALF");
+        ui_no("1 STEP: NO HALF", "");
         return 0;
     }
     if (p == TL_DOUBLE && !tl_motion_plan(&m, t, len, tl_nl(len), tl_nl(len) - len, len)) {
-        ui_message("AUTOMATION FULL");
+        ui_no("AUTOMATION FULL", WAY_MOTION);
         return 0;
     }
     return 1;
@@ -716,7 +716,7 @@ static const char *tl_do(track_t *t, uint32_t p, uint32_t l)
         for (i = 0; i < len; i++)
             n += drum ? (uint32_t)__builtin_popcount(step_lanes(&t->step[i])) : (uint32_t)tl_gate(&t->step[i]);
         if (!n) {
-            ui_message("NOTHING TO COOK");
+            ui_no("NOTHING TO COOK", "");
             return 0;
         }
     }

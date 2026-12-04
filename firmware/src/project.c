@@ -1400,7 +1400,7 @@ static int project_save_as(uint32_t slot, const char *name)
     project_t *p = &proj_scratch;
     int kr;
     if (transport_busy()) {                            /* a flash erase silences the audio and stalls the */
-        ui_message("STOP TO SAVE");                     /* sequencer (storage_hw.c): only while stopped */
+        ui_no("STOP TO SAVE", "");                     /* sequencer (storage_hw.c): only while stopped */
         return 1;
     }
     if ((kr = keep_all()) != 0) {                      /* (phase 5) the tracks' patterns first: a project names them */
@@ -1413,12 +1413,12 @@ static int project_save_as(uint32_t slot, const char *name)
         memcpy(p->name, name, str_len(name) < PROJ_NAME_LEN ? str_len(name) : PROJ_NAME_LEN);
     }
     proj_wire_gen++;
-    if (!proj_pack2(&proj_wire, p, PROJ_SKF)) { ui_message("SAVE FORMAT ERROR"); return 2; }
+    if (!proj_pack2(&proj_wire, p, PROJ_SKF)) { ui_no("SAVE FORMAT ERROR", ""); return 2; }
 
 #if FELUCCA_FLASH
     if (flash_ok) {
         if (st_save(OBJ_PROJECT0 + (slot & 3u), &proj_wire, PROJ_SKF->size)) {
-            ui_message("SAVE ERROR");
+            ui_no("SAVE ERROR", "");
             return 2;
         }
         memcpy(&proj_slot[slot & 3u], &proj_wire, sizeof proj_wire);
@@ -1433,7 +1433,7 @@ static int project_save_as(uint32_t slot, const char *name)
     proj_name_get(proj_name, (const uint8_t *)p->name);
     proj_cur = (uint8_t)(slot & 3u);
     project_clean();
-    ui_message("SAVED UNTIL POWER OFF");
+    ui_warn("SAVED", "UNTIL POWER OFF");
     return 0;
 }
 static int project_save(uint32_t slot) { return project_save_as(slot, 0); }
@@ -1463,24 +1463,24 @@ static int project_rename(uint32_t slot, const char *name)
     const proj_fmt_t *f = proj_fmt_of(&proj_slot[slot & 3u], sizeof(project_store_t));   /* (phase 5, 6) its format
                                                                                 * kept: SKF2 .. SKF4 name their patterns */
     if (transport_busy()) {
-        ui_message("STOP TO SAVE");
+        ui_no("STOP TO SAVE", "");
         return 1;
     }
     if (!proj_import(p, &proj_slot[slot & 3u], sizeof(project_store_t))) {
-        ui_message(proj_old(slot) ? "OLD FORMAT" : "EMPTY SLOT");
+        ui_no(proj_old(slot) ? "OLD FORMAT" : "EMPTY SLOT", "");
         return 1;
     }
     memset(p->name, 0, sizeof p->name);
     memcpy(p->name, name, str_len(name) < PROJ_NAME_LEN ? str_len(name) : PROJ_NAME_LEN);
     proj_wire_gen++;
 #if FELUCCA_LEGACY
-    if (!(f ? proj_pack2(&proj_wire, p, f) : proj_pack(&proj_wire, p))) { ui_message("SAVE FORMAT ERROR"); return 2; }
+    if (!(f ? proj_pack2(&proj_wire, p, f) : proj_pack(&proj_wire, p))) { ui_no("SAVE FORMAT ERROR", ""); return 2; }
 #else
-    if (!proj_pack2(&proj_wire, p, f)) { ui_message("SAVE FORMAT ERROR"); return 2; }
+    if (!proj_pack2(&proj_wire, p, f)) { ui_no("SAVE FORMAT ERROR", ""); return 2; }
 #endif
 #if FELUCCA_FLASH
     if (flash_ok && st_save(OBJ_PROJECT0 + (slot & 3u), &proj_wire, f ? f->size : sizeof proj_wire)) {
-        ui_message("SAVE ERROR");
+        ui_no("SAVE ERROR", "");
         return 2;
     }
 #endif
@@ -1494,7 +1494,7 @@ static int project_rename(uint32_t slot, const char *name)
 #if FELUCCA_FLASH
     if (flash_ok) { ui_message("RENAMED"); return 0; }
 #endif
-    ui_message("RENAMED UNTIL POWER OFF");
+    ui_warn("RENAMED", "UNTIL POWER OFF");
     return 0;
 }
 
@@ -1609,7 +1609,7 @@ static void project_load(uint32_t slot)
     if (flash_ok && !proj_import(&proj_scratch, &proj_slot[slot & 3u], sizeof(project_store_t))) proj_fetch(slot);
 #endif
     if (!proj_import(&proj_scratch, &proj_slot[slot & 3u], sizeof(project_store_t))) {
-        ui_message(proj_old(slot) ? "OLD FORMAT" : "EMPTY SLOT");   /* ((2.0) converted by the editor's Restore) */
+        ui_no(proj_old(slot) ? "OLD FORMAT" : "EMPTY SLOT", "");   /* ((2.0) converted by the editor's Restore) */
         return;
     }
     proj_bound(&proj_scratch);                          /* a retained RAM slot of an older format: as from flash */
@@ -1870,16 +1870,16 @@ static int project_erase(uint32_t slot)
 {
     slot &= 3u;
     if (transport_busy()) {
-        ui_message("STOP TO DELETE");
+        ui_no("STOP TO DELETE", "");
         return 1;
     }
     if (!project_used(slot)) {
-        ui_message("EMPTY SLOT");
+        ui_no("EMPTY SLOT", "");
         return 1;
     }
 #if FELUCCA_FLASH
     if (flash_ok && st_save(OBJ_PROJECT0 + slot, &proj_wire, 0)) {
-        ui_message("DELETE ERROR");
+        ui_no("DELETE ERROR", "");
         return 2;
     }
 #endif
@@ -1892,7 +1892,7 @@ static int project_erase(uint32_t slot)
 #if FELUCCA_FLASH
     if (flash_ok) { ui_message("PROJECT DELETED"); return 0; }
 #endif
-    ui_message("DELETED UNTIL POWER OFF");
+    ui_warn("DELETED", "UNTIL POWER OFF");
     return 0;
 }
 

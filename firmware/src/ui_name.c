@@ -109,9 +109,9 @@ static void name_rename(void)
     int user = cur_page()->graph == GR_USER;
     uint32_t k = user ? ui.uslot : (uint32_t)song.g[G_SLOT] - 1u;
     if (!(user ? up_used(k) : project_used(k) && !proj_old(k)))
-        ui_message((user ? up_old(k) : proj_old(k)) ? "OLD FORMAT" : "EMPTY SLOT");   /* ((2.0) kept, not renamed) */
+        ui_no((user ? up_old(k) : proj_old(k)) ? "OLD FORMAT" : "EMPTY SLOT", "");   /* ((2.0) kept, not renamed) */
     else if (transport_busy())
-        ui_message("STOP TO RENAME");
+        ui_no("STOP TO RENAME", "");
     else
         name_open(user ? NK_USER_RENAME : NK_PROJ_RENAME, k);
 }
@@ -127,7 +127,7 @@ static int nm_insert(char c)                           /* at the cursor (it stay
 {
     uint32_t i;
     if (nm.len >= NM_LEN) {
-        ui_message("NAME FULL");
+        ui_no("NAME FULL", "");
         return 0;
     }
     for (i = nm.len; i > nm.cur; i--)
@@ -217,7 +217,7 @@ static void name_ok(void)
     for (z -= a, b[z] = 0; z--;)
         b[z] = nm.s[a + z];
     if (transport_busy()) {
-        ui_message(nm.kind == NK_USER_RENAME || nm.kind == NK_PROJ_RENAME ? "STOP TO RENAME" : "STOP TO SAVE");
+        ui_no(nm.kind == NK_USER_RENAME || nm.kind == NK_PROJ_RENAME ? "STOP TO RENAME" : "STOP TO SAVE", "");
         return;
     }
     switch (nm.kind) {

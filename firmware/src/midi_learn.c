@@ -144,7 +144,7 @@ static void ml_poll(void)
     cc--;
     r = ml_learn(cc, ui.ml.trk, ui.ml.id);
     if (r != 1u) {
-        ui_message(r ? "CC NOT LEARNABLE" : "LEARN FULL");
+        ui_no(r ? "CC NOT LEARNABLE" : "LEARN FULL", "");
         return;
     }
     str_cpy(a, "CC", 3);

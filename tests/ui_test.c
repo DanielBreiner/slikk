@@ -848,7 +848,7 @@ static int test_save(void)
     bad += check("stopped, an empty slot: OCT+ opens NAME (no name yet: PROJECT A)", name_on() && nm.kind == NK_PROJ_SAVE &&
                  nm.len == 0u && str_eq(nm.ph, "PROJECT A") && !project_used(0));
     press(B_OCTUP);
-    bad += check("..OCT+ saves it unnamed, SAVE dropped", !name_on() && project_used(0) && msg_is("SAVED UNTIL POWER OFF") &&
+    bad += check("..OCT+ saves it unnamed, SAVE dropped", !name_on() && project_used(0) && (msg_is("SAVED") && str_eq(ui.msg2, "UNTIL POWER OFF") && ui.msg_k == MSG_WARN) &&
                  ui.act == 0u);
     turn(EN_K4, 1);
     press(B_OCTUP);
@@ -2819,7 +2819,7 @@ static int test_name(void)
     press(B_OCTUP);
     up_name(2, b);
     bad += check("  OCT+ stopped: saved as typed, the trailing space dropped (CB 2)", !name_on() && up_used(2) && str_eq(b, "CB 2") &&
-                 msg_is("SAVED UNTIL POWER OFF"));
+                 (msg_is("SAVED") && str_eq(ui.msg2, "UNTIL POWER OFF") && ui.msg_k == MSG_WARN));
     /* SAVE held does nothing in NAME; the FX layer neither */
     ui.act = 4; press(B_OCTUP); press(B_OCTUP);   /* (U03 used: OVERWRITE?, YES) */
     bad += check("  overwrite: the dialog, then NAME", name_on() && nm.kind == NK_USER_SAVE);
@@ -2843,7 +2843,7 @@ static int test_name(void)
     press(B_OCTUP);
     up_name(2, b);
     bad += check("  OCT+: renamed (CB W), the sound stored there unchanged", !name_on() && str_eq(b, "CB W") &&
-                 up_value(up_rec(2), p_sid(P_E0)) != 33 && msg_is("RENAMED UNTIL POWER OFF"));
+                 up_value(up_rec(2), p_sid(P_E0)) != 33 && (msg_is("RENAMED") && str_eq(ui.msg2, "UNTIL POWER OFF") && ui.msg_k == MSG_WARN));
     user_rename();
     for (i = 0; i < 12u; i++) nm_tap(nm_black_key(NB_DEL, 0));
     press(B_OCTUP);
@@ -2884,7 +2884,7 @@ static int test_name(void)
         char pn[16];
         project_name(1, pn);
         bad += check("  NAME (KNOB 2) renames a project (PNPN); its music unchanged", str_eq(pn, "PNPN") && stored_param(1, 0, P_LEVEL) != 7 &&
-                     msg_is("RENAMED UNTIL POWER OFF"));
+                     (msg_is("RENAMED") && str_eq(ui.msg2, "UNTIL POWER OFF") && ui.msg_k == MSG_WARN));
     }
     song.g[G_SLOT] = 4;
     proj_rename();
@@ -3338,6 +3338,7 @@ static int test_slices(void)
     turn(EN_K1, 2); turn(EN_K2, 3);
     ok = n == 16u && slice_sel() == 2u && TSEL->p[P_E1] == p0 && msg_is("PICK A USR SAMPLE FIRST") && !slice_act_ready(2);
     bad += check("SLICES on BREAK: its 16 slices shown, KNOB 1 picks; edits need USR1-3 (DIV unchanged)", ok);
+    ui.msg_t = 0;                                    /* ((fork) the refusal over: NO SAMPLE waits behind one) */
     TSEL->p[P_E0] = 2;                               /* SRC USR2, empty: no slices (a sine plays): NO SAMPLE */
     frame();
     ok = slice_count() == 0u && (msg_is(MSG_NO_SAMPLE) || str_eq(ui.msg2, MSG_NO_SAMPLE));
@@ -8731,7 +8732,7 @@ static int test_u2c(void)
         press(B_OCTUP);
         press(B_OCTUP);
         ok &= !ui.confirm && !project_used(1) && proj_cur == PROJ_NO_SLOT && project_changed() &&
-              !memcmp(&trk[0].step[0], &s0, sizeof s0) && msg_is("DELETED UNTIL POWER OFF");   /* (flash: persistence_test) */
+              !memcmp(&trk[0].step[0], &s0, sizeof s0) && (msg_is("DELETED") && str_eq(ui.msg2, "UNTIL POWER OFF") && ui.msg_k == MSG_WARN);   /* (flash: persistence_test) */
         turn(EN_K2, 1);
         press(B_OCTUP);
         bad += check("(#6) DELETE PROJECT B?: OCT- keeps it, OCT+ empties the slot, the music stays (on no slot, changed); "

@@ -220,7 +220,7 @@ static void ev_oct(void)
             return;
         if ((at = motion_find(t, ui.ev_step, ui.ev_id)) >= 0) {   /* one is there already: show it */
             ev_follow((uint32_t)at);
-            ui_message("ALREADY LISTED");
+            ui_no("ALREADY LISTED", "");
             return;
         }
         if (motion.count >= MOTION_MAX) {
@@ -253,7 +253,7 @@ static void ev_delete(void)
     uint32_t n = ev_rows(idx), r = ev_row(n);
     const motion_event_t *e;
     if (r == n) {
-        ui_message("NOTHING TO DELETE");
+        ui_no("NOTHING TO DELETE", "");
         return;
     }
     e = &motion.event[idx[r]];

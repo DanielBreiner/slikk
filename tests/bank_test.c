@@ -886,16 +886,16 @@ static int scenes_six(void)
     detach(k);
     ok &= pool_refs(id) == 1u;
     pool_clear(id);
-    ok &= str_eq(ui.msg, "IN USE") && pool_used(id);
+    ok &= !memcmp(ui.msg, "USED BY ", 8) && ui.msg_k == MSG_NO && pool_used(id);
 #if FELUCCA_LEGACY                                /* ((2.0) an SKF2: the converter's) */
     memset(proj_slot, 0, sizeof proj_slot);
     project_capture(&pj);
     pj.ent[0][0][0] = (uint8_t)(id + 1u);         /* (T1's entry A naming it, in an SKF2) */
     ok &= proj_pack2(&proj_slot[2], &pj, &PROJ_SKF2) && pool_refs(id) == 1u;
     pool_clear(id);
-    ok &= str_eq(ui.msg, "IN USE") && pool_used(id);
+    ok &= !memcmp(ui.msg, "USED BY ", 8) && ui.msg_k == MSG_NO && pool_used(id);
 #endif
-    bad += check("  a pattern a saved project names (the last track's list in its format; T1's in an SKF2): IN USE", ok);
+    bad += check("  a pattern a saved project names (the last track's list in its format; T1's in an SKF2): USED BY n, refused", ok);
     return bad;
 }
 

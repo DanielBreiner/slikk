@@ -571,7 +571,7 @@ static void menu_input(uint32_t oct)                  /* oct: ui_input.c oct_tap
             } else
                 ml_start();
         } else if (ui.menu_sel == MI_LCLEAR) {         /* ((1.3) every learned CC) */
-            ui_message(ml_clear_all() ? "LEARN CLEARED" : "NOTHING LEARNED");
+            if (ml_clear_all()) ui_message("LEARN CLEARED"); else ui_no("NOTHING LEARNED", "");
         } else {                                       /* MI_ABOUT */
             ui.menu = 2;
             ui.menu_scroll = 0;

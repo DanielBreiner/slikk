@@ -1958,7 +1958,7 @@ static void undo_step(int redo)
     undo_t *c;
     char b[24];
     if (redo ? !undo_back : undo_back >= undo_n) {
-        ui_message(redo ? "NOTHING TO REDO" : "NOTHING TO UNDO");
+        ui_no(redo ? "NOTHING TO REDO" : "NOTHING TO UNDO", "");
         ui.undo_w = undo_n ? UNDO_WIN : 0u;       /* (the other way may still go) */
         return;
     }
@@ -2390,7 +2390,7 @@ static void eng_list_step(int32_t direction)         /* the next / previous soun
 static void preset_step(int32_t direction)
 {
     uint32_t total, cur = preset_pos(&total);
-    if (!total) { ui_message(ui_ptag ? "NO SOUNDS" : "NO FAVORITES"); return; }
+    if (!total) { ui_no(ui_ptag ? "NO SOUNDS" : "NO FAVORITES", ""); return; }
     preset_go(cur >= total ? (direction > 0 ? 0 : total - 1) :
               (cur + (direction > 0 ? 1u : total - 1u)) % total);
 }

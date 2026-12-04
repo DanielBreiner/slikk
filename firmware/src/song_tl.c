@@ -601,11 +601,11 @@ static void tl_refuse(uint32_t k, int rc, uint32_t t)
 static int tl_begin(void)
 {
     if (transport_busy()) {
-        ui_message("STOP TO EDIT");
+        ui_no("STOP TO EDIT", "");
         return 1;
     }
     if (keep_all() == 2) {
-        ui_message("PATTERNS FULL");
+        ui_no("PATTERNS FULL", WAY_PATTERNS);
         return 1;
     }
     memcpy(tl_was, &lists, sizeof lists);
@@ -841,7 +841,7 @@ static void tl_play_at(uint32_t bar)
     uint32_t at = bar * TL_BAR, j;
     char b[8];
     if (song.g[G_CLOCK]) {
-        ui_message("CLOCK EXTERNAL");
+        ui_no("CLOCK EXTERNAL", "MENU > MIDI > CLOCK");
         return;
     }
     transport_stop_now();

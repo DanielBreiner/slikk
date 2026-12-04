@@ -110,7 +110,7 @@ static int mom_turn(uint32_t k, int32_t s)
         return 0;                                      /* (only the values a sound and the FX are: no CLK, no actions) */
     i = mom_held(0);
     if (!mom_hold(vp, d->fmt == F_ENUM)) {             /* (the first turn of this value: what it was) */
-        ui_message("MOMENTARY FULL");
+        ui_no("MOMENTARY FULL", "");
         return 1;
     }
     if (!i)
@@ -588,7 +588,7 @@ static void song_edit(void)
     else if (ent_pat(k, e) == PAT_NONE)
         ui_say(b, " EMPTY");
     else if (transport_busy())
-        ui_message("STOP TO CLEAR");
+        ui_no("STOP TO CLEAR", "");
     else
         confirm_open(CF_CLEAR_ENTRY, e);
 }
@@ -647,7 +647,7 @@ static void sel_taken(uint32_t i)                         /* step i (0 based) in
 {
     char b[20];
     if (i >= (uint32_t)TSEL->p[P_SLEN] || i >= NSTEP) {
-        ui_message("PATTERN END");
+        ui_no("PATTERN END", "");
         return;
     }
     str_cpy(b, "STEP ", sizeof b);
@@ -1127,7 +1127,7 @@ static void sel_copy(const track_t *t)
             break;
     if (b0 > sel_hi() || b0 >= NSTEP) {
         if (lane == CLIP_ALL) {
-            ui_message("NOTHING TO COPY");
+            ui_no("NOTHING TO COPY", "");
         } else {
             str_cpy(b, "NO ", sizeof b);
             str_cpy(b + 3, drum_lane_name(t, lane), 8);
@@ -1180,7 +1180,7 @@ static void sel_paste(track_t *t)
     char b[24];
     clip.at = 0;                                      /* (a copy after it is the lane's again) */
     if (!n) {
-        ui_message("NOTHING COPIED");
+        ui_no("NOTHING COPIED", "");
         return;
     }
     if (at + n > len)
@@ -1258,7 +1258,7 @@ static void sel_delete(track_t *t)
     for (i = sel_lo(); i <= hi; i++)
         any |= sel_step(t, i) || tie_alone(t, i);
     if (!any) {
-        ui_message("NO NOTES");
+        ui_no("NO NOTES", "");
         return;
     }
     ed_open(w, t, len);
@@ -1294,7 +1294,7 @@ static void sel_delete(track_t *t)
     str_cpy(b, "DELETED ", sizeof b);
     fmt_int(b + 8, (int32_t)n);
     str_cpy(b + str_len(b), n == 1u ? " NOTE" : " NOTES", 8);
-    ui_message(n ? b : "NO NOTES");
+    if (n) ui_message(b); else ui_no("NO NOTES", "");
 }
 
 /* (#31) REC on, a chord held at the cursor (step entry): PRESETS its LENGTH, a step a detent */
@@ -1414,7 +1414,7 @@ static void lock_clear(uint64_t held)
     uint32_t i, n = 0;
     ui.plk_rm &= ~held;
     if (!(motion_lock_steps(song.sel) & held)) {
-        ui_message("NO LOCKS");
+        ui_no("NO LOCKS", "");
         return;
     }
     motion_undo_take(TSEL, 0);                          /* (1.1.5: SAVE held brings them back) */
@@ -1422,7 +1422,7 @@ static void lock_clear(uint64_t held)
         if ((held >> i) & 1u)
             n += motion_clear_locks(TSEL, i);
     motion_undo_done(TSEL);
-    ui_message(n ? "LOCKS CLEARED" : "NO LOCKS");
+    if (n) ui_message("LOCKS CLEARED"); else ui_no("NO LOCKS", "");
 }
 
 /* NOTES' knobs on a melodic track ((2.0) PRESETS the cursor): PITCH START LENGTH VELOCITY of the selection */
@@ -1746,7 +1746,7 @@ static void act_do(void)
 {
     uint32_t c = act_col(), id, k = (uint32_t)song.g[G_SLOT] - 1u;
     if (!c--) {                                           /* ((Skiff U4, F7) nothing picked: said, not silence) */
-        ui_message("PICK WITH A KNOB FIRST");
+        ui_no("PICK WITH A KNOB FIRST", "");
         return;
     }
     if (cur_page()->graph == GR_EVENTS) {
@@ -1776,25 +1776,25 @@ static void act_do(void)
         char b[24];
         if (ui.bact == BA_UNUSED) {
             if (!(n = pool_unused()))
-                ui_message("NOTHING UNUSED");
+                ui_no("NOTHING UNUSED", "");
             else if (transport_busy())
-                ui_message("STOP TO CLEAR");
+                ui_no("STOP TO CLEAR", "");
             else
                 confirm_open(CF_CLEAR_UNUSED, n);
         } else if (!pool_used(id)) {
-            ui_message(ui.bact == BA_EMPTY ? "NOTHING TO EMPTY" : "NOTHING TO CLEAR");
+            ui_no(ui.bact == BA_EMPTY ? "NOTHING TO EMPTY" : "NOTHING TO CLEAR", "");
         } else if (ui.bact == BA_EMPTY) {
             if (transport_busy())
-                ui_message("STOP TO EMPTY");
+                ui_no("STOP TO EMPTY", "");
             else
                 confirm_open(CF_EMPTY_BANK, id);
         } else if ((n = pool_refs(id)) != 0u) {          /* "USED BY 3 ENTRIES" */
             str_cpy(b, "USED BY ", sizeof b);
             fmt_int(b + 8, (int32_t)n);
             str_cpy(b + str_len(b), n == 1u ? " ENTRY" : " ENTRIES", sizeof b - str_len(b));
-            ui_message(b);
+            ui_no(b, "");
         } else if (transport_busy()) {
-            ui_message("STOP TO CLEAR");
+            ui_no("STOP TO CLEAR", "");
         } else {
             confirm_open(CF_ERASE_BANK, id);
         }
@@ -1813,7 +1813,7 @@ static void act_do(void)
         else if (c != 3u)
             up_ui(c - 1u, ui.uslot);
         else if (transport_busy())
-            ui_message("STOP TO SAVE");
+            ui_no("STOP TO SAVE", "");
         else if (up_used(ui.uslot) || up_old(ui.uslot))     /* ((2.0) an OLD FORMAT one asks too) */
             confirm_open(CF_OVR_USER, ui.uslot);
         else
@@ -1854,7 +1854,7 @@ static void act_do(void)
         break;
     case G_SAVE:                                          /* the NAME screen writes it */
         if (transport_busy())
-            ui_message("STOP TO SAVE");
+            ui_no("STOP TO SAVE", "");
         else if (project_used(k))
             confirm_open(CF_OVR_PROJ, k);
         else
@@ -2338,7 +2338,7 @@ static void ui_input(void)
         pressed &= ~(1u << panel.btn[B_EDIT]);          /* after it pulled in (song_tl.c tl_del_entry) */
         song_rec_t = 2;
         if (tli.on)
-            ui_message("INSERT OPEN");
+            ui_no("INSERT OPEN", "OCT+ PUT IN  OCT- CANCEL");
         else
             tl_del_entry();
     }
@@ -2532,7 +2532,7 @@ static void ui_input(void)
         return;
     }
     if (save == BT_HOLD && tli.on)                      /* ((fork, INSERT) open: OCT+ keeps it, HOME takes it out */
-        ui_message("INSERT OPEN");
+        ui_no("INSERT OPEN", "OCT+ PUT IN  OCT- CANCEL");
     else if (save == BT_HOLD)                           /* SAVE held: undo, one level back (ui.c undo_step) */
         undo_step(0);                                   /* (Skiff: one level back; OCT- / OCT+ then: ui.undo_w) */
     else if (save == BT_TAP && !ui.confirm)             /* SAVE acts on release (a hold is the undo) */
