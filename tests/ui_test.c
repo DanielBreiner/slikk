@@ -4052,7 +4052,7 @@ static int pr_columns_match(const track_t *t, uint32_t *nbars)
             if (n >= 0 && rr >= 0 && rr < PR_ROWS) want |= 1u << rr;
         }
         for (r = 0; r < PR_ROWS; r++)
-            if (pr_is_bar((uint32_t)(PR_X0 + (int32_t)i * PR_CW + 6), Y_GRAPH + (uint32_t)graph_pad() + PR_Y0 + r * PR_RH + 2u))
+            if (pr_is_bar((uint32_t)(PR_X0 + (int32_t)i * PR_CW + 6), Y_GRAPH + PR_Y0 + r * PR_RH + 2u))
                 got |= 1u << r;   /* ((U2) BLOCKS: the panel's pad) */
         if (got != want) {
             printf("ui:   roll column %u: rows %05x drawn, %05x wanted\n", base + i, got, want);
@@ -4202,7 +4202,7 @@ static int test_piano_roll(void)
     key_down(7); frames(200);                                         /* a key held: its row lit on the strip */
     {
         int32_t r = (int32_t)proll.lo + PR_ROWS - 1 - (int32_t)kb_chord[7][0];
-        uint16_t c = r >= 0 && r < PR_ROWS ? swap16(host_screen[(Y_GRAPH + (uint32_t)graph_pad() + PR_Y0 + (uint32_t)r * PR_RH + 1u) * 240u + PR_KX + 7]) : 0;
+        uint16_t c = r >= 0 && r < PR_ROWS ? swap16(host_screen[(Y_GRAPH + PR_Y0 + (uint32_t)r * PR_RH + 1u) * 240u + PR_KX + 7]) : 0;
         bad += check("  a key held: its row on the keyboard strip is the accent", kb_chn[7] && c == T_ACCENT);
     }
     key_up(7); frames(100);
@@ -8645,10 +8645,10 @@ static int test_u3(void)
     ui_power_on();                                      /* N1: HOME, every track; the selected one's lane the band */
     go_home(); ui.force = 1; frame();
     ok = swap16(host_screen[(Y_GRAPH + 12u) * 240u + 234u]) == T_TRK(0) &&
-         swap16(host_screen[(Y_GRAPH + 140u) * 240u + 234u]) == T_SURF;
+         swap16(host_screen[(Y_GRAPH + 128u) * 240u + 234u]) == T_SURF;
     track_select(NTRK - 1u); ui.force = 1; frame();
     ok &= swap16(host_screen[(Y_GRAPH + 12u) * 240u + 234u]) == T_SURF &&
-          swap16(host_screen[(Y_GRAPH + 140u) * 240u + 234u]) == T_TRK(NTRK - 1u);
+          swap16(host_screen[(Y_GRAPH + 128u) * 240u + 234u]) == T_TRK(NTRK - 1u);
     bad += check("U3 N1: HOME shows all six, the selected one's lane the band (T1 at the top; T6 at the foot)", ok);
     ui_power_on();
     return bad;

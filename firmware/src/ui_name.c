@@ -307,10 +307,10 @@ static void nm_title(char *b)
 /* (the relayout) NAME keeps its own rows, not the pages' bands: the field 44 tall under the header, the keys, the
  * footer's two lines */
 #define NM_FIELD_H 44
-#define NM_PANEL_Y 66
-#define NM_PANEL_H 132
-#define NM_FOOT_Y 202
-#define NM_FOOT_H 38
+#define NM_PANEL_Y 74
+#define NM_PANEL_H 128
+#define NM_FOOT_Y 204
+#define NM_FOOT_H 36
 static void nm_draw_field(void)
 {
     char b[24];

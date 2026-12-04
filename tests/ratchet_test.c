@@ -342,7 +342,7 @@ static int screens(void)
     step_set_ratchet(&t->step[1], 2);
     go_page(GR_ROLL); ui.cursor = 8; ui.bank = 0;
     memset(host_screen, 0, sizeof host_screen); ui.force = 1; ui_draw();
-    y = Y_GRAPH + (uint32_t)graph_pad() + (uint32_t)pr_row_y(60) + 2u;   /* ((U2) BLOCKS: the panel's pad) */
+    y = Y_GRAPH + (uint32_t)pr_row_y(60) + 2u;   /* ((the relayout v3) from the panel's top) */
     x = PR_X0 + 1u * PR_CW;
     ok = pr_is_bar(x + 3u, y) && pr_is_bar(x + 9u, y) && !pr_is_bar(x + 6u, y);
     x = PR_X0 + 3u * PR_CW;
@@ -363,7 +363,7 @@ static int screens(void)
     ui.lane = 1;
     go_page(GR_ROLL); ui.cursor = 8; ui.bank = 0;   /* ((2.0) NOTES: a drum track's grid) */
     memset(host_screen, 0, sizeof host_screen); ui.force = 1; ui_draw();
-    y = Y_GRAPH + (uint32_t)graph_pad() + 18u;      /* lane 0's hits: y 18 .. 21 of the grid, the grid the panel's pad
+    y = Y_GRAPH + 16u;      /* lane 0's hits: y 18 .. 21 of the grid, the grid the panel's pad
                                                        * down ((1.2.1, #10) on STEP as on CHANCE and PLAY) */
     x = 40u + 12u;
     bad += check("  the DRUM grid draws an x3 hit in three parts", pr_is_bar(x, y) && !pr_is_bar(x + 2u, y) &&
@@ -544,7 +544,7 @@ static int nudge(void)
         t->p[P_DIR] = DIR_FWD;
         go_page(GR_ROLL); ui.cursor = 8;
         memset(host_screen, 0, sizeof host_screen); ui.force = 1; ui_draw();
-        y = Y_GRAPH + (uint32_t)graph_pad() + (uint32_t)pr_row_y(60) + 2u;   /* ((U2) BLOCKS: the panel's pad) */
+        y = Y_GRAPH + (uint32_t)pr_row_y(60) + 2u;   /* ((the relayout v3) from the panel's top) */
         x = PR_X0 + 1u * PR_CW;
         ok = pr_is_bar(x - 3u, y) && !pr_is_bar(x + 6u, y);   /* -32: half a column left (x - 4 .. x + 4) */
         x = PR_X0 + 3u * PR_CW;

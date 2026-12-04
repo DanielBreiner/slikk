@@ -225,13 +225,13 @@ static const uint16_t MTAB_ICON[MTAB_COUNT] = {ICON_X_EYE, ICON_X_KNOB, ICON_X_S
 #define MT_GAP 5                                       /* between two tabs, always (the bar centred in MT_X0..MT_X1; (1.3) 5,
                                                         * was 8: five tabs) */
 #define MT_ONE 64                                      /* mt.pos per tab */
-#define MP_Y 41                                        /* the rows' panel */
+#define MP_Y 48                                        /* the rows' panel */
 #define MP_PAD 3
 #define MR_X 8                                         /* a row */
 #define MR_W 224
 #define MR_LX 16                                       /* its label */
 #define MR_VR 224                                      /* its value's right edge */
-#define MK_Y 226                                       /* the key hints */
+#define MK_Y (Y_FOOT + (int32_t)FOOT_LINE + foot_line_y() - KC_TY)   /* the key hints: the footer's line */
 static uint32_t menu_tab(void) { return MI_TAB[ui.menu_sel % MI_COUNT]; }
 /* the shown tab's rows: ((the relayout) 18 px, 2 px apart: MTAB_ROWS 8 fit above the key hints). (1.3) A tab of more shows
  * MTAB_ROWS of them from mr_top, so the cursor's row is the last shown once past them (MIDI's ten) */

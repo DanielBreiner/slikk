@@ -165,7 +165,7 @@ static void graph_steps(const track_t *t, uint16_t c)
 {
     uint32_t i, len = (uint32_t)t->p[P_SLEN], cur = fr.on ? NSTEP : ui.cursor;
     int32_t sm = graph_ht < 100;                     /* MENU > LARGE's strip: rows 14 px apart, bars 10 px */
-    int32_t bh = sm ? 10 : 20, pitch = sm ? 14 : 30, y0 = sm ? 2 : 10;   /* ((the relayout v3) 20 px bars, 30 apart) */
+    int32_t bh = sm ? 10 : 18, pitch = sm ? 14 : 26, y0 = sm ? 2 : 6;   /* ((the relayout v3) 18 px bars, 26 apart) */
     for (i = 0; i < NSTEP; i++) {
         int32_t x = bar_x(i), y = y0 + (int32_t)(i / 16u) * pitch;
         const step_t *st = &t->step[i];
@@ -208,9 +208,9 @@ static void graph_steps(const track_t *t, uint16_t c)
  * the view: a 1 px mark on the edge. The cursor: a TEXT column frame; the playhead: a 1 px ACCENT line. The view
  * (proll.lo, the bottom row) fits the notes of the page, else centres on the cursor's note, and follows in steps (a
  * third of the way per frame); graph_signature() holds it, so a page that does not change is not drawn again. */
-#define PR_ROWS 26                                  /* semitones shown ((the relayout) 2 octaves and a fourth; was 21) */
+#define PR_ROWS 23                                  /* semitones shown ((the relayout v3) 23 in the 138-row panel; was 21) */
 #define PR_RH 5                                     /* px per row */
-#define PR_Y0 9                                     /* the top row (canvas y) */
+#define PR_Y0 8                                     /* the top row (canvas y) */
 #define PR_X0 35                                    /* the first step column */
 #define PR_CW 12                                    /* px per step */
 #define PR_KX 24                                    /* the keyboard strip, 9 px */
@@ -343,9 +343,9 @@ static void pr_bars(const step_t *st, int32_t x, int32_t w, uint16_t c, int acc_
  * 100 % or a condition: a 4 px INK block in its corner (the mockup's), a lock: one at its top right. The number under
  * it: MID, the step playing's in REC's colour. BLOCKS: on the black ground, as the mockup; the block centred up and
  * down in the panel. A drum track: the grid (graph_grid), as on NOTES */
-#define TL_W 27                                       /* a tile 27 x 50, 29 apart from x 4: 4 .. 233 */
-#define TL_H 50                                       /* ((the relayout v3) the two rows fill the panel) */
-#define TL_P 72                                       /* the rows 72 apart: a tile, its number, the gap */
+#define TL_W 27                                       /* a tile 27 x 44, 29 apart from x 4: 4 .. 233 */
+#define TL_H 44                                       /* ((the relayout v3) the two rows fill the panel) */
+#define TL_P 66                                       /* the rows 66 apart: a tile, its number, the gap */
 static void graph_tiles(const track_t *t, uint16_t c)
 {
     uint32_t i, len = (uint32_t)t->p[P_SLEN], base = ui.bank * 16u;
@@ -501,9 +501,9 @@ static void graph_grid(const track_t *t, uint16_t c)
 {
     uint32_t l, i, len = (uint32_t)t->p[P_SLEN], base = ui.bank * 16u;
     uint64_t locks = motion_lock_steps(trk_index(t));
-    int32_t y0 = 6;
-#define DG_P 17                                      /* ((the relayout) a lane every 17 px, 16 tall; was 14) */
-#define DG_H 16
+    int32_t y0 = 4;
+#define DG_P 16                                      /* ((the relayout) a lane every 16 px, 15 tall; was 14) */
+#define DG_H 15
     for (i = 0; i < 16u && base + i < len; i++)     /* a parameter lock: a mark over the step */
         if ((locks >> (base + i)) & 1u)
             cv_rect(41 + (int32_t)i * 12, 1, 8, 2, T_ACCENT);
@@ -551,7 +551,7 @@ static void graph_scale(const track_t *t, uint16_t c)
         uint32_t deg = (i + 12u - (uint32_t)t->p[P_ROOT]) % 12u;
         int32_t x = 13 + (int32_t)i * 18;
         uint16_t col = (mask >> deg) & 1u ? (deg == 0u ? T_ACCENT : c) : T_RAISE;
-        cv_rrect(x + 3, BLACK[i] ? 12 : 56, 10, 82, 3, col, T_SURF);   /* ((the relayout v3) the panel's height) */
+        cv_rrect(x + 3, BLACK[i] ? 10 : 50, 10, 76, 3, col, T_SURF);   /* ((the relayout v3) the panel's height) */
     }
 }
 /* CHORD (SCL 2): the chord's name ("Cm7": the last one the track played; before any, the one on its ROOT from
@@ -640,7 +640,7 @@ static void graph_chord(const track_t *t, uint16_t c)
         int32_t x = 13 + (int32_t)(i * w);              /* (216 px of keys and their gaps: x 13 .. 227) */
         for (j = 0; j < n; j++)
             on |= nn[j] == note;
-        cv_rrect(x, BLACK[note % 12u] ? 38 : 74, (int32_t)w - 2, 60, w > 6u ? 3 : 2,
+        cv_rrect(x, BLACK[note % 12u] ? 36 : 66, (int32_t)w - 2, 54, w > 6u ? 3 : 2,
                  !on ? T_RAISE : note % 12u == (uint32_t)r % 12u ? T_ACCENT : c, T_SURF);
     }
 }
@@ -693,7 +693,7 @@ static void graph_follow(const track_t *t)
     for (i = 0; i < cnt; i++) {
         uint32_t note = lo + i, on = note >= s->lo && note <= s->hi && ((s->pc >> (note % 12u)) & 1u);
         int32_t x = 13 + (int32_t)(i * w);
-        cv_rrect(x, BLACK[note % 12u] ? 38 : 74, (int32_t)w - 2, 60, w > 6u ? 3 : 2,
+        cv_rrect(x, BLACK[note % 12u] ? 36 : 66, (int32_t)w - 2, 54, w > 6u ? 3 : 2,
                  !on ? T_RAISE : (by >= 128u ? note % 12u == by - 128u : note == by) ? T_ACCENT : T_TRK(l), T_SURF);
     }
 }
@@ -1064,12 +1064,12 @@ static void graph_wheel(const track_t *t, uint16_t c)
         cv_text_in(x + 3, 82, 12, &AF_S, names[k], T_MID, T_SURF);   /* under the bar, by its ink */
     }
 }
-/* The FM charts' parts: an operator box 29 x 22 (rows 30 px apart, columns 34: (the relayout v3) the panel's size),
+/* The FM charts' parts: an operator box 29 x 20 (rows 27 px apart, columns 34: (the relayout v3) the panel's size),
  * junction dots, Manhattan routes */
-#define FM_BH 22
+#define FM_BH 20
 #define FM_BX 14                                     /* the box: x - FM_BX .. x + FM_BX */
 #define FM_CP 34
-#define FM_RP 30
+#define FM_RP 27
 static void fm_dot(int32_t x, int32_t y, uint16_t c) { cv_rect(x - 1, y - 1, 3, 3, c); }
 /* a Manhattan route, 1 px: down from (x0, y0) to the jog row jy, across to x1, down to y1 */
 static void fm_route(int32_t x0, int32_t y0, int32_t x1, int32_t jy, int32_t y1, uint16_t c)
@@ -1176,7 +1176,7 @@ static void graph_fm6(const track_t *t, uint16_t c)
         for (j = 0; j < 6u; j++)
             fan[j] += (uint8_t)(m[k] >> j & 1u);
     }
-    bus = (PH + 10) / 2 + (35 + FM_RP * (int32_t)top) / 2 - 3;   /* the chart centred under the label */
+    bus = (PH + 10) / 2 + (33 + FM_RP * (int32_t)top) / 2 - 3;   /* the chart centred under the label */
     for (k = 0; k < 6u; k++) {
         x[k] = 120 + (int32_t)(FM6_CELL[alg][k] & 7u) * FM_CP - (int32_t)hi * FM_CP / 2;
         y[k] = bus - 6 - FM_BH - FM_RP * (int32_t)(FM6_CELL[alg][k] >> 4);
@@ -1240,7 +1240,7 @@ static void graph_fm(const track_t *t, uint16_t c)
         int32_t col = FM_CELL[alg][k] & 7, row = FM_CELL[alg][k] >> 4;
         lo = col < lo ? col : lo; hi = col > hi ? col : hi; top = row > top ? row : top;
     }
-    bus = PH / 2 + (35 + FM_RP * top) / 2 - 3;       /* the chart centred in the panel */
+    bus = PH / 2 + (33 + FM_RP * top) / 2 - 3;       /* the chart centred in the panel */
     for (k = 0; k < 4u; k++) {
         x[k] = 120 + (FM_CELL[alg][k] & 7) * FM_CP - (lo + hi) * FM_CP / 2;
         y[k] = bus - 6 - FM_BH - FM_RP * (FM_CELL[alg][k] >> 4);
@@ -1466,7 +1466,7 @@ static const char *eng_abbr(const char *name)
 
 /* a list's selected row: a THEME bar */
 #define LIST_H 15                                    /* (the relayout) a row's bar; LIST_ROWS of them, 16 px apart */
-#define LIST_Y(k) (3 + 16 * (int32_t)(k))
+#define LIST_Y(k) (5 + 16 * (int32_t)(k))
 static void list_bar(int32_t y)
 {
     cv_rrect(6, y, 224, LIST_H, 3, T_THEME, T_SURF);
@@ -1620,9 +1620,9 @@ static void graph_user(void)
  * panel): TEXT while something uses it, MID and outlined DIM while nothing does (it can be cleared: bank.c pool_refs);
  * the one KNOB 1 picked TEXT, INK on it (outlined TEXT when unused); an empty id a dot */
 #define PV_W 26                                      /* a tile 26 wide, 29 apart from x 6: 6 .. 235 ((the relayout v3) */
-static void graph_bank(void)                         /* 3 px between them, 4 to the panel's top, 18 a row) */
+static void graph_bank(void)                         /* 3 px between them, 4 to the panel's top, 16 a row) */
 {
-    int32_t th = 15, py = 18;
+    int32_t th = 14, py = 16;
     uint16_t tile = T_SURF;
     uint32_t id, n;
     cv_rect(0, 0, 240, (int32_t)CV_H, T_BG);         /* (over the panel: the tiles are on the ground) */
@@ -2172,19 +2172,19 @@ static void graph_events(void)
 static void graph_slots(void)
 {
     uint32_t i;
-    for (i = 0; i < 4u; i++) {                       /* ((the relayout v3) four 30 px rows fill the panel: the slot's */
-        int32_t y = 8 + (int32_t)i * 34;             /* letter in V, its name in S) */
+    for (i = 0; i < 4u; i++) {                       /* ((the relayout v3) four 28 px rows fill the panel: the slot's */
+        int32_t y = 6 + (int32_t)i * 32;             /* letter in V, its name in S) */
         char b[4];
         int sel = (int32_t)i + 1 == song.g[G_SLOT], used = graph_project_used(i);
         const char *n = graph_project_name(i);
         uint16_t bg = sel ? T_THEME : T_RAISE;
         b[0] = (char)('A' + i);
         b[1] = 0;
-        cv_rrect(6, y, 228, 30, 3, bg, T_SURF);
-        GFX_HOOK_ALIGN(0, y, 0, y + 30, AL_V, "project slot letter centred up/down");
-        cv_text_on(16, y + CAP_IN(V, 30), &AF_V, b, sel ? T_INK : used ? T_TEXT : T_MID, bg);
-        GFX_HOOK_ALIGN(0, y, 0, y + 30, AL_V, "project slot name centred up/down");
-        cv_free_text(46, y + CAP_IN(S, 30), &AF_S, !used ? "--" : n[0] ? n : "USED", sel ? T_INK : used ? T_TEXT : T_DIM,
+        cv_rrect(6, y, 228, 28, 3, bg, T_SURF);
+        GFX_HOOK_ALIGN(0, y, 0, y + 28, AL_V, "project slot letter centred up/down");
+        cv_text_on(16, y + CAP_IN(V, 28), &AF_V, b, sel ? T_INK : used ? T_TEXT : T_MID, bg);
+        GFX_HOOK_ALIGN(0, y, 0, y + 28, AL_V, "project slot name centred up/down");
+        cv_free_text(46, y + CAP_IN(S, 28), &AF_S, !used ? "--" : n[0] ? n : "USED", sel ? T_INK : used ? T_TEXT : T_DIM,
                      bg, 226 - 46);
     }
 }
@@ -2551,14 +2551,14 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
             graph_steps(t, c);
             break;
         case GR_FEEL:                                /* (Skiff 2.0) FEEL: the tiles, each step's value (a drum track: */
-            cv_oy = drum_track(t) ? pad : 0;         /* the grid (#10); the tiles centre themselves) */
+            cv_oy = 0;                               /* the grid (#10); the tiles centre themselves) */
             if (drum_track(t))
                 graph_grid(t, c);
             else
                 graph_tiles(t, c);
             break;
         case GR_ROLL:                                /* (Skiff 2.0) NOTES: the roll (a drum track: the grid) */
-            cv_oy = pad;
+            cv_oy = 0;
             if (drum_track(t))
                 graph_grid(t, c);
             else

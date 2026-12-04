@@ -8,15 +8,15 @@
  * steps the colour half way to INK). Else in the panel: the number on its cushion, an empty step a stub, the step
  * playing a bar under its cell, the selected track a RAISE row. A muted track's cells DIM. HOME tapped on HOME shows
  * the scope instead (ui.home_scope). Redrawn only when what it shows changes (home_sig), not every other frame. */
-#define HL_H 24                                       /* a lane (the relayout): six of them and HL_GAP between fill the panel */
-#define HL_GAP 1
+#define HL_H 26                                       /* a lane (the relayout): six of them and HL_GAP between fill the panel */
+#define HL_GAP 2
 #define HL_NUM_X 9                                    /* the number's ink (BLOCKS), the cushion's cell */
 #define HL_NAME_X 28                                  /* the sound's name (M) over its engine's (S), to the steps */
-#define HL_NAME_CY 4                                  /* their capitals' tops in the lane: 4..10, 14..20 */
-#define HL_ENG_CY 14
+#define HL_NAME_CY 5                                  /* their capitals' tops in the lane: 5..11, 15..21 */
+#define HL_ENG_CY 15
 #define HL_STEP_X 100                                 /* the 16 cells: 6 px, 2 between, 2 more between the fours */
 #define HL_CELL_W 6
-#define HL_CELL_H 16
+#define HL_CELL_H 18
 static void sound_name(const track_t *t, char *b);   /* (ui_draw.c) */
 static int32_t hl_cell_x(uint32_t i) { return HL_STEP_X + (int32_t)i * (HL_CELL_W + 2) + (int32_t)(i / 4u) * 2; }
 

@@ -868,14 +868,14 @@ static const char B_NOTE[] = {'F', 'G', 'A', 'C', 'D', 'F'};   /* black keys 1..
 _Static_assert(sizeof B_NOTE >= NTRK, "a black key's name for every track");
 #define LC_X(c) (6 + 58 * (int32_t)(c))                 /* cell column c: 54 px wide, 4 px apart */
 #define LC_W 54
-#define LC_H 46                                          /* the big cells: rows at y 6 and LC_Y2 ((the relayout v3) */
-#define LC_Y2 58                                         /* the maps fill the panel's 150 rows) */
+#define LC_H 42                                          /* the big cells: rows at y 5 and LC_Y2 ((the relayout v3) */
+#define LC_Y2 51                                         /* the maps fill the panel's 138 rows) */
 #define LF_X(c) (6 + 33 * (int32_t)(c))                 /* FX: the 14 effects, 7 a row (an octave each: F3 .. E4, F4 ..
                                                          * E5), 30 px: x 6 .. 234 ((Skiff phase 9) were 10, 5 a row) */
 #define LF_W 30
 #define LF_ROW 7u
-#define LM_Y 110                                         /* the black keys' row (30 px) */
-#define LM_H 30
+#define LM_Y 98                                          /* the black keys' row (32 px) */
+#define LM_H 32
 enum { LS_OFF, LS_SEL, LS_HELD, LS_WAIT, LS_DIM, LS_MUTE };
 
 static int32_t lc_w = LC_W;                              /* the cells' width (FX's effects: LF_W) */
@@ -946,7 +946,7 @@ static void bnote(char *n, uint32_t t) { n[0] = B_NOTE[t]; n[1] = '#'; n[2] = 0;
 #define L6_WIDE (2 * L6_W + 3)
 static void l6_solo(uint32_t k, uint32_t st)
 {
-    int32_t x = L6_X(k), y = 6, b[4], j;
+    int32_t x = L6_X(k), y = 5, b[4], j;
     uint16_t ink, fill = lc_fill(st, &ink), idle = fill == T_RAISE;
     uint32_t id = trk_icon(k, 0), p;
     char n[2] = {'?', 0};
@@ -959,7 +959,7 @@ static void l6_solo(uint32_t k, uint32_t st)
     GFX_HOOK_ALIGN(x + 10, 0, x + L6_W - 2, 0, AL_H, "six-track SOLO number centred right of its key");
     cv_icon_in(x + 10, y + 4 - b[1], L6_W - 12, 0, 16, id, ink, fill);
     GFX_HOOK_ALIGN(x, 0, x + L6_W, 0, AL_H, "six-track SOLO word centred across");
-    cv_text_in(x, y + 30, L6_W, &AF_S, "SOLO", ink, fill);
+    cv_text_in(x, y + 27, L6_W, &AF_S, "SOLO", ink, fill);
     for (j = 0; j < 4; j++)                              /* (HOLD: the corner triangle) */
         cv_rect(x + L6_W - 7 + j, y + 2 + j, 4 - j, 1, ink);
 }
@@ -970,9 +970,9 @@ static void l6_wide(uint32_t q, const char *note, uint32_t icon, const char *wor
     fill = lc_box(x, y, L6_WIDE, LC_H, fill);
     cv_text_on(x + 6, y + 3, &AF_S, note, idle ? T_MID : ink, fill);
     icon_ink(16, icon, b);                               /* (its ink from x + 20, ending 18 px down) */
-    cv_icon_on(x + 20 - b[0], y + 20 - b[3], 16, icon, ink, fill);
+    cv_icon_on(x + 20 - b[0], y + 19 - b[3], 16, icon, ink, fill);
     GFX_HOOK_ALIGN(x, 0, x + L6_WIDE, 0, AL_H, "six-track GLO cell word centred across");
-    cv_text_in(x, y + 26, L6_WIDE, &AF_M, word, ink, fill);
+    cv_text_in(x, y + 23, L6_WIDE, &AF_M, word, ink, fill);
 }
 static void l6_mute(uint32_t k, uint32_t st, uint32_t icon)   /* (Skiff U2, R10) icon: GLO's MUTE (latched), FX's
                                                                 * CUT while held: the gate, alone (as FX's white keys'
@@ -1008,7 +1008,7 @@ static void layer_fx(void)
             GFX_HOOK_ALIGN(0, 0, 240, 0, AL_H | AL_CELLS | AL_N(LF_ROW), "FX cells' row centred");
         uint32_t st = !((ok >> e) & 1u) ? LS_DIM : !((held >> e) & 1u) ? LS_OFF : (act >> e) & 1u ? LS_HELD : LS_WAIT;
         n[0] = W_NOTE[e];
-        lcell(LF_X(e % LF_ROW), e < LF_ROW ? 6 : LC_Y2, LC_H, n, PF_ICON[e], e < 3u ? PF_DIV[e] : 0, st);
+        lcell(LF_X(e % LF_ROW), e < LF_ROW ? 5 : LC_Y2, LC_H, n, PF_ICON[e], e < 3u ? PF_DIV[e] : 0, st);
     }
     lc_w = LC_W;
     for (e = 0; e < NTRK; e++)                          /* ((2.0, D 1A) the black keys 1..6 as GLO's: MUTE, a hold */
@@ -1029,11 +1029,11 @@ static void layer_scl(void)                             /* KNOB 2's scales, 4 x 
 {
     uint32_t i, sc = (uint32_t)TSEL->p[P_SCALE];
     for (i = 0; i < 16u && i <= (uint32_t)TP[P_SCALE].max; i++) {
-        int32_t x = LC_X(i % 4u), y = 6 + 36 * (int32_t)(i / 4u);   /* ((the relayout v3) 31 px cells, 36 apart) */
+        int32_t x = LC_X(i % 4u), y = 5 + 33 * (int32_t)(i / 4u);   /* ((the relayout v3) 28 px cells, 33 apart) */
         uint16_t ink, fill = lc_fill(i == sc ? LS_SEL : LS_OFF, &ink);
-        fill = lc_box(x, y, LC_W, 31, fill);
-        GFX_HOOK_ALIGN(x, y, x + LC_W, y + 31, AL_HV, "scale cell name centred");
-        cv_text_in(x, y + CAP_IN(S, 31), LC_W, &AF_S, TP[P_SCALE].names[i], ink, fill);
+        fill = lc_box(x, y, LC_W, 28, fill);
+        GFX_HOOK_ALIGN(x, y, x + LC_W, y + 28, AL_HV, "scale cell name centred");
+        cv_text_in(x, y + CAP_IN(S, 28), LC_W, &AF_S, TP[P_SCALE].names[i], ink, fill);
     }
 }
 /* (Skiff) PERFORM, as the chosen mockup draws it (design/mock.py, B perform): a row per track, its number in its
@@ -1050,9 +1050,9 @@ static void layer_scl(void)                             /* KNOB 2's scales, 4 x 
 #define PR_W 12
 #define PR_SIX (NTRK > 4)                             /* ((Skiff U3, N1) every track and the scenes: 7 rows, 17 px, 19
                                                        * apart, 13 px tiles; four tracks: 22, 27, 16 as before) */
-#define PR_TH (PR_SIX ? 14 : 16)                      /* ((the relayout v3) six tracks: 18 px rows, 20 apart from 5) */
-#define PR_H (PR_SIX ? 18 : 22)                       /* a row; the tile in its middle */
-#define PR_Y(r) ((PR_SIX ? 5 : 4) + (PR_SIX ? 20 : 27) * (int32_t)(r))   /* row r (NTRK: the scenes) */
+#define PR_TH (PR_SIX ? 14 : 16)                      /* ((the relayout v3) six tracks: 17 px rows, 19 apart from 4) */
+#define PR_H (PR_SIX ? 17 : 22)                       /* a row; the tile in its middle */
+#define PR_Y(r) ((PR_SIX ? 4 : 4) + (PR_SIX ? 19 : 27) * (int32_t)(r))   /* row r (NTRK: the scenes) */
 #define PS_X(p) (28 + 13 * (int32_t)(p))              /* scene p's cell, after SCN: x 28 .. 234 */
 enum { PC_EMPTY, PC_KEPT, PC_ON, PC_NEXT };
 /* the cell at x in the row at y: s its letter (number), in state st; c a tile's fill and a staged one's outline and
@@ -1145,9 +1145,9 @@ static uint32_t perf_sig(void)
 }
 static void layer_edit(void)                            /* the engines from F3, INIT next (LY_INIT), the sound under them */
 {                                                        /* (cells show the engine's icon, not the key's note) */
-    uint32_t n = NENG_SHOWN < LY_INIT ? NENG_SHOWN : LY_INIT, cells = n + 1u, i, h = cells > 12u ? 26u : 28u;   /* ((the relayout v3) */
-    for (i = 0; i < cells; i++) {                       /* 4 rows of 26, 30 apart: 6 px clear above the sound row */
-        int32_t x = LC_X(i % 4u), y = 6 + (int32_t)(h + 4u) * (int32_t)(i / 4u);
+    uint32_t n = NENG_SHOWN < LY_INIT ? NENG_SHOWN : LY_INIT, cells = n + 1u, i, h = cells > 12u ? 22u : 28u;   /* ((the relayout v3) */
+    for (i = 0; i < cells; i++) {                       /* 4 rows of 22, 26 apart: 7 px clear above the sound row */
+        int32_t x = LC_X(i % 4u), y = 5 + (int32_t)(h + 4u) * (int32_t)(i / 4u);
         const engine_t *en = ENGINES[eng_vis(i) % NENGINES];
         if (i < n)
             lcell(x, y, (int32_t)h, 0, engine_icon(en->name), h > 24u ? en->name : eng_abbr(en->name),
@@ -1156,15 +1156,15 @@ static void layer_edit(void)                            /* the engines from F3, 
             lcell(x, y, (int32_t)h, 0, ICON_X_WARN, "INIT", LS_OFF);
     }
     if (!drum_track(TSEL)) {
-        engine_sound_row(128);
+        engine_sound_row(112);
         return;
     }
     for (i = 0; i < NLANE; i++) {                       /* ((1.3) DRUM: the black keys' lane mutes in the sound's place,
                                                          * 8 cells of 25 px as SEQ TOOLS' lanes; a muted one dim) */
         int32_t x = 6 + 29 * (int32_t)i;
-        uint16_t ink, fill = lc_box(x, 128, 25, 18, lc_fill((drum_mute[song.sel] >> i) & 1u ? LS_DIM : LS_OFF, &ink));
-        GFX_HOOK_ALIGN(x, 128, x + 25, 146, AL_HV, "edit lane mute cell name centred");
-        cv_text_in(x, 128 + CAP_IN(S, 18), 25, &AF_S, drum_lane_abbr(TSEL, i), ink, fill);
+        uint16_t ink, fill = lc_box(x, 112, 25, 18, lc_fill((drum_mute[song.sel] >> i) & 1u ? LS_DIM : LS_OFF, &ink));
+        GFX_HOOK_ALIGN(x, 112, x + 25, 130, AL_HV, "edit lane mute cell name centred");
+        cv_text_in(x, 112 + CAP_IN(S, 18), 25, &AF_S, drum_lane_abbr(TSEL, i), ink, fill);
     }
 }
 
@@ -1186,8 +1186,8 @@ static void layer_euclid(void)
         cv_rrect(x, y, 12, (int32_t)h, 2, c, T_BG);
     }
 }
-#define LT_Y 116                                         /* ((the relayout v3) the lanes' row under the tools, 22 px */
-#define LT_H 22
+#define LT_Y 110                                         /* ((the relayout v3) the lanes' row under the tools, 20 px */
+#define LT_H 20
 static void layer_seq(void)
 {
     uint32_t p, st = LS_OFF, drum = (uint32_t)drum_track(TSEL);
@@ -1203,7 +1203,7 @@ static void layer_seq(void)
             str_cpy(nm + str_len(nm), " ", 2);
             str_cpy(nm + str_len(nm), drum_lane_abbr(TSEL, ui.lane), sizeof nm - str_len(nm));
         }
-        lcell(LC_X(p % 4u), 6 + 36 * (int32_t)(p / 4u), 30, n, TL_ICON[p], nm, st);   /* ((the relayout v3) 30, 36) */
+        lcell(LC_X(p % 4u), 5 + 34 * (int32_t)(p / 4u), 30, n, TL_ICON[p], nm, st);   /* ((the relayout v3) 30, 34) */
     }
     for (p = 0; drum && p < NLANE; p++) {               /* the lanes (black keys 1..8): 8 cells of 18 px, 2 px apart */
         int32_t x = 6 + 20 * (int32_t)p;
@@ -1226,13 +1226,13 @@ static void layer_seq(void)
  * or the setting's three values, the one now with the selection's fill (as MENU > AUDIO steps them) */
 #define LR_KW 78                                         /* the key's cell; the values 46 px each: x 6 .. 234 */
 #define LR_VW 46
-#define LR_H 30                                          /* ((the relayout v3) 30 px rows, 36 apart from 6) */
+#define LR_H 28                                          /* ((the relayout v3) 28 px rows, 33 apart from 5) */
 static void layer_rec(void)
 {
     uint32_t r, v;
     char n[3] = {0, 0, 0}, b[16];
     for (r = 0; r < 4u; r++) {
-        int32_t y = 6 + (LR_H + 6) * (int32_t)r, x = 6, vx = 6 + LR_KW + 4;
+        int32_t y = 5 + (LR_H + 5) * (int32_t)r, x = 6, vx = 6 + LR_KW + 4;
         uint32_t dim = r == 0u && !rec_clearable();
         uint16_t ink, fill = lc_box(x, y, LR_KW, LR_H, lc_fill(dim ? LS_DIM : LS_OFF, &ink));
         n[0] = W_NOTE[r];
@@ -1502,11 +1502,11 @@ static void draw_shift(void)
         cv_begin_at(240, graph_h(), band, T_BG);
         cv_bg = T_BG;
         for (i = 0; i < 12u; i++) {
-            int32_t x = 4 + 78 * (int32_t)(i % 3u), y = 3 + 37 * (int32_t)(i / 3u);   /* ((the relayout v3) 34 px */
+            int32_t x = 4 + 78 * (int32_t)(i % 3u), y = 4 + 33 * (int32_t)(i / 3u);   /* ((the relayout v3) 30 px */
             uint16_t bg = m[i].kind == 2u ? T_TEXT : T_SURF;                          /* cells, 3 apart) */
-            cv_rect(x, y, 74, 34, bg);
-            cv_text_on(x + 5, y + 13 - AF_S.asc, &AF_S, m[i].key, m[i].kind == 2u ? T_INK : T_MID, bg);
-            cv_text_fit(x + 5, y + 28 - AF_M.asc, &AF_M, m[i].job, m[i].kind == 2u ? T_INK : m[i].kind ? T_TEXT : T_MID, bg, 66);
+            cv_rect(x, y, 74, 30, bg);
+            cv_text_on(x + 5, y + 12 - AF_S.asc, &AF_S, m[i].key, m[i].kind == 2u ? T_INK : T_MID, bg);
+            cv_text_fit(x + 5, y + 26 - AF_M.asc, &AF_M, m[i].job, m[i].kind == 2u ? T_INK : m[i].kind ? T_TEXT : T_MID, bg, 66);
         }
         cv_blit(0, Y_GRAPH + band);
     }

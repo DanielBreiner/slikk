@@ -249,14 +249,14 @@ static uint32_t fm_sig(void)
 }
 
 /* ------------------------------------------------------------------ the panel: the note as the engine plays it --- */
-#define FM_X0 10                                        /* the graph: x 10 .. 229, y 32 .. 129 (the canvas's) */
+#define FM_X0 10                                        /* the graph: x 10 .. 229, y 29 .. 118 (the canvas's) */
 #define FM_XW 220
 #define FM_HW 160                                       /* the held note's columns; the release the rest */
-#define FM_GY 32                                        /* ((the relayout v3) the panel's 150 rows: the tabs 6 .. 23, */
-#define FM_GH 98                                        /* their lines 26, the graph, the caption 134 .. 145) */
-#define FM_CY 134                                       /* the caption's row, 12 high */
-#define FM_TY 6                                         /* the tabs' row, FM_TH high */
-#define FM_TH 18
+#define FM_GY 29                                        /* ((the relayout v3) the panel's 138 rows: the tabs 5 .. 21, */
+#define FM_GH 90                                        /* their lines 24, the graph, the caption 122 .. 133) */
+#define FM_CY 122                                       /* the caption's row, 12 high */
+#define FM_TY 5                                         /* the tabs' row, FM_TH high */
+#define FM_TH 17
 #define FM_TOP (15 << 16)                               /* levels Q16 log2 (6 dB a unit): full scale, */
 #define FM_SPAN (10 << 16)                              /* the 60 dB drawn, */
 #define FM_HEAT (10 << 16)                              /* a modulator's 60 dB of heat */

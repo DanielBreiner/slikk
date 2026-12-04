@@ -258,8 +258,8 @@ strip:
  * (draw_column): no rolling digits, as on MENU > LARGE's tall cards. */
 #define BK_L 4                                        /* the ink's margins in the tile: left, right */
 #define BK_R 3
-#define BK_LY 2                                       /* the label's line: S capitals rows 6..12 */
-#define BK_BASE 32                                    /* the value's and the unit's baseline: V capitals rows 18..31 */
+#define BK_LY 3                                       /* the label's line: S capitals rows 7..13 */
+#define BK_BASE 34                                    /* the value's and the unit's baseline: V capitals rows 20..33 */
 #define BK_GAP 3                                      /* the value's ink to the unit's */
 #define BK_GH 3                                       /* the gauge: the tile's last 3 rows */
 
