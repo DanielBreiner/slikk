@@ -207,7 +207,7 @@ static void graph_steps(const track_t *t, uint16_t c)
  * the view: a 1 px mark on the edge. The cursor: a TEXT column frame; the playhead: a 1 px ACCENT line. The view
  * (proll.lo, the bottom row) fits the notes of the page, else centres on the cursor's note, and follows in steps (a
  * third of the way per frame); graph_signature() holds it, so a page that does not change is not drawn again. */
-#define PR_ROWS 21                                  /* semitones shown (1.75 octaves) */
+#define PR_ROWS 26                                  /* semitones shown ((the relayout) 2 octaves and a fourth; was 21) */
 #define PR_RH 5                                     /* px per row */
 #define PR_Y0 9                                     /* the top row (canvas y) */
 #define PR_X0 35                                    /* the first step column */
@@ -502,38 +502,40 @@ static void graph_grid(const track_t *t, uint16_t c)
     uint32_t l, i, len = (uint32_t)t->p[P_SLEN], base = ui.bank * 16u;
     uint64_t locks = motion_lock_steps(trk_index(t));
     int32_t y0 = 6;
+#define DG_P 18                                      /* ((the relayout) a lane every 18 px, 16 tall; was 14) */
+#define DG_H 16
     for (i = 0; i < 16u && base + i < len; i++)     /* a parameter lock: a mark over the step */
         if ((locks >> (base + i)) & 1u)
             cv_rect(41 + (int32_t)i * 12, 1, 8, 2, T_ACCENT);
     for (l = 0; l < NLANE; l++) {
-        int32_t y = y0 + 4 + (int32_t)l * 14;
+        int32_t y = y0 + 4 + (int32_t)l * DG_P;
         int sel = l == ui.lane;
         uint16_t row = sel ? T_RAISE : T_SURF;
         if (sel) {
             GFX_HOOK_ALIGN(0, 0, 240, 0, AL_H | AL_CELLS, "drum lane fill centred");
-            cv_rrect(6, y, 228, 14, 3, T_RAISE, T_SURF);   /* (6 .. 234, as a list row; the hits 40 .. 230) */
+            cv_rrect(6, y, 228, DG_H, 3, T_RAISE, T_SURF);   /* (6 .. 234, as a list row; the hits 40 .. 230) */
         }
-        GFX_HOOK_ALIGN(0, y + 2, 0, y + 12, AL_V, "drum lane label on its hits' line");
-        cv_text_on(10, y - 1, &AF_S, drum_lane_abbr(t, l), (drum_mute[trk_index(t)] >> l) & 1u ? T_DIM :   /* ((1.3) muted:
+        GFX_HOOK_ALIGN(0, y + 3, 0, y + 13, AL_V, "drum lane label on its hits' line");
+        cv_text_on(10, y + CAP_IN(S, DG_H), &AF_S, drum_lane_abbr(t, l), (drum_mute[trk_index(t)] >> l) & 1u ? T_DIM :   /* ((1.3) muted:
                                                                                                     * dim) */
-                   sel ? T_ACCENT : T_MID, row);   /* ink rows 2 .. 11, as the hits */
+                   sel ? T_ACCENT : T_MID, row);   /* centred, as the hits */
         for (i = 0; i < 16u && base + i < len; i++) {
             const step_t *st = &t->step[base + i];
             uint32_t b = 1u << l;
             int32_t x = 40 + (int32_t)i * 12, hx = clamp(x + st->nudge * 12 / 64, 40, 220);   /* ((Skiff) its NUDGE) */
             if ((step_lanes(st) & b) && step_ratchet(st) > 1u)
-                pr_split(hx, y + 2, 10, 10, (step_accents(st) & b) ? T_ACCENT : c, step_ratchet(st));
+                pr_split(hx, y + 3, 10, 10, (step_accents(st) & b) ? T_ACCENT : c, step_ratchet(st));
             else if (step_lanes(st) & b)
-                cv_rrect(hx, y + 2, 10, 10, 2, (step_accents(st) & b) ? T_ACCENT : c, row);
+                cv_rrect(hx, y + 3, 10, 10, 2, (step_accents(st) & b) ? T_ACCENT : c, row);
             else
-                cv_rect(x + 4, y + 6, 2, 2, i % 4u == 0u || sel ? T_MID : T_DIM);
+                cv_rect(x + 4, y + 7, 2, 2, i % 4u == 0u || sel ? T_MID : T_DIM);
         }
         if (sel) {                                     /* the cursor ((2.0) the range): a 1 px frame */
             int32_t a = (int32_t)sel_lo() - (int32_t)base, b = (int32_t)sel_hi() - (int32_t)base;
             a = a < 0 ? 0 : a;
             b = b > 15 ? 15 : b;
             if (a <= b && base + (uint32_t)a < len)
-                cv_frame(39 + a * 12, y + 1, (b - a) * 12 + 12, 12, T_TEXT);
+                cv_frame(39 + a * 12, y + 2, (b - a) * 12 + 12, 12, T_TEXT);
         }
     }
     if (song.playing && t->seq_idx < len && t->seq_idx / 16u == ui.bank)
@@ -1924,7 +1926,8 @@ static void graph_song_tl(void)
         if ((TL_X1 - TL_X0) * 192u / wn >= 3u || i % 4u == 0u)
             cv_rect(x, TL_RULE - 3, 1, 3, i % step ? T_DIM : T_MID);
         fmt_int(s, (int32_t)i + 1);                  /* ((fork) its width: LARGE's numbers are wider) */
-        if (i % step == 0u && x + 2 + text_w(&AF_S, s) < TL_X1 && (x + 14 <= tab_x || x >= tab_x + tab_w)) {
+        if (i % step == 0u && x + 2 + text_w(&AF_S, s) < TL_X1 &&   /* ((the relayout) by its width: 4 px clear of the tab */
+            (x + 2 + text_w(&AF_S, s) + 4 <= tab_x || x >= tab_x + tab_w + 4)) {
             cv_rect(x, 0, 1, TL_RULE - 3, T_DIM);
             cv_text_on(x + 2, CAP_IN(S, TL_RULE - 3), &AF_S, s, T_MID, T_BG);
         }
@@ -2260,8 +2263,23 @@ static void trk_short_name(uint32_t c, char *b)      /* the track's sound, b hol
  * as HOME's lanes */
 #define MS_W 36
 #define MS_X(c) (4 + 39 * (int32_t)(c))
-#define MS_FY0 52                                    /* the fader: y 52 .. 101 */
-#define MS_FY1 102
+#define MS_FY0 52                                    /* the fader: y 52 .. 130 ((the relayout) 29 px longer) */
+#define MS_FY1 131
+/* ((the relayout) a strip holds 4 bold letters) a word too wide for w: its vowels out from the right (not its first
+ * letter), then its last letters, so PULSE reads PULS and PIANO PIAN, not PUL... */
+static void word_fit(char *s, const aafont_t *f, int32_t w)
+{
+    uint32_t n = str_len(s), i;
+    while (n > 1u && text_w(f, s) > w) {
+        for (i = n - 1u; i > 0u && !(s[i] == 'A' || s[i] == 'E' || s[i] == 'I' || s[i] == 'O' || s[i] == 'U'); i--)
+            ;
+        if (!i)
+            i = n - 1u;
+        for (; i < n; i++)
+            s[i] = s[i + 1u];
+        n--;
+    }
+}
 static void mix_strip(uint32_t c, uint32_t sel, uint32_t st, uint32_t mute, uint32_t hot, uint32_t lvl, int32_t pan,
                       const char *b)
 {
@@ -2285,6 +2303,7 @@ static void mix_strip(uint32_t c, uint32_t sel, uint32_t st, uint32_t mute, uint
     for (i = 0; b[i] && b[i] != ' ' && i < 7; i++)    /* the sound's first word */
         nm[i] = b[i];
     nm[i] = 0;
+    word_fit(nm, &AF_S, MS_W - 6);
     cv_free_text(4, 29, &AF_S, nm, ib ? T_INK : mute ? T_DIM : T_TEXT, g, MS_W - 6);
     {   /* LEVEL: the fader from its foot, its cap; the meter beside it */
         int32_t fh = (int32_t)lvl * (MS_FY1 - MS_FY0) / 127, mh = m * (MS_FY1 - MS_FY0) / (TS_MH - 2);
@@ -2303,10 +2322,10 @@ static void mix_strip(uint32_t c, uint32_t sel, uint32_t st, uint32_t mute, uint
         str_cpy(v, "OFF", sizeof v);
     }
     GFX_HOOK_ALIGN(0, 0, MS_W, 0, AL_H, "mixer strip value centred across");
-    cv_text_in(0, 106, MS_W, &AF_M, v, ib ? T_INK : hot == 1u ? T_ACCENT : lvl && !mute ? T_TEXT : T_DIM, g);
+    cv_text_in(0, MS_FY1 + 4, MS_W, &AF_M, v, ib ? T_INK : hot == 1u ? T_ACCENT : lvl && !mute ? T_TEXT : T_DIM, g);
     pan_txt(v, pan);
     GFX_HOOK_ALIGN(0, 0, MS_W, 0, AL_H, "mixer strip value centred across");
-    cv_text_in(0, 123, MS_W, &AF_S, v, ib ? T_INK : hot == 2u ? T_ACCENT : T_MID, g);
+    cv_text_in(0, MS_FY1 + 21, MS_W, &AF_S, v, ib ? T_INK : hot == 2u ? T_ACCENT : T_MID, g);
     cv_blit((uint32_t)MS_X(c), Y_GRAPH);
 }
 static void draw_tracks(void)
