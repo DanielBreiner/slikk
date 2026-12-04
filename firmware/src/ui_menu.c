@@ -203,12 +203,12 @@ static void menu_head(void)
  *   header   0..24  the cog and MENU, the REC mark, HOME CLOSE, the tabs as dots at the right (the one shown a THEME
  *                   pill)
  *   tabs    29..53  a 24 px cushion per tab: its icon alone (SURF, MID); the one shown wider, with its name (ACCENT,
- *                   INK; S, LARGE M), MT_GAP between any two. With ANIM ON the cushions grow and shrink into place
+ *                   INK; S), MT_GAP between any two. With ANIM ON the cushions grow and shrink into place
  *                   (mt_follow), the gaps kept
  *   rows    59..    one SURF panel (FLAT; LINE: none, a rule under the tabs), a row a label and its value, 1 px rules
  *                   between them; the selected row THEME with INK, as the browser's. A value THEME (M) at the right,
  *                   ON / OFF as a switch, COLOR its palette's five colours, CALIBRATION and ABOUT a chevron (OCT+
- *                   opens them). LARGE: 28 px rows (a tab of up to 5), the labels in M
+ *                   opens them)
  *   keys   224      ALGO TAB, PRESETS ROW, OCT-/+ VALUE (any of KNOB 1..4 too; CALIBRATION, ABOUT: OCT+ OPEN). HOME
  *                   CLOSE is in the header: the four would not fit in S (cv_key_row drops words, from the last)
  * Drawn in two bands (the canvas holds 124 rows) split in a gap between two rows; while the tabs slide only their
@@ -231,9 +231,8 @@ static const uint16_t MTAB_ICON[MTAB_COUNT] = {ICON_X_EYE, ICON_X_KNOB, ICON_X_S
 #define MR_LX 16                                       /* its label */
 #define MR_VR 224                                      /* its value's right edge */
 #define MK_Y 224                                       /* the key hints */
-static int menu_large(void) { return (ui_prefs & PREF_LARGE) != 0u; }
 static uint32_t menu_tab(void) { return MI_TAB[ui.menu_sel % MI_COUNT]; }
-/* the shown tab's rows: 24 px (LARGE 28, a tab of up to 5 rows), 2 px apart (a tab of 6: 1 px, its panel then ends
+/* the shown tab's rows: 24 px, 2 px apart (a tab of 6: 1 px, its panel then ends
  * 6 px above the key hints as the others do; the rule between two rows is that gap row). (1.3) A tab of more shows
  * MTAB_ROWS of them from mr_top, so the cursor's row is the last shown once past them (MIDI's ten) */
 static uint32_t mr_n(void) { return mtab_rows(menu_tab()) < MTAB_ROWS ? mtab_rows(menu_tab()) : MTAB_ROWS; }
@@ -242,7 +241,7 @@ static uint32_t mr_top(void)
     uint32_t k = ui.menu_sel - mtab_first(menu_tab());
     return k < MTAB_ROWS ? 0u : k + 1u - MTAB_ROWS;
 }
-static int32_t mr_h(void) { return menu_large() && mr_n() <= 5u ? 28 : 24; }
+static int32_t mr_h(void) { return 24; }
 static int32_t mr_gap(void) { return mr_n() <= 5u ? 2 : 1; }
 static int32_t mr_y(uint32_t k) { return MP_Y + MP_PAD + (int32_t)k * (mr_h() + mr_gap()); }
 
@@ -258,7 +257,7 @@ static void mt_follow(void)
         mt.pos = (int16_t)(mt.pos + d / 2);
     mt.frame = ui.frame;
 }
-static const aafont_t *mt_font(void) { return menu_large() ? &AF_M : &AF_S; }
+static const aafont_t *mt_font(void) { return &AF_S; }
 /* the tabs at the place mt.pos, MT_GAP apart, centred: each one's share of the shown look (0 .. MT_ONE), x, width */
 static void mt_layout(int32_t *a, int32_t *x, int32_t *w)
 {
@@ -300,7 +299,7 @@ static void menu_tabs(void)                            /* (in screen rows: cv_oy
         cv_icon_in(x[k], MT_Y, MT_IW, MT_H, 16, MTAB_ICON[k], on ? T_INK : T_MID, bg);
         if (a[k] == MT_ONE) {                          /* (settled: its name) */
             GFX_HOOK_ALIGN(0, MT_Y, 0, MT_Y + MT_H, AL_V, "menu tab name centred up/down");
-            cv_text_on(x[k] + MT_NX, MT_Y + (menu_large() ? CAP_IN(M, MT_H) : CAP_IN(S, MT_H)), mt_font(), MTAB_NAME[k],
+            cv_text_on(x[k] + MT_NX, MT_Y + CAP_IN(S, MT_H), mt_font(), MTAB_NAME[k],
                        T_INK, bg);
         }
     }
@@ -319,8 +318,8 @@ static void menu_dots(void)
 /* the tab's row k (menu_items.c row `row`) */
 static void menu_row(uint32_t k, uint32_t row)
 {
-    int32_t y = mr_y(k), h = mr_h(), large = menu_large(), x0;
-    int32_t ny = y + (large ? CAP_IN(M, h) : CAP_IN(S, h)), vy = y + CAP_IN(M, h);
+    int32_t y = mr_y(k), h = mr_h(), x0;
+    int32_t ny = y + CAP_IN(S, h), vy = y + CAP_IN(M, h);
     int sel = row == ui.menu_sel;
     uint16_t bg = sel ? (ux.quark ? ux_mix(T_BG, T_THEME, 18) : T_THEME) : T_SURF;   /* ((Skiff Q2) QUARK: the row
                                                        * a cyan tint in corners, its value gold) */
@@ -340,7 +339,7 @@ static void menu_row(uint32_t k, uint32_t row)
     if (ux.neon) {                                     /* (Skiff N3) NEON: an arcade's high score table: the rank, slanted,
                                                         * in the tracks' colours, before the name */
         static const char RANK[6][4] = {"1ST", "2ND", "3RD", "4TH", "5TH", "6TH"};
-        const aafont_t *f = large ? &AF_M : &AF_S;
+        const aafont_t *f = &AF_S;
         GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V, "menu row name centred up/down");
         cv_fx_on(ny, f, 0);
         cv_text_on(MR_LX, ny, f, RANK[k % 6u], sel ? T_INK : T_TRK(k), bg);
@@ -349,7 +348,7 @@ static void menu_row(uint32_t k, uint32_t row)
         nx = cv_text_on(MR_LX + text_w(f, "6TH") + cv_fx_w(f) + 6, ny, f, MI_NAME[row], fg, bg) + 4;
     } else {
     GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V, "menu row name centred up/down");
-    nx = cv_text_on(MR_LX, ny, large ? &AF_M : &AF_S, MI_NAME[row], fg, bg) + 4;
+    nx = cv_text_on(MR_LX, ny, &AF_S, MI_NAME[row], fg, bg) + 4;
     }
     if (menu_act(row)) {                               /* CALIBRATION, ABOUT: OCT+ opens them ((1.3) MIDI LEARN, LEARN
                                                         * CLEAR: does them, its value before the chevron) */

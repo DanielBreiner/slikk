@@ -235,35 +235,9 @@ static void hk_ink(uint16_t ink, uint16_t bg);
 #define GFX_HOOK_BACKDROP(x, y, w, h) hk_fill(x, y, w, h)   /* (Skiff: the dimmed page under a dialog, never read) */
 static void fm6_hook(uint32_t kind, uint32_t a, uint32_t b);
 #define FM6_CHART_HOOK(kind, a, b) fm6_hook(kind, a, b)
-/* MENU > LARGE: the tall cards' values by the face they got (ui_draw.c LARGE_HOOK), the characters L lacked */
-static uint64_t lg_n[4];
-static char lg_miss[96], lg_wide[16][12], lg_small[16][12];
-static uint32_t lg_nwide, lg_nsmall;
-static void lg_hook(const char *s, int why);
-static int8_t sp_face[4] = {-1, -1, -1, -1};     /* (1.3, Felucca #251) the face tall card c's value got in its last
-                                                  * draw (0 L, 1 M, 2 S) */
-#define LARGE_HOOK(s, why) (sp_face[c & 3u] = (int8_t)((why) == 0 ? 0 : (why) == 3 ? 2 : 1), lg_hook(s, why))
+static int8_t sp_face[4] = {-1, -1, -1, -1};     /* ((1.3) a tall card's face: (the relayout) LARGE gone, never set) */
 #define UI_TEST_NO_MAIN 1
 #include "ui_test.c"
-
-static uint8_t large_on;                         /* the LARGE pass: every scene with MENU > LARGE ON */
-static void lg_hook(const char *s, int why)
-{
-    uint32_t i;
-    lg_n[why & 3]++;
-    if (why == 1)
-        for (; *s; s++) {
-            uint32_t c = fold(&AF_L, (uint8_t)*s);
-            if (glyph_at(&AF_L, c) < 0 && !strchr(lg_miss, (int)c) && strlen(lg_miss) + 1u < sizeof lg_miss)
-                lg_miss[strlen(lg_miss)] = (char)c;
-        }
-    if (why == 2 || why == 3) {                     /* a few of each, distinct */
-        char (*l)[12] = why == 2 ? lg_wide : lg_small;
-        uint32_t *n = why == 2 ? &lg_nwide : &lg_nsmall;
-        for (i = 0; i < *n && strcmp(l[i], s); i++) ;
-        if (i == *n && *n < 16u) snprintf(l[(*n)++], 12, "%s", s);
-    }
-}
 
 /* an icon drawn: its ink, read from its cell's nibbles here (not icons.c icon_ink's table: measured, not trusted) */
 /* n alpha values of a cell from its bit stream (the canonical Huffman code AI_HC, as gen_aa_font.py huff_unpack:
@@ -651,7 +625,6 @@ static void state(void)                          /* a playing song with steps on
 {
     uint32_t i;
     ui_power_on();
-    if (large_on) ui_prefs |= PREF_LARGE;
     song.playing = 1;
     song.g[G_BPM] = 124;
     clk_pos = 0; clk_step = 8; cin_total = cin_left = 0;   /* the bar's 3rd beat: the header's metronome at rest */
@@ -914,7 +887,6 @@ static void mock_state(int s)
 {
     uint32_t i;
     ui_power_on();
-    if (large_on) ui_prefs |= PREF_LARGE;
     usb.config = 0;
     song.batt_raw = 600;
     for (i = 0; i < SCOPE_N; i++) {                  /* a saw with a little second harmonic */
@@ -2147,7 +2119,7 @@ static void sweep_columns(void)
             eng(e);
             ui.home = 0; ui.page = (uint8_t)i; page_entered();
             if (!page_visible(i)) continue;
-            snprintf(name, sizeof name, "%s%s/%s", large_on ? "LARGE " : "", ENGINES[e]->name, PAGES[i].title);
+            snprintf(name, sizeof name, "%s/%s", ENGINES[e]->name, PAGES[i].title);
             cur_name = name;
             for (c = 0; c < 4u; c++) {
                 int16_t *vp;
@@ -2191,7 +2163,7 @@ static void sweep_columns(void)
             sweep_motion();
         }
         state(); pal(UI_SKIFF_INDEX); eng(e); go_home();   /* HOME's four knobs of this engine */
-        snprintf(name, sizeof name, "%s%s/HOME", large_on ? "LARGE " : "", ENGINES[e]->name);
+        snprintf(name, sizeof name, "%s/HOME", ENGINES[e]->name);
         cur_name = name;
         draw(-1);
         lint();
@@ -2200,7 +2172,7 @@ static void sweep_columns(void)
     for (e = 0; e < 4u; e++) {                           /* the MOD page: every source and destination */
         int32_t v;
         state(); pal(UI_SKIFF_INDEX); go_title("MOD");
-        cur_name = large_on ? "LARGE MOD sweep" : "MOD sweep";
+        cur_name = "MOD sweep";
         for (v = 0; v < MD_N; v++) {
             TSEL->p[P_M1SRC] = (int16_t)(v % MS_N); TSEL->p[P_M1DST] = (int16_t)v; TSEL->p[P_M1AMT] = (int16_t)(e * 40 - 64);
             mod_ui_route = (uint8_t)(v % MOD_ROUTES);
@@ -2355,13 +2327,6 @@ static void align_sweeps(void)
             draw_column(i & 3u, "LVL", "64", "", VR_THEME, 500, i);
             ui.col[i & 3u][0] = 0;
         }
-        cur_name = "sweep: LARGE card icons";
-        ui_prefs = PREF_LARGE; ui.home = 1;             /* (tall: HOME) */
-        for (i = 0; i < ICON_COUNT; i++) {
-            ui.force = 1; ui.hot_col = (uint8_t)(i & 3u); ui.hot_t = (uint8_t)(i & 4u);
-            draw_column(i & 3u, "LVL", i & 8u ? "OFF" : "64", i & 16u ? "%" : "", VR_THEME, 500, i);
-            ui.col[i & 3u][0] = 0;
-        }
         ui.layer = LAYER_FX;                            /* (the labels in M: a layer's cards) */
         for (i = 0; i < ICON_COUNT; i++) {
             ui.force = 1; ui.hot_col = (uint8_t)(i & 3u); ui.hot_t = (uint8_t)(i & 4u);
@@ -2388,16 +2353,16 @@ static void align_sweeps(void)
         cur_name = "sweep: menu tabs sliding";
         for (i = 0; i < MI_COUNT; i++)                  /* every tab, from every place of the bar, S and M */
             for (k = 0; k <= (MTAB_COUNT - 1u) * 16u; k++) {
-                ui.menu_sel = (uint8_t)i; ui_prefs = k & 1u ? PREF_LARGE : 0u;
+                ui.menu_sel = (uint8_t)i; ui_prefs = 0u;
                 mt.pos = (int16_t)(k * 4u); mt.frame = ui.frame - 1u; ui.force = 1;
                 draw_menu();
             }
         ui.menu = 0; ui_prefs = 0; ui_rec_prefs = 0; settings_hold = 0; settings.lowcut = 0; settings_leds = 0;
         cur_name = "sweep: REC layer values";
         ui.home = 1; ui.layer = LAYER_REC;              /* (the map and the cards: every value of the three, each track) */
-        for (k = 0; k < 27u * 2u; k++) {
+        for (k = 0; k < 27u; k++) {
             rp_put(RP_CLICK, k % 3u); rp_put(RP_COUNTIN, k / 3u % 3u); rp_put(RP_LEVEL, k / 9u % 3u);
-            sel_set((uint8_t)(k % NTRK)); ui_prefs = k >= 27u ? PREF_LARGE : 0u;
+            sel_set((uint8_t)(k % NTRK)); ui_prefs = 0u;
             ui.force = 1; draw_layer(); ui.force = 0;
         }
         ui.layer = 0; sel_set(0); ui_prefs = 0; ui_rec_prefs = 0;
@@ -2448,8 +2413,8 @@ static void align_sweeps(void)
         state(); pal(UI_SKIFF_INDEX);
         cur_name = "sweep: mixer";
         go_page(GR_TRK);
-        for (v = 0; v < 256; v++) {                    /* (then with LARGE: the strip) */
-            ui_prefs = v >= 128 ? PREF_LARGE : 0u;
+        for (v = 0; v < 128; v++) {
+            ui_prefs = 0u;
             trk[0].p[P_LEVEL] = (int16_t)(v & 127); trk[0].p[P_PAN] = (int16_t)((v & 127) - 64); trk[0].p[P_REV] = (int16_t)(v & 127);
             trk[1].p[P_MUTE] = (int16_t)(v & 1); song.rec = v & 2 ? 2u : 0u; ui.hot_t = (uint8_t)(v & 4); ui.hot_col = 3;
             ts.meter[0] = (uint8_t)(v % (TS_MH - 1));
@@ -2737,44 +2702,6 @@ int main(int argc, char **argv)
         ui_ph_line = 0;
         fprintf(rep, "(#27) THEME CUSTOM (every screen, four looks) and PLAYHEAD LINE (HOME): %u lint findings\n", nfind - n0);
     }
-    {   /* MENU > LARGE (ui.c large_kind): every screen in every palette, linted (GREY: gray, MONO: neutral); GREY MONO
-         * SKIFF as OUTDIR/ppm/LARGE_<PALETTE>_<screen>.ppm (ui_render.py: sheet_LARGE_<PALETTE>.png); the tall cards'
-         * value faces counted (lg_hook) */
-        uint32_t n0 = nfind, ntall = 0;
-        large_on = 1;
-        {
-            for (p = 0; p < NPALETTES; p++)
-                for (s = 0; s < S_COUNT; s++) {
-                    char name[64], tag[24];
-                    if (!FELUCCA_FM4 && (s == S_OP_ENV || (s >= S_ALG1 && s <= S_OP_LEVEL)))
-                        continue;
-                    snprintf(tag, sizeof tag, "LARGE_%s", UI_PALETTES[p].name);
-                    snprintf(name, sizeof name, "%s/%s", tag, S_NAME[s]);
-                    cur_name = name;
-                    setup((int)s);
-                    ui_prefs |= PREF_LARGE;
-                    pal(p);
-                    draw((int)s);
-                    ntall += !ui.menu && !ui.confirm && !name_on() && large_kind() == LK_TALL;
-                    lint();
-                    if (p == UI_SKIFF_INDEX || p == UI_CRYPT_INDEX || p == UI_NEON_INDEX || p == UI_QUARK_INDEX)
-                        write_ppm(out, tag, S_NAME[s]);
-                }
-        }
-        sweep_columns();                                /* every value of every column, tall */
-        large_on = 0;
-        if (ntall < 100u) { fprintf(stderr, "ui_render: LARGE drew %u screens with tall cards only\n", ntall); return 1; }
-        fprintf(rep, "MENU > LARGE (every palette, the page / value sweep): %u lint findings; %u screens with tall"
-                " cards\n", nfind - n0, ntall);
-        fprintf(rep, "  tall card values: %llu in L, %llu in M (a glyph not in L: \"%s\"), %llu in M (L too wide), %llu in S\n",
-                (unsigned long long)lg_n[0], (unsigned long long)lg_n[1], lg_miss, (unsigned long long)lg_n[2],
-                (unsigned long long)lg_n[3]);
-        fprintf(rep, "  too wide for L, e.g.:");
-        for (s = 0; s < lg_nwide; s++) fprintf(rep, " '%s'", lg_wide[s]);
-        fprintf(rep, "\n  in S, e.g.:");
-        for (s = 0; s < lg_nsmall; s++) fprintf(rep, " '%s'", lg_small[s]);
-        fprintf(rep, "\n");
-    }
     {   /* every FM6 chart (the lint above, fmp_check, runs on each), in GREY: gray */
         uint32_t a, c0 = fmp_charts;
         for (a = 1; a <= 32u; a++) {
@@ -2836,39 +2763,6 @@ int main(int argc, char **argv)
             }
         }
         roll_cost();
-        {   /* MENU > LARGE: the same full redraws, tall cards and the strip */
-            static const int LC[] = {S_HOME, S_EDIT_ANALOG, S_ENV, S_LFO, S_MIXER, S_FX, S_PATTERN};
-            fprintf(rep, "  MENU > LARGE:\n");
-            large_on = 1;
-            for (k = 0; k < sizeof LC / sizeof LC[0]; k++) {
-                clock_t c0;
-                uint64_t px, nt;
-                setup(LC[k]); pal(1);
-                draw(LC[k]);
-                px_visited = n_text = 0;
-                c0 = clock();
-                for (i = 0; i < N; i++) draw(LC[k]);
-                px = px_visited / N; nt = n_text / N;
-                fprintf(rep, "  %-16s %15.1f %13llu %15llu\n", S_NAME[LC[k]], (double)(clock() - c0) / CLOCKS_PER_SEC / N * 1e6,
-                        (unsigned long long)nt, (unsigned long long)px);
-            }
-            {
-                clock_t c0;
-                setup(S_HOME); pal(1); draw(S_HOME);
-                px_visited = n_text = 0;
-                c0 = clock();
-                for (i = 0; i < N * 4; i++) { ui_draw(); nscr = npend = 0; }
-                fprintf(rep, "  LARGE HOME, a frame without force (lazy strips): %.1f us, %llu texts\n",
-                        (double)(clock() - c0) / CLOCKS_PER_SEC / (N * 4) * 1e6, (unsigned long long)(n_text / (N * 4)));
-                setup(S_ENV); pal(1); draw(S_ENV);
-                px_visited = n_text = 0;
-                c0 = clock();
-                for (i = 0; i < N * 4; i++) { ui_draw(); nscr = npend = 0; }
-                fprintf(rep, "  LARGE ENV, a frame without force (lazy strips): %.1f us, %llu texts\n",
-                        (double)(clock() - c0) / CLOCKS_PER_SEC / (N * 4) * 1e6, (unsigned long long)(n_text / (N * 4)));
-            }
-            large_on = 0;
-        }
     }
     al_off = 0;
     al_keycaps();

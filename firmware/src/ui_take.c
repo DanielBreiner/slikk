@@ -120,7 +120,7 @@ static void say_count(char *b, uint32_t sz, uint32_t n, const char *what)
 static struct { uint8_t trk, gen, kind; char title[24], line[40]; } take_box;   /* kind 1: the undo box */
 static int take_box_fits(void)
 {
-    return !ui.layer && large_kind() != LK_TALL && (ui.home || cur_page()->graph != GR_TRK);
+    return !ui.layer && (ui.home || cur_page()->graph != GR_TRK);
 }
 static void lower_words(char *s)                      /* a sentence the UI wrote (counts, words): the B mockup's case */
 {

@@ -12,7 +12,7 @@
 enum { ED_MENU_DESC = 72, ED_MENU_SET };
 enum { EDM_ENUM, EDM_INT };                            /* kind: names follow; or a unit (none yet) */
 static const uint8_t ED_MENU[][2] = {
-    {MI_COLOR, 0}, {MI_LARGE, 2},              /* ((Skiff U2) id 1, STYLE, retired) */
+    {MI_COLOR, 0},                             /* ((Skiff U2) id 1, STYLE, retired; (the relayout) id 2, LARGE, too) */
 #if BOARD_SMK37
     {MI_ANIM, 3}, {MI_HOLD, 5}, {MI_ACCEL, 6},         /* (SMK-37: no LEDS row) */
 #else

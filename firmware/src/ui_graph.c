@@ -24,7 +24,7 @@ static struct {                                     /* (fork, zoom) the timeline
 #define PANEL_X0 10                                  /* the graphs' inner area: x 10..230 */
 #define PANEL_W 220
 #define GOY 11                                       /* graphs drawn on a 100 px scale sit at y 11..111 */
-/* the height ADSR and LFO are drawn on: 100 px, or (MENU > LARGE's strip: draw_graph) the strip's ~ 56 */
+/* the height ADSR and LFO are drawn on: 100 px (draw_graph) */
 static int32_t graph_ht = 100;
 
 /* (Skiff 2.0) the envelope graphs' one buffer (ENV in every theme, ENV DEST: one is drawn at a time) */
@@ -1587,45 +1587,6 @@ static const char *graph_project_name(uint32_t slot)  /* (after graph_project_us
     return graph_pname[slot & 3u];
 }
 
-/* MENU > LARGE's strip under the tall cards (ui.c LK_TALL): HOME's scope, ENV's ADSR, LFO's wave, PATTERN's steps,
- * MIXER's tracks drawn small; on the other pages the page's title and number (their charts need the whole panel) */
-enum { SK_NONE, SK_SCOPE, SK_ADSR, SK_LFO, SK_STEPS, SK_TRK, SK_TITLE };
-static uint32_t strip_kind(void)
-{
-    uint32_t g;
-    if (large_kind() != LK_TALL)
-        return SK_NONE;
-    if (ui.home)
-        return SK_SCOPE;
-    g = cur_page()->graph;
-    return g == GR_ADSR ? SK_ADSR : g == GR_LFO ? SK_LFO : g == GR_STEPS ? SK_STEPS : g == GR_TRK ? SK_TRK : SK_TITLE;
-}
-/* the page's title and its number in its family ("ENV DEST 2/2", EDIT: the engine's "OSC 1/2"); the piano roll: its
- * scale ("C MIN"); ti holds 20 (the footer, the strip) */
-static void page_title(char *ti)
-{
-    const page_t *pg = cur_page();
-    const track_t *t = TSEL;
-    const engine_t *e = ENGINES[t->eng_req % NENGINES];
-    uint32_t i, n = 0, k = 0;
-    const char *pt = pg->scope == SC_ENGINE ? e->page_title[pg->id[0] != P_E0] : 0;   /* EDIT: the engine's */
-    for (i = 0; i < NPAGES; i++)                     /* ((Skiff U3, N6) GLO's: MIXER first, then the others) */
-        if (page_group(i) == page_group(ui.page) && page_visible(i)) {
-            n++;
-            if (page_order(i) <= page_order(ui.page))
-                k++;
-        }
-    str_cpy(ti, pt ? pt : grid_on() ? "GRID" : pg->title, 12);
-    if (n > 1) {
-        str_cpy(ti + str_len(ti), " ", 4);
-        fmt_kn(ti + str_len(ti), (int32_t)k, (int32_t)n);
-    }
-    if (pg->graph == GR_ROLL && !drum_track(t)) {  /* the piano roll: its tinted rows' scale ("C MIN") */
-        str_cpy(ti, N_NOTE[(uint32_t)t->p[P_ROOT] % 12u], 4);
-        str_cpy(ti + str_len(ti), " ", 4);
-        str_cpy(ti + str_len(ti), N_SCALE[clamp(t->p[P_SCALE], 0, (int32_t)(sizeof N_SCALE / sizeof N_SCALE[0]) - 1)], 8);
-    }
-}
 /* (Skiff U4, L5) where the page is in its family, for the footer: "2/3" ("": a family of one; a sheet (DRUM-X's,
  * FM6's) too (#7): SELECT's rows are on SHIFT's map) */
 static void page_pos(char *ti)
@@ -1642,54 +1603,7 @@ static void page_pos(char *ti)
         fmt_kn(ti, (int32_t)k, (int32_t)n);
     }
 }
-/* the strip's title: L centred (M when L lacks a glyph or is too wide) */
-static void graph_title(void)
-{
-    char ti[20];
-    const aafont_t *f = &AF_L;
-    int32_t y;
-    page_title(ti);
-    if (!large_face_has(ti) || text_w(f, ti) > 220)
-        f = &AF_M;
-    y = f == &AF_L ? CAP_IN(L, LG_H_GRAPH) : CAP_IN(M, LG_H_GRAPH);
-    GFX_HOOK_ALIGN(0, 0, 240, LG_H_GRAPH, AL_HV, "large strip title centred");
-    cv_text_in(0, y, 240, f, ti, T_THEME, T_SURF);
-}
-
 #include "ui_home.c"                                  /* Skiff: HOME's four tracks (graph_tracks, home_sig) */
-/* (2.5, #97, the user's 8C) MENU > LARGE on HOME: the strip under the tall cards names the six tracks' sounds, two
- * columns of three, the selected one a band of its colour (the themes' lanes as HOME's: CRYPT's stone, NEON's sign,
- * QUARK's beam); HOME tapped: the scope, as before */
-static void graph_names(void)
-{
-    uint32_t k;
-    int32_t rh = ((int32_t)graph_h() - 8) / 3;
-    char name[20], d[2] = {0, 0};
-    cv_rect(0, 0, 240, (int32_t)graph_h(), T_BG);
-    for (k = 0; k < NTRK; k++) {
-        const track_t *t = &trk[k];
-        int sel = k == song.sel, ib = sel && !ux.quark;
-        int32_t x = 3 + (int32_t)(k / 3u) * 118, y = 2 + (int32_t)(k % 3u) * (rh + 2);
-        uint16_t col = t->p[P_MUTE] ? T_DIM : T_TRK(k), lane = sel ? (ux.quark ? ux_mix(col, T_BG, 80) : col) :
-                                                                ux.quark ? T_BG : T_SURF;
-        if (ux.crypt && !sel)
-            cr_stone(x, y, 116, rh, lane);
-        else if (ux.neon && sel) {
-            uint16_t st[2] = {col, ux_mix(col, NE_VIOLET, 70)};
-            ne_hgrad(x, y, 116, rh, st, 2);
-        } else
-            cv_rect(x, y, 116, rh, lane);
-        if (ux.quark && sel) {
-            cv_rect(x, y, 116, 1, col);
-            cv_rect(x, y + rh - 1, 116, 1, col);
-        }
-        d[0] = (char)('1' + k);
-        cv_text_on(x + 6, y + CAP_IN(M, rh), &AF_M, d, ib ? T_INK : col, lane);
-        sound_name(t, name);
-        cv_free_text(x + 22, y + CAP_IN(M, rh), &AF_M, name[0] ? name : "--", ib ? T_INK : T_TEXT, lane, 116 - 26);
-    }
-}
-
 /* (Skiff U5) an EDIT page of ANALOG (its own graphs: ui_pgraph.c graph_osc, graph_flt) */
 static int analog_page(const page_t *pg, const track_t *t)
 {
@@ -1702,11 +1616,9 @@ static uint32_t graph_signature(void)
     const track_t *t = TSEL;
     uint32_t h = 2166136261u, i;
     if (ui.home)                                     /* scope: redraw every other frame; Skiff's tracks ((2.5, 8C) and
-                                                      * LARGE's names): on a change */
+                                                      * names): on a change */
         return ui.home_scope ? h ^ (ui.frame / 2u) : home_sig();
     h ^= (uint32_t)pg->graph * 131u + TSEL->eng_req + song.sel * 7777u + ui.page * 1291u;
-    if (strip_kind() == SK_TITLE)                    /* MENU > LARGE: the page's title (its engine, its number) */
-        return h ^ 0x5A17u;
     if ((pg->graph == GR_NONE && !analog_page(pg, t)) || pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope; (#21)
                                                       * SAMPLES' waveform as EDIT's */
     for (i = 0; i < P_COUNT; i++)
@@ -2638,52 +2550,18 @@ static void trk_short_name(uint32_t c, char *b)      /* the track's sound, b hol
         str_cpy(b, e->name, 13);
 }
 
-/* MENU > LARGE: the four tracks in the strip under the tall cards (57 x LG_H_GRAPH each): the cushion (the selected
- * one the accent), REC / ARM / MUTE as on the full mixer, the sound's name, LEVEL as a gauge (THEME: the cards'),
- * the output meter under it (MID); a muted track DIM */
-#define TSS_GY 40                                    /* the LEVEL gauge, 3 px */
-#define TSS_MY 48                                    /* the meter, 3 px */
-static void track_strip(uint32_t c, uint32_t pos, uint32_t sel, uint32_t st, uint32_t mute, uint32_t arm, uint32_t hot,
-                        uint32_t lvl, const char *b)
-{
-    int32_t gw = CARD_W - 10, m = ts.meter[c] * gw / (TS_MH - 2), fx = (int32_t)lvl * gw / 127;
-    uint16_t vc = mute ? T_DIM : T_THEME;
-    cv_begin(CARD_W, graph_h(), T_BG);              /* ((Skiff) BLOCKS: LG_H_GRAPH and the footer's line) */
-    cv_rrect(0, 0, CARD_W, graph_h(), 5, T_SURF, T_BG);
-    cv_icon_on(4, 4, 16, trk_icon(c, sel), sel ? T_ACCENT : T_MID, T_SURF);
-    if (st)
-        GFX_HOOK_ALIGN(0, 4, 0, 20, AL_V, "mixer badge on the cushion's line");
-    if (st == 1u || st == 2u)
-        cv_keycap(53 - kc_w(st == 1u ? KC_REC : KC_ARM), 5, st == 1u ? KC_REC : KC_ARM, st == 1u ? T_REC : T_ACCENT,
-                  T_INK, T_SURF);
-    else if (st)
-        cv_keycap(53 - kc_w(KC_MUTE), 5, KC_MUTE, hot == 4u ? T_ACCENT : T_KEY, T_INK, T_SURF);
-    if (mute && arm)                                 /* armed and muted: MUTE in place of the name */
-        GFX_HOOK_ALIGN(0, 22 + AF_S_CAP_Y, 0, 22 + AF_S_CAP_Y + AF_S_CAP_H, AL_V, "mixer MUTE badge on the name's line");
-    if (mute && arm)
-        cv_keycap(5, 22 + AF_S_CAP_Y + HALF_UP(AF_S_CAP_H - KC_H), KC_MUTE, hot == 4u ? T_ACCENT : T_KEY, T_INK, T_SURF);
-    else
-        cv_free_text(5, 22, &AF_S, b, mute ? T_DIM : sel ? T_TEXT : T_MID, T_SURF, CARD_W - 10);
-    cv_rrect(5, TSS_GY, gw, 3, 1, T_BG, T_SURF);
-    cv_rrect(5, TSS_GY, fx < 3 ? 3 : fx, 3, 1, hot == 1u ? T_ACCENT : vc, T_BG);
-    cv_rrect(5, TSS_MY, gw, 3, 1, T_RAISE, T_SURF);
-    if (m)
-        cv_rrect(5, TSS_MY, m < 3 ? 3 : m, 3, 1, T_MID, T_RAISE);
-    cv_blit((uint32_t)CARD_X(pos), LG_Y_GRAPH);
-}
 /* (Skiff U3, N1; design/mock_u3.py, the user's pick) six strips of MS_W at the layer maps' columns, every track at
  * once: the number (V; DIM muted), its state at the right (REC recording: a square in REC; armed, stopped: its outline
  * in the accent; muted: M, the accent when KNOB 4 just turned it), the sound's first word, LEVEL a fader (0 dB at its
  * top, the cards' THEME; just turned: the accent) with the output meter beside it, its dB under it, the PAN (L31, C,
  * R37). REV is the cards' (the selected track's K3). The selected track's strip a band of its colour, all on it INK,
- * as HOME's lanes. MENU > LARGE (the strip under the tall cards): the number, its state, the name, LEVEL as a gauge,
- * the meter under it */
+ * as HOME's lanes */
 #define MS_W 36
 #define MS_X(c) (4 + 39 * (int32_t)(c))
 #define MS_FY0 52                                    /* the fader: y 52 .. 101 */
 #define MS_FY1 102
 static void mix_strip(uint32_t c, uint32_t sel, uint32_t st, uint32_t mute, uint32_t hot, uint32_t lvl, int32_t pan,
-                      const char *b, int large)
+                      const char *b)
 {
     int ib = sel && !ux.quark;                       /* (the selected strip a band, INK on it; (Skiff Q3) QUARK: a tint) */
     uint16_t col = T_TRK(c), g = sel ? (ux.quark ? ux_mix(col, T_BG, 82) : col) : T_SURF, line = ib ? ux_mix(col, T_INK, 55) : T_RAISE;
@@ -2720,16 +2598,6 @@ static void mix_strip(uint32_t c, uint32_t sel, uint32_t st, uint32_t mute, uint
         nm[i] = b[i];
     nm[i] = 0;
     cv_free_text(4, 29, &AF_S, nm, ib ? T_INK : mute ? T_DIM : T_TEXT, g, MS_W - 6);
-    if (large) {                                     /* LARGE: LEVEL a gauge, the meter under it */
-        int32_t gw = MS_W - 8, fx = (int32_t)lvl * gw / 127;
-        cv_rect(4, 46, gw, 3, line);
-        cv_rect(4, 46, fx < 2 ? 2 : fx, 3, vc);
-        cv_rect(4, 53, gw, 3, line);
-        if (m)
-            cv_rect(4, 53, m * gw / (TS_MH - 2), 3, ib ? T_INK : T_MID);
-        cv_blit((uint32_t)MS_X(c), LG_Y_GRAPH);
-        return;
-    }
     {   /* LEVEL: the fader from its foot, its cap; the meter beside it */
         int32_t fh = (int32_t)lvl * (MS_FY1 - MS_FY0) / 127, mh = m * (MS_FY1 - MS_FY0) / (TS_MH - 2);
         if (ux.quark && mute) {                       /* (Skiff Q3) QUARK: muted, dark matter: there, nothing shows */
@@ -2786,7 +2654,7 @@ static void mix_strip(uint32_t c, uint32_t sel, uint32_t st, uint32_t mute, uint
 }
 static void draw_tracks(void)
 {
-    uint32_t c, pos, sk = strip_kind() == SK_TRK;
+    uint32_t c, pos;
     if (ui.force) {
         if (NTRK > 4u)                               /* the six strips are the panel's full height: only the gaps */
             for (c = 0, pos = 0; c <= NTRK; c++) {   /* between them, so a track change doesn't flash them (#15) */
@@ -2818,17 +2686,13 @@ static void draw_tracks(void)
         char b[16];
         trk_short_name(c, b);
         sig = str_hash(1u + sel + st * 2u + (mute && arm) * 16u + hot * 32u, b) + lvl * 7919u +
-              ts.meter[c] * 131u + (uint32_t)(pan + 128) * 104729u + (uint32_t)rv * 1299709u + mute * 3u + sk * 0x9E37u +
+              ts.meter[c] * 131u + (uint32_t)(pan + 128) * 104729u + (uint32_t)rv * 1299709u + mute * 3u +
               c * 2654435761u;
         if (!ui.force && sig == ts.col[pos])
             continue;
         ts.col[pos] = sig;
         if (NTRK > 4u) {                             /* ((Skiff U3, N1) six strips) */
-            mix_strip(c, sel, st, mute, hot, lvl, pan, b, (int)sk);
-            continue;
-        }
-        if (sk) {
-            track_strip(c, pos, sel, st, mute, arm, hot, lvl, b);
+            mix_strip(c, sel, st, mute, hot, lvl, pan, b);
             continue;
         }
         cv_begin(CARD_W, graph_h(), T_BG);
@@ -3128,24 +2992,13 @@ static void draw_graph(void)
         cr_stone(3, 0, 234, (int32_t)graph_h(), T_SURF);
         cr_frame2(3, 0, 234, (int32_t)graph_h(), T_LINE);
     } else
-        cv_rrect(3, 0, 234, graph_h(), 5, T_SURF, T_BG);   /* the panel (MENU > LARGE: the strip) */
+        cv_rrect(3, 0, 234, graph_h(), 5, T_SURF, T_BG);   /* the panel */
     if (ux.quark)                                    /* ((Skiff Q2) QUARK: an instrument's bracket corners) */
         qk_corners(3, 0, 234, (int32_t)graph_h(), T_DIM, 7);
     cv_bg = T_SURF;                                  /* (text drawn with cv_text lands on it) */
     cv_oy = GOY + pad;                               /* graphs on a 100 px scale */
-    if (fr.on && strip_kind() == SK_NONE) {
+    if (fr.on) {
         graph_steps(t, c);                           /* ((2.5) a FREE TAKE's picker: the track's steps, as PATTERN's) */
-    } else if (strip_kind() != SK_NONE) {            /* MENU > LARGE: the strip */
-        uint32_t k = fr.on ? SK_STEPS : strip_kind();
-        cv_oy = k == SK_ADSR || k == SK_LFO ? 3 : k == SK_SCOPE ? 0 : pad;
-        graph_ht = (int32_t)graph_h() - 6;
-        if (k == SK_SCOPE && !ui.home_scope) graph_names();   /* ((2.5, #97, 8C) HOME: the six sounds) */
-        else if (k == SK_SCOPE) graph_scope(c);
-        else if (k == SK_ADSR) graph_adsr(t, c);
-        else if (k == SK_LFO) graph_lfo(t, c);
-        else if (k == SK_STEPS) graph_steps(t, c);
-        else graph_title();
-        graph_ht = 100;
     } else if (ui.home) {
         cv_oy = 0;
         if (ui.home_scope)

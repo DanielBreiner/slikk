@@ -876,9 +876,6 @@ static int auto_list(void)
         ev_name(t, P_ED_FLT, a); ev_name(t, P_LD_FLT, b);
         bad += check("  names: ENV CUTOFF / LFO CUTOFF (U4)", str_eq(a, "ENV CUTOFF") && str_eq(b, "LFO CUTOFF"));
     }
-    ui_prefs |= PREF_LARGE;
-    bad += check("  MENU > LARGE: the list layout with labels in M (as the other lists)", large_kind() == LK_LABEL);
-    ui_prefs &= ~PREF_LARGE;
     return bad;
 }
 /* Skiff TAKES (take.c, ui_take.c): played with REC off, logged by pass; SHIFT + SAVE puts the last whole pass into

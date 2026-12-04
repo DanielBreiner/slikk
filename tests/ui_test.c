@@ -1070,15 +1070,15 @@ static int test_home_footer(void)
     return check("#3 HOME after SEQ's first page (NOTES, a drum grid): the footer as after any other page", ok);
 }
 
-/* (#22) HOME without its lanes (MENU > LARGE's tall cards; the scope, HOME tapped on HOME): the footer names the track's
+/* (#22) HOME without its lanes (the scope, HOME tapped on HOME): the footer names the track's
  * engine and sound, as with HINTS OFF, not HOLD [HOME] SHIFT; with the lanes the hint stays */
 static int test_home_names(void)
 {
     static uint16_t named[240 * 240];
     uint32_t at = foot_y() * 240u, sz = 240u * foot_h() * sizeof *named, k, ok = 1;
-    for (k = 0; k < 3u; k++) {                          /* LARGE, the scope, the lanes */
+    for (k = 1; k < 3u; k++) {                          /* the scope, the lanes ((the relayout) LARGE gone) */
         ui_power_on();
-        ui_prefs = k == 0u ? PREF_LARGE : 0u;
+        ui_prefs = 0u;
         if (k == 1u)
             press(B_HOME);                              /* (on HOME: the scope) */
         ui_hints_off = 1;
@@ -1091,7 +1091,7 @@ static int test_home_names(void)
         ok &= ui.home && ui.home_scope == (k == 1u) && !memcmp(named + at, host_screen + at, sz) == (k < 2u);
     }
     ui_prefs = 0;
-    return check("#22 HOME with LARGE or the scope: the footer names the sound (HINTS ON as OFF); the lanes keep the hint",
+    return check("#22 HOME with the scope: the footer names the sound (HINTS ON as OFF); the lanes keep the hint",
                  ok);
 }
 
@@ -1572,16 +1572,14 @@ static int test_menu_tabs(void)
         ui.menu_sel = (uint8_t)f;
         ui_prefs = 0;                                   /* ((1.3) the rows shown: MTAB_ROWS at most, MIDI's scroll) */
         ok &= mr_n() == (n < MTAB_ROWS ? n : MTAB_ROWS) && mr_y(mr_n()) - mr_gap() + MP_PAD <= MK_Y - 6;
-        ui_prefs = PREF_LARGE;
-        ok &= mr_y(mr_n()) - mr_gap() + MP_PAD <= MK_Y - 6;
     }
     ok &= MP_Y + MP_PAD + (int32_t)MTAB_ROWS * 25 - 1 + MP_PAD <= MK_Y - 6;   /* (room for MTAB_ROWS: 24 px rows 1 px apart) */
     for (i = 0; i < MI_COUNT; i++) ok &= MI_TAB[i] < MTAB_COUNT;
-    {   /* the tab bar: MT_GAP between every two tabs at every place of the slide, inside MT_X0..MT_X1 (S and LARGE) */
+    {   /* the tab bar: MT_GAP between every two tabs at every place of the slide, inside MT_X0..MT_X1 */
         int32_t a[MTAB_COUNT], x[MTAB_COUNT], w[MTAB_COUNT], p;
-        for (n = 0; n < 2u; n++)
+        for (n = 0; n < 1u; n++)
             for (p = 0; p <= (int32_t)(MTAB_COUNT - 1u) * MT_ONE; p++) {
-                ui_prefs = n ? PREF_LARGE : 0u;
+                ui_prefs = 0u;
                 mt.pos = (int16_t)p;
                 mt_layout(a, x, w);
                 ok &= x[0] >= MT_X0 && x[MTAB_COUNT - 1u] + w[MTAB_COUNT - 1u] <= MT_X1;
@@ -1590,9 +1588,9 @@ static int test_menu_tabs(void)
     }
     ui_prefs = 0;
     bad += check("MENU tabs: DISPLAY CONTROL AUDIO SYSTEM MIDI ((1.3) MIDI appended), rows in a run, 6 shown fit the page; "
-                 "tab gaps constant (S, LARGE)",
+                 "tab gaps constant",
                  ok && MTAB_COUNT == 5u && str_eq(MTAB_NAME[0], "DISPLAY") && str_eq(MTAB_NAME[MTAB_MIDI], "MIDI") &&
-                 mtab_rows(MTAB_DISPLAY) == 7u && mtab_rows(MTAB_CONTROL) == 7u && mtab_rows(MTAB_AUDIO) == 9u &&   /* (#27; (2.0) RETURN; (2.5) KEEP SENDS; AUDIO: SYNC OUT, PPQN, INVERT) */
+                 mtab_rows(MTAB_DISPLAY) == 6u && mtab_rows(MTAB_CONTROL) == 7u && mtab_rows(MTAB_AUDIO) == 9u &&   /* (#27; (2.0) RETURN; (2.5) KEEP SENDS; AUDIO: SYNC OUT, PPQN, INVERT) */
                  mtab_rows(MTAB_SYSTEM) == 6u + FELUCCA_CDC && mtab_rows(MTAB_MIDI) == 16u);   /* ((Skiff) SYSTEM: CPU
                                                          * CLOCK; (Skiff 2.0) USB SERIAL with the console only; (2.2)
                                                          * MIDI: CLOCK OUT, AUTO CHANNEL, NOTES OUT, CC OUT, THRU, REMOTE) */
@@ -1600,7 +1598,7 @@ static int test_menu_tabs(void)
     ui_power_on();
     hold(B_HOME);
     ok = ui.menu == 1 && ui.menu_sel == MI_COLOR && menu_tab() == MTAB_DISPLAY;
-    for (i = 0; i < 6u; i++) turn(EN_PRESET, 1);       /* ((Skiff #27) PLAYHEAD after COLOR: DISPLAY's seven scroll) */
+    for (i = 0; i < 5u; i++) turn(EN_PRESET, 1);       /* ((Skiff #27) PLAYHEAD after COLOR; (the relayout) LARGE gone) */
     ok &= ui.menu_sel == MI_HINTS;
     turn(EN_PRESET, 1); ok &= ui.menu_sel == MI_COLOR;  /* (wraps within the tab) */
     turn(EN_PRESET, -1); ok &= ui.menu_sel == MI_HINTS;
@@ -1774,7 +1772,7 @@ static int test_menu_tabs(void)
         bad += check("(1.2.1) MENU: a step of TUNE, CLOCK or MIDI IN redraws its row; CPU follows the load", ok);
     }
     {   /* the ON / OFF rows: up (a knob right, OCT+) is ON, the switch's knob to the right, whichever bit it is */
-        static const uint8_t SW[] = {MI_LARGE, MI_ANIM, MI_ACCEL, MI_BPMLOCK,
+        static const uint8_t SW[] = {MI_ANIM, MI_ACCEL, MI_BPMLOCK,
 #if FELUCCA_CDC
                                      MI_SERIAL,
 #endif
@@ -5429,7 +5427,7 @@ static int test_screen_off(void)
 
     ui_power_on();                                    /* in the MENU: OCT+ / a knob step it */
     hold(B_HOME);
-    for (i = 0; i < 5u; i++) turn(EN_PRESET, 1);       /* ((Skiff #27) past PLAYHEAD) */
+    for (i = 0; i < 4u; i++) turn(EN_PRESET, 1);       /* ((Skiff #27) past PLAYHEAD; LARGE gone) */
     ok = ui.menu == 1 && ui.menu_sel == MI_SCROFF;
     press(B_OCTUP); ok &= scr_get() == 4u;
     press(B_OCTUP); ok &= scr_get() == 4u;           /* (stops at the end) */
@@ -8580,11 +8578,12 @@ static int test_u3(void)
                  str_eq(cur_page()->title, "LFO"));
     ui_power_on();                                      /* N6: GLO's count */
     press(B_GLO); frame();
-    page_title(ti);
-    ok = str_eq(ti, "MIXER 1/5");
+    page_pos(ti);
+    ok = str_eq(ti, "1/5") && str_eq(cur_page()->title, "MIXER");
     press(B_GLO); frame();
-    page_title(ti);
-    bad += check("U3 N6: GLO's pages counted as one: MIXER 1/5, DELAY 2/5", ok && str_eq(ti, "DELAY 2/5"));
+    page_pos(ti);
+    bad += check("U3 N6: GLO's pages counted as one: MIXER 1/5, DELAY 2/5", ok && str_eq(ti, "2/5") &&
+                 str_eq(cur_page()->title, "DELAY"));
     ui_power_on();                                      /* R8: the unit's TUNE */
     song.g[G_TUNE] = 7;
     project_save(1);
@@ -8846,112 +8845,22 @@ static int test_select_pages(void)
     return bad;
 }
 
-/* #15 / Discussion #80 MENU > LARGE: OFF by default (and in every older setting); KNOB 1 right ON / left OFF, OCT+
- * toggles, nothing else moves. ON: HOME and the value pages draw tall cards (a K1..K4 pill over each knob's column,
- * the value in L) and the strip under them; the list / graph pages and the layers keep the layout (their labels in
- * M); the footer stays; a knob turned redraws its own card only; saved with the settings, older settings OFF
- * (idempotent) */
 static uint16_t lg_px(int32_t x, int32_t y) { return swap16(host_screen[y * 240 + x]); }
-static int lg_value_rows(uint32_t c)                    /* rows of card c's value band holding the value's colour */
-{
-    int32_t x, y, n = 0;
-    for (y = Y_LABEL + 40; y < Y_LABEL + 76; y++)
-        for (x = CARD_X(c); x < CARD_X(c) + CARD_W; x++)
-            if (lg_px(x, y) == T_THEME) { n++; break; }
-    return n;
-}
+/* (the relayout) MENU > LARGE is gone: no row; a setting saved with its bit set draws the one layout */
 static int test_large(void)
 {
-    int bad = 0, ok;
-    uint32_t c;
+    int bad = 0, ok = 1;
+    uint32_t i;
     static uint16_t off[240 * 240];
-    ui_power_on();
-    song.playing = 0;
-    frame();
-    ok = !(ui_prefs & PREF_LARGE) && large_kind() == LK_OFF && card_h() == CARD_H && graph_y() == Y_GRAPH;
-    ok &= MI_LARGE == MI_PHEAD + 1u && str_eq(MI_NAME[MI_LARGE], "LARGE") && menu_flag(MI_LARGE) &&   /* (#27) */
-          str_eq(menu_flag(MI_LARGE)->name[0], "OFF") && str_eq(menu_flag(MI_LARGE)->name[1], "ON");
-    ui.force = 1; frame();
-    memcpy(off, host_screen, sizeof off);
-    hold(B_HOME); ui.menu_sel = MI_LARGE;
-    ok &= ui.menu == 1u;
-    turn(EN_K1, 1); ok &= (ui_prefs & PREF_LARGE) != 0u;          /* right: ON */
-    turn(EN_K1, -1); ok &= !(ui_prefs & PREF_LARGE);              /* left: OFF */
-    press(B_OCTUP); ok &= (ui_prefs & PREF_LARGE) && ui.menu;     /* OCT+: ON */
-    press(B_OCTDN); ok &= !(ui_prefs & PREF_LARGE) && ui.menu;    /* OCT-: OFF */
-    press(B_OCTUP);
-    ok &= ui_prefs == PREF_LARGE;                                  /* (no other setting moved) */
-    press(B_HOME);
-    bad += check("#15 MENU > LARGE: OFF by default, under COLOR ((Skiff #27) and PLAYHEAD); KNOB 1 right / OCT+ ON, left / OCT- OFF", ok && !ui.menu);
-
-    /* HOME: tall cards (rows 28..132) and the strip (136..198): ((2.5, #97, the user's 8C) the six sounds named in it, the
-     * selected one a band of its colour; HOME tapped: the scope); (#22) the footer names the sound, not the hint */
-    frame();
-    ok = ui.home && large_kind() == LK_TALL && card_h() == LG_CARD_H && graph_y() == LG_Y_GRAPH && strip_kind() == SK_SCOPE;
-    ok &= lg_px(30, Y_SEP_END + 1) == T_SURF && off[(Y_SEP_END + 1) * 240 + 30] == swap16(T_BG);     /* a card where the gap was */
-    ok &= lg_px(117, LG_Y_GRAPH + 4) == T_TRK(0) && lg_px(235, LG_Y_GRAPH + 4) == T_SURF;   /* (T1's band, T4's lane) */
-    for (c = 0; c < 4u; c++)                                      /* each column's K pill, over its knob */
-        ok &= lg_px(CARD_X(c) + 8, Y_LABEL + LG_MY + LG_MH / 2) == T_KEY;
-    ok &= memcmp(off + foot_y() * 240, host_screen + foot_y() * 240, 240u * foot_h() * sizeof *off) != 0;   /* (its
-                                                                   * pixels as HINTS OFF's: test_home_names) */
-    press(B_HOME); frame();
-    ok &= ui.home_scope && lg_px(30, LG_Y_GRAPH + 1) == T_SURF;    /* (HOME tapped: the scope's panel) */
-    press(B_HOME); frame();
-    bad += check("#15 LARGE ON: HOME's cards tall (a K1..K4 pill over each column), (2.5, 8C) the six sounds in the strip "
-                 "(HOME tapped: the scope), the footer the sound's", ok);
-
-    /* the value in L: GLOBAL's BPM 124 stands about twice as tall as in M */
-    go_title("GLOBAL"); frame();
-    ok = large_kind() == LK_TALL && strip_kind() == SK_TITLE && cur_page()->id[0] == G_BPM && lg_value_rows(0) >= AF_L_CAP_H - 3;
+    for (i = 0; i < MI_COUNT; i++)
+        ok &= !str_eq(MI_NAME[i], "LARGE");
+    ui_power_on(); song.playing = 0;
     ui_prefs = 0; ui.force = 1; frame();
-    ok &= lg_value_rows(0) <= AF_M_CAP_H + 2;
-    ui_prefs = PREF_LARGE; ui.force = 1; frame();
-    bad += check("#15 LARGE: a card value in L (GLOBAL's BPM 120: about 21 rows of figures, M's 11)", ok);
-
-    /* a knob turned: its own card redrawn, the other three not */
-    go_title("ENV"); frame(); frames(600);
     memcpy(off, host_screen, sizeof off);
-    turn(EN_K2, 3);
-    {
-        int32_t x, y, diff[4] = {0, 0, 0, 0};
-        for (y = Y_LABEL; y < Y_LABEL + LG_CARD_H; y++)
-            for (c = 0; c < 4u; c++)
-                for (x = CARD_X(c); x < CARD_X(c) + CARD_W; x++)
-                    diff[c] += off[y * 240 + x] != host_screen[y * 240 + x];
-        ok = large_kind() == LK_TALL && strip_kind() == SK_ADSR && diff[1] && !diff[0] && !diff[2] && !diff[3];
-    }
-    bad += check("#15 LARGE: ENV tall with its ADSR in the strip; KNOB 2 turned redraws card 2 only", ok);
-
-    /* per page type: lists and rolls keep the layout, the layers too; MIXER's tracks in the strip */
-    go_page(GR_BROWSE); frame();
-    ok = large_kind() == LK_LABEL && card_h() == CARD_H && graph_y() == Y_GRAPH && graph_h() == H_GRAPH + foot_less();
-    go_page(GR_ROLL); frame();
-    ok &= large_kind() == LK_LABEL;
-    go_page(GR_TRK); frame();
-    ok &= large_kind() == LK_TALL && strip_kind() == SK_TRK && lg_px(MS_X(1) + 8, LG_Y_GRAPH + 60) == T_SURF &&
-          lg_px(MS_X(0) + 8, LG_Y_GRAPH + 60) == T_TRK(0);   /* ((U3, N1) six strips, the selected one a band) */
-    go_title("ENV"); frame();
-    btn_down(B_GLO); frames(800);
-    ok &= ui.layer && large_kind() == LK_LABEL && card_h() == CARD_H;
-    btn_up(B_GLO); frame(); frame();
-    ok &= !ui.layer && large_kind() == LK_TALL && lg_px(30, LG_Y_GRAPH - 2) == T_BG;
-    bad += check("#15 LARGE: PRESETS and the roll keep the layout (labels in M), the layers too; MIXER tall, its tracks in the strip", ok);
-
-    {   /* saved with the settings; settings from before it: OFF (and so again: idempotent) */
-        sks_t p, t;
-        persist_t q;                                    /* ((2.0) a record of before: PER3) */
-        settings_export(&p);
-        ui_prefs = 0;
-        ok = settings_import(&p, (int)sizeof p) == 1 && ui_prefs == PREF_LARGE;
-        t = p;
-        ok &= settings_import(&t, (int)sizeof t) == 1 && ui_prefs == PREF_LARGE && !memcmp(&p, &t, sizeof p);
-        q = per3_of(&p);
-        ok &= per3_import(&q) && !ui_prefs;
-        ok &= settings_import(&q, (int)sizeof q) == 1 && !ui_prefs;
-        ui.force = 1; frame();
-        ok &= large_kind() == LK_OFF && lg_px(30, Y_SEP_END + 1) == T_BG;
-        bad += check("#15 LARGE saved with the settings; settings from before it: OFF (idempotent)", ok);
-    }
+    ui_prefs = 32u;                                     /* (the old PREF_LARGE, as a saved setting may hold it) */
+    ui.force = 1; frame();
+    ok &= !memcmp(off, host_screen, sizeof off) && card_h() == CARD_H && graph_y() == Y_GRAPH;
+    bad += check("(the relayout) MENU > LARGE gone: no row, its old bit changes nothing", ok);
     ui_prefs = 0;
     ui_power_on(); frame();
     return bad;
@@ -9047,7 +8956,7 @@ static int test_style(void)
     ui_power_on();
     for (i = 0; i < MI_COUNT; i++)
         ok &= !str_eq(MI_NAME[i], "STYLE");
-    ok &= mtab_rows(MTAB_DISPLAY) == 7u && MI_LARGE == MI_PHEAD + 1u;   /* ((U4) HINTS, (#27) PLAYHEAD) */
+    ok &= mtab_rows(MTAB_DISPLAY) == 6u && MI_ANIM == MI_PHEAD + 1u;   /* ((U4) HINTS, (#27) PLAYHEAD; LARGE gone) */
     p.magic = SKS_MAGIC; p.panel = panel;
     settings_export(&p);
     for (i = 0; i < 4u; i++) {

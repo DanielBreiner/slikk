@@ -800,7 +800,7 @@ int main(void)
     }
 #else
     {   /* MENU_SET (editor_menu.c): the same settings record, the same deferral, retry and idempotence */
-        const uint8_t leds_off[] = {4, 0, 64}, large_on[] = {2, 1, 64}, hold_06[] = {5, 3, 64}, eq_bass[] = {9, 2, 64};
+        const uint8_t leds_off[] = {4, 0, 64}, accel_on[] = {6, 1, 64}, hold_06[] = {5, 3, 64}, eq_bass[] = {9, 2, 64};
         sks_t q;
         reset();
         settings_init();
@@ -813,14 +813,14 @@ int main(void)
         bad += check("STOP commits the MENU setting (LEDS OFF in the settings record)",
                      !persist_pending && erases == 1 && st_load(OBJ_SETTINGS, &q, sizeof q) == (int)sizeof q &&
                      leds_from_stored(q.zoom) == LEDS_OFF);
-        ed_repn = 0; ed_menu_handle(ED_MENU_SET, large_on, 3);
-        ok = ed_rep[0] == 0 && (ui_prefs & PREF_LARGE);
+        ed_repn = 0; ed_menu_handle(ED_MENU_SET, accel_on, 3);
+        ok = ed_rep[0] == 0 && (ui_prefs & PREF_ACCEL);
         ed_repn = 0; ed_menu_handle(ED_MENU_SET, hold_06, 3);
         ok &= ed_rep[0] == 0 && settings_hold == 3u;
         ed_repn = 0; ed_menu_handle(ED_MENU_SET, eq_bass, 3);
         ok &= ed_rep[0] == 0 && st_load(OBJ_SETTINGS, &q, sizeof q) == (int)sizeof q && q.lowcut == 2u &&
-              hold_from_stored(q.bold) == 3u && (q.s.prefs & PREF_LARGE) && leds_from_stored(q.zoom) == LEDS_OFF;
-        bad += check("MENU_SET stopped: rc 0, saved at once (LARGE, HOLD, SPEAKER EQ), the others kept", ok);
+              hold_from_stored(q.bold) == 3u && (q.s.prefs & PREF_ACCEL) && leds_from_stored(q.zoom) == LEDS_OFF;
+        bad += check("MENU_SET stopped: rc 0, saved at once (KNOB ACCEL, HOLD, SPEAKER EQ), the others kept", ok);
         before = erases;
         ed_repn = 0; ed_menu_handle(ED_MENU_SET, hold_06, 3);
         bad += check("repeating an unchanged MENU_SET: rc 0, no erase", ed_rep[0] == 0 && erases == before);
