@@ -34,6 +34,11 @@ emcc ${EMU_OPT:--O2} -ffp-contract=off -std=gnu99 -w ${EMU_CFLAGS:-} \
 [ "${EMU_PREVIEW:-1}" = 0 ] && PREVIEW='' || PREVIEW=' (preview)'
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@PREVIEW@/$PREVIEW/g" web/emu/index.html > build/emu/index.html
 cp web/emu/worklet.js build/emu/
+# (fork) the sample songs (index.html ?sample=NAME): made natively through the same sources (web/emu/samples.c)
+mkdir -p build/emu/samples
+cc -O2 -ffp-contract=off -w "-DFELUCCA_VERSION=\"$VERSION\"" -Ibuild/gen -Ifirmware/src -o build/emu/samples-gen \
+    web/emu/samples.c -lm
+for s in average edge; do build/emu/samples-gen $s build/emu/samples/$s.json; done
 cp web/panel.js build/                       # (the panel's drawing, shared with the Learn page: ../panel.js)
 cp web/emu/fonts/DotGothic16-subset.woff web/emu/fonts/OFL.txt build/emu/fonts/
 echo "emu: build/emu ($(wc -c < build/emu/felucca.wasm | tr -d ' ') B wasm, $VERSION)"

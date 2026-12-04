@@ -63,6 +63,10 @@ a { color: inherit; }
 .start button { font: inherit; font-size: 18px; padding: 12px 28px; background: #fff; color: #000; border: 0; cursor: pointer; }
 .start button:disabled { opacity: .4; cursor: progress; }
 .start p { margin: 0; max-width: 32em; text-align: center; color: #fff; }
+.start .samples { font-size: 13px; }
+.start .samples a { color: #fff; margin: 0 4px; }
+.start .samples a[aria-current] { font-weight: 700; text-decoration: none; }
+.start .samples button { font-size: 13px; padding: 2px 8px; margin-left: 6px; }
 .keys, footer { margin: 16px 0 0; color: var(--dim); text-align: center; }
 .keys span { white-space: nowrap; margin: 0 8px; }
 kbd { font: 600 11px ui-monospace, Menlo, monospace; border: 1px solid var(--rule); padding: 0 4px; color: var(--fg); }
@@ -76,7 +80,9 @@ footer small { font-size: 11px; opacity: .8; }
 <div class="device" id="device">
   <svg id="panel" viewBox="0 0 1000 624" aria-hidden="true"></svg>
   <canvas id="screen" width="240" height="240" role="img" aria-label="The screen"></canvas>
-  <div class="start" id="start"><button id="go" type="button">Switch on</button><p id="status" hidden></p></div>
+  <div class="start" id="start"><button id="go" type="button">Switch on</button><p id="status" hidden></p>
+    <p class="samples" id="samples">(fork) Load: <a href="?">your own</a>·<a href="?sample=average">average song</a>·<a href="?sample=edge">edge cases</a>
+      <button id="fresh" type="button" hidden>start it over</button></p></div>
 </div>
 
 <p class="keys">
@@ -101,7 +107,22 @@ footer small { font-size: 11px; opacity: .8; }
 <script type="module">
 // the panel's controls and its drawing: ../panel.js (window.PANEL, shared with the Learn page)
 const { B, EN, PLAY_GREEN, WHITE, ROW1, ROW2, KNOBS } = window.PANEL;
-const STORE = "skiff-emu-flash";
+// (fork) ?sample=NAME: a sample song (samples/NAME.json, web/emu/samples.c), kept apart from your own flash: its own
+// storage, which starts from the file and keeps your edits until "start it over"
+const SAMPLE = (new URLSearchParams(location.search).get("sample") || "").replace(/[^a-z0-9_-]/g, "");
+const STORE = SAMPLE ? "skiff-emu-sample-" + SAMPLE : "skiff-emu-flash";
+for (const a of document.querySelectorAll("#samples a"))
+  if (new URLSearchParams(a.search).get("sample") === (SAMPLE || null)) a.setAttribute("aria-current", "page");
+const fresh = document.getElementById("fresh");
+fresh.hidden = !SAMPLE || !localStorage.getItem(STORE);
+fresh.addEventListener("click", () => { localStorage.removeItem(STORE); fresh.hidden = true; });
+async function sampleSectors() {                                  // the sample's flash as the file has it
+  const r = await fetch(`samples/${SAMPLE}.json`);
+  if (!r.ok) throw new Error(`samples/${SAMPLE}.json: ${r.status}`);
+  const out = {};
+  for (const [off, b64] of Object.entries(await r.json())) out[off] = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  return out;
+}
 
 // ------------------------------------------------------------------ the panel
 // Two drawings of the same controls (PANEL.draw): WIDE after the FM-1's own layout, TALL for a phone held upright.
@@ -393,7 +414,9 @@ async function switchOn() {
           }
         }
       };
-      node.port.postMessage({ type: "load", wasm, sectors: loadFlash(), master: masterValue }, [wasm]);
+      const boot = (sectors) => node.port.postMessage({ type: "load", wasm, sectors, master: masterValue }, [wasm]);
+      if (SAMPLE && !localStorage.getItem(STORE)) sampleSectors().then(boot, rej);
+      else boot(loadFlash());
     });
     await ac.resume();
     document.getElementById("start").hidden = true;
