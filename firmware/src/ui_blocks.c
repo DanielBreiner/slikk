@@ -114,6 +114,7 @@ static void head_problem(const char *a, const char *b, uint32_t k)
     cv_rect(0, H_HEAD - 2, 240, 2, T_REC);
     cv_blit(0, Y_HEAD);
 }
+static int head_nosample(void) { uint32_t c; return snd_missing(TSEL, &c) != 0; }
 static void draw_head_blocks(void)
 {
     const track_t *t = TSEL;
@@ -153,6 +154,7 @@ static void draw_head_blocks(void)
           (uint32_t)batt_shown() * 7777u + 0xB10C5u +
           str_hash(9u + (uint32_t)ui.home, head_title(pn)) +   /* (the title) */
           (mark ? str_hash(3u + song.sel, mk) : 0u) + project_mark() * 104729u +
+          (uint32_t)ui.clk_wait * 0x51u + (uint32_t)song.g[G_CLOCK] * 0x3Bu + (uint32_t)head_nosample() * 0x2E5u +
           (s_n ? s_n * 31u + 240u * s_at / s_n * 7919u + s_k : 0u);
     ui.roll_bpm = song.g[G_BPM];                      /* (no rolling digits: none left to finish in another style) */
     ui.roll[ROLL_BPM].from[0] = 0;
@@ -183,7 +185,8 @@ static void draw_head_blocks(void)
     x = cv_text(HB_BPM_X, HEAD_MY, &AF_M, b, ui.bpm_t ? T_ACCENT : T_THEME) + (ux.neon ? cv_fx_w(&AF_M) : 0);
     cv_fx_off();
     GFX_HOOK_ALIGN(0, 0, 0, HEAD_MY + AF_M.asc, AL_B, "BPM on its value's baseline");
-    x = cv_text(x + 3, HEAD_MY + AF_M.asc - AF_S.asc, &AF_S, "BPM", T_MID);
+    x = cv_text(x + 3, HEAD_MY + AF_M.asc - AF_S.asc, &AF_S, song.g[G_CLOCK] ? (song.g[G_CLOCK] == 1 ? "USB" : "TRS") :
+                "BPM", ui.clk_wait ? T_REC : T_MID);  /* ((fork) the clock it follows; red: PLAY found no pulses */
     lx = x;                                            /* (where the transport's half ends) */
     if (msg && !ui.msg_t) {                           /* a layer: its title at the right, as the mockup's PERFORM BAR, */
         char h[24];                                    /* in words ([GLO] SET: GLO SET); PERFORM: when a switch comes */
@@ -222,12 +225,17 @@ static void draw_head_blocks(void)
                                                         * loaded) */
             char pl[2] = {(char)(id & 0xFFu), 0};
             x -= 14;
-            cv_frame(x, (H_HEAD - 15) / 2, 14, 15, T_MID);
+            cv_frame(x, (H_HEAD - 15) / 2, 14, 15, id >> 9 ? T_REC : T_MID);   /* ((fork) red: RAM only */
             GFX_HOOK_ALIGN(x, 0, x + 14, H_HEAD, AL_HV, "header project letter in its box");
             cv_text_in(x, HEAD_SY, 14, &AF_S, pl, T_TEXT, T_BG);
             if (id >> 8)
-                cv_rect(x + 11, (H_HEAD - 15) / 2 - 2, 5, 5, T_THEME);
+                cv_rect(x + 11, (H_HEAD - 15) / 2 - 2, 5, 5, id >> 9 ? T_REC : T_THEME);
             x -= 8;
+        }
+        if (head_nosample()) {                         /* ((fork) the selected track plays a sine: its sample is gone */
+            x -= 16;
+            cv_icon_mid(x, H_HEAD / 2, 16, ICON_X_NOFILE, T_REC, T_BG);
+            x -= 6;
         }
         while (mark && x - text_w(&AF_S, mk) - (song.octave ? text_w(&AF_S, "OCT") + 4 + text_w(&AF_M, "+3") + 8 : 0) <
                lx + 8)

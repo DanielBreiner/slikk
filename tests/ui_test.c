@@ -8630,17 +8630,17 @@ static int test_u3(void)
     ui_power_on();                                      /* A2: the project in the header, changed since */
     ok = !project_mark();
     project_save(2);
-    ok &= project_mark() == 'C';
+    ok &= (project_mark() & 0x1FFu) == 'C';
     trk[0].p[P_LEVEL] = 9;
     frames(300);
-    ok &= project_mark() == ('C' | 1u << 8);
+    ok &= (project_mark() & 0x1FFu) == ('C' | 1u << 8);
     project_load(2);
-    ok &= project_mark() == 'C';
+    ok &= (project_mark() & 0x1FFu) == 'C';
     go_page(GR_SLOTS);
     song.g[G_SLOT] = 3;
     turn(EN_K3, 1);
     press(B_OCTUP);                                     /* (unchanged: LOAD at once) */
-    ok &= ui.confirm == CF_NONE && project_mark() == 'C';
+    ok &= ui.confirm == CF_NONE && (project_mark() & 0x1FFu) == 'C';
     trk[0].p[P_LEVEL] = 3;
     press(B_OCTUP);                                     /* (changed: it asks; LOAD stays picked) */
     ok &= ui.confirm == CF_LOAD_PROJ;

@@ -91,7 +91,8 @@ static void scene_saved(uint32_t s);
 static void scene_store(uint32_t s);
 static int stage_pending(void);
 static void project_cur_name(char *b);
-static uint32_t project_mark(void);   /* (Skiff U3, A2) project.c: the slot's letter ('A'..'D', 0 none) | changed << 8 */
+static uint32_t project_mark(void);   /* (Skiff U3, A2) project.c: the slot's letter ('A'..'D', 0 none) | changed << 8
+                                       * | ((fork) kept in RAM only, no flash) << 9 */
 static int project_dirty(void);
 static int project_changed(void);
 static uint32_t user_of(const track_t *t)    /* user preset slot its sound came from, UP_SLOTS = none */
@@ -327,6 +328,8 @@ static struct {
     uint32_t menu_sig, home_t0;  /* HOME press time (btn_hold) */
     uint8_t force;               /* full redraw pending */
     uint16_t msg_t;              /* transient message frames */
+    uint8_t clk_wait;            /* ((fork) PLAY stopped for want of the external clock's pulses: the header's BPM unit
+                                  * (USB / TRS) in REC's red till a pulse comes or CLOCK is INTERNAL (clock_wait_poll) */
     uint8_t msg_k;               /* ((fork) what ui.msg is: MSG_NOTE, MSG_NO a refusal, MSG_WARN done but not all) */
     uint8_t bpm_t;               /* frames the BPM stays highlighted after a SELECT turn */
     uint8_t act;                 /* action pages: the column whose action OCT+ does, + 1; 0 = none (act_col) */
@@ -726,9 +729,12 @@ static void unit_g_poll(void)
 static void ui_no(const char *s, const char *way);
 static void clock_wait_poll(void)                /* ((2.2) when the audio ISR gives up, 0.5 s on: seq.c clock_ext_block; a */
 {                                                /* second on, as before, it had stopped already and never said it) */
+    if (!song.g[G_CLOCK] || midi_clock.have_pulse)
+        ui.clk_wait = 0;
     if (!midi_clock.starved)
         return;
     midi_clock.starved = 0;
+    ui.clk_wait = song.g[G_CLOCK] != 0;
     if (song.g[G_CLOCK])
         ui_no(song.g[G_CLOCK] == 1 ? "WAITING FOR USB CLOCK" : "WAITING FOR TRS CLOCK", "MENU > MIDI > CLOCK");
 }

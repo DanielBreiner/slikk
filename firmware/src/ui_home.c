@@ -36,7 +36,7 @@ static uint32_t home_sig(void)
         const step_t *s = t->step;
         uint32_t first = hl_bar(t, &n);
         h = (h ^ (first + 977u * n + 7u * (uint32_t)t->p[P_MUTE] + 31u * t->eng_req + 257u * t->preset + 65537u * t->user +
-                  (uint32_t)midi_mark(k) * 0x40000000u)) * 16777619u;
+                  (uint32_t)midi_mark(k) * 0x40000000u + (snd_missing(t, &i) ? 0x20000000u : 0u))) * 16777619u;
         if (song.playing)
             h = (h ^ (t->seq_idx + 1u)) * 16777619u;
         for (i = 0; i < n; i++)
@@ -69,6 +69,7 @@ static void graph_tracks(void)
         uint16_t col = muted ? T_DIM : T_TRK(k), lane = sel ? (ux.quark ? ux_mix(col, T_BG, 80) : col) : ux.quark ? T_BG : T_SURF;
         uint16_t ink = ib ? T_INK : T_TEXT, on = ib ? T_INK : col, off = ib ? ux_mix(col, T_INK, 55) : T_LINE;
         char name[20], d[2] = {(char)('1' + k), 0};
+        int nos;
         if (ux.crypt && !sel)                         /* (Skiff C3) CRYPT: the lanes stone */
             cr_stone(3, y, 234, h, lane);
         else if (ux.neon && sel) {                    /* (Skiff N3) NEON: the selected lane a neon sign (its colour into
@@ -94,15 +95,16 @@ static void graph_tracks(void)
         if (midi_mark(k))                             /* ((Skiff U4, F4) MIDI IN playing it: a mark after the number) */
             cv_rect(HL_NUM_X + (big ? 14 : 10), y + h / 2 - 2, 4, 4, ib ? T_INK : T_THEME);
         sound_name(t, name);
+        nos = snd_missing(t, &i) != 0;                /* ((fork) its sample gone, a sine plays: said where it is */
         if (big) {
             cv_free_text(HL_NAME_X, y + HL_NAME_CY - AF_M_CAP_Y, &AF_M, name[0] ? name : "--", muted && !sel ? T_DIM : ink,
                          lane, HL_STEP_X - 4 - HL_NAME_X);
-            cv_free_text(HL_NAME_X, y + HL_ENG_CY - AF_S_CAP_Y, &AF_S, ENGINES[t->eng_req % NENGINES]->name,
-                         ib ? T_INK : T_MID, lane, HL_STEP_X - 4 - HL_NAME_X);
+            cv_free_text(HL_NAME_X, y + HL_ENG_CY - AF_S_CAP_Y, &AF_S, nos ? "NO SAMPLE" : ENGINES[t->eng_req % NENGINES]->name,
+                         ib ? T_INK : nos ? T_REC : T_MID, lane, HL_STEP_X - 4 - HL_NAME_X);
         } else {
             GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V, "home compact lane name on its middle");
-            cv_free_text(HL_NAME_X, y + CAP_IN(S, HL_C_H), &AF_S, name[0] ? name : "--", muted ? T_DIM : T_TEXT, lane,
-                         HL_STEP_X - 4 - HL_NAME_X);
+            cv_free_text(HL_NAME_X, y + CAP_IN(S, HL_C_H), &AF_S, nos ? "NO SAMPLE" : name[0] ? name : "--",
+                         nos ? T_REC : muted ? T_DIM : T_TEXT, lane, HL_STEP_X - 4 - HL_NAME_X);
         }
         for (i = 0; i < n; i++) {                     /* (past the track's length: nothing) */
             const step_t *st = &s[first + i];

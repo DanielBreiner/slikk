@@ -1837,7 +1837,12 @@ static int project_changed(void)                    /* (now, not as last looked:
 }
 static uint32_t project_mark(void)
 {
-    return proj_cur < 4u ? ('A' + proj_cur) | (uint32_t)project_dirty() << 8 : 0u;
+#if FELUCCA_FLASH
+    uint32_t ram = !flash_ok;
+#else
+    uint32_t ram = 1u;                                  /* (a build with no flash: every save until power off) */
+#endif
+    return proj_cur < 4u ? ('A' + proj_cur) | (uint32_t)project_dirty() << 8 | ram << 9 : 0u;
 }
 /* power-on, the autosave back (autosave_boot): the slot it was and its value then; nothing restored: the music as it is
  * now (nothing there to lose) */
