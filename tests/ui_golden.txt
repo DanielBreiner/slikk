@@ -228,8 +228,8 @@ bd5bc526386a506f SKIFF_roll_ties
 66f5f4bfe9390602 SKIFF_roll_wide
 e76300d51253d7f2 SKIFF_samples
 6b8c640bea32abc0 SKIFF_scl
-6a9f1465b2fde349 SKIFF_shift_env
-39d148542608fe1e SKIFF_shift_home
+65889e04fd7dd5b3 SKIFF_shift_env
+6ba718ebc87213d4 SKIFF_shift_home
 b6e163c418c6e131 SKIFF_shift_song
 378cf7509ff81ffd SKIFF_shift_step
 cfa472417eeb1094 SKIFF_six_edit
