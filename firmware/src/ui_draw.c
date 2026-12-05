@@ -1290,7 +1290,7 @@ static void confirm_text(char *a, char *b)
         str_cpy(b + str_len(b), "unsaved changes are lost", 40 - str_len(b));
         break;
     case CF_INIT_SOUND:
-        str_cpy(a, "INITIALIZE SOUND?", 24);
+        str_cpy(a, "RESET SOUND?", 24);
         if (TSEL->eng_req % NENGINES == ENGI_DRUMX)    /* ((Skiff phase 7) the project's kit, every DRUM-X track's) */
             str_cpy(b, "and the DRUM-X kit", 40);
         break;
@@ -1326,14 +1326,14 @@ static void confirm_text(char *a, char *b)
         break;
     }
     case CF_ERASE_BANK:                                 /* (Skiff phase 5) the pool view: "CLEAR PATTERN 23?" */
-        str_cpy(a, "CLEAR PATTERN ", 24);
-        pat_num(a + 14, k);
+        str_cpy(a, "DELETE PATTERN ", 24);              /* ((P10) DELETE removes it; CLEAR wipes */
+        pat_num(a + 15, k);
         str_cpy(a + str_len(a), "?", 24 - str_len(a));
         str_cpy(b, "no entry uses it", 24);
         break;
     case CF_EMPTY_BANK: {                               /* ((2.0, #46) "EMPTY PATTERN 21?", the entries it empties */
         uint32_t n = pool_refs(k);
-        str_cpy(a, "EMPTY PATTERN ", 24);
+        str_cpy(a, "CLEAR PATTERN ", 24);
         pat_num(a + 14, k);
         str_cpy(a + str_len(a), "?", 24 - str_len(a));
         if (n) {                                        /* "2 entries go quiet" */
@@ -1344,8 +1344,8 @@ static void confirm_text(char *a, char *b)
         break;
     }
     case CF_CLEAR_UNUSED:                               /* ((2.0, #46) "CLEAR 3 UNUSED?" */
-        str_cpy(a, "CLEAR ", 24);
-        fmt_int(a + 6, (int32_t)k);
+        str_cpy(a, "DELETE ", 24);
+        fmt_int(a + 7, (int32_t)k);
         str_cpy(a + str_len(a), " UNUSED?", 24 - str_len(a));
         str_cpy(b, "patterns no entry uses", 40);
         break;

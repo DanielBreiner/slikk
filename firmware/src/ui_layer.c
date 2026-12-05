@@ -931,7 +931,9 @@ static void lcell(int32_t x, int32_t y, int32_t h, const char *note, uint32_t ic
         cv_text_in(x, t + 14 - AF_S_CAP_Y, lc_w, &AF_S, name, ink, fill);
     } else {                                               /* a key's row: the icon and the name on its middle */
         GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V, "layer key cell icon / name centred up/down");
-        cv_icon_in(x + 3, y, 0, h, 12, icon, ink, fill);
+        if (3 + 12 + 3 + text_w(&AF_S, name) <= lc_w - 3)   /* ((the review's P10: RESET) the icon gives way to a name
+                                                         * that would touch it */
+            cv_icon_in(x + 3, y, 0, h, 12, icon, ink, fill);
         GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V, "layer key cell icon / name centred up/down");
         cv_text_r(x + lc_w - 3, y + CAP_IN(S, h), &AF_S, name, ink, fill);
     }
@@ -1153,7 +1155,7 @@ static void layer_edit(void)                            /* the engines from F3, 
             lcell(x, y, (int32_t)h, 0, engine_icon(en->name), h > 24u ? en->name : eng_abbr(en->name),
                   eng_vis(i) == TSEL->eng_req % NENGINES ? LS_SEL : eng_allowed(song.sel, eng_vis(i)) ? LS_OFF : LS_DIM);
         else
-            lcell(x, y, (int32_t)h, 0, ICON_X_WARN, "INIT", LS_OFF);
+            lcell(x, y, (int32_t)h, 0, ICON_X_WARN, "RESET", LS_OFF);   /* ((P10) */
     }
     if (!drum_track(TSEL)) {
         engine_sound_row(112);

@@ -1782,7 +1782,7 @@ static void act_do(void)
             else
                 confirm_open(CF_CLEAR_UNUSED, n);
         } else if (!pool_used(id)) {
-            ui_no(ui.bact == BA_EMPTY ? "NOTHING TO EMPTY" : "NOTHING TO CLEAR", "");
+            ui_no(ui.bact == BA_EMPTY ? "NOTHING TO CLEAR" : "NOTHING TO DELETE", "");
         } else if (ui.bact == BA_EMPTY) {
             if (transport_busy())
                 ui_no("STOP TO EMPTY", "");

@@ -930,16 +930,16 @@ static int test_actions(void)
     press(B_OCTUP);
     bad += check("HOME: OCT+ shifts the octave (lit)", song.octave == 1 && oct_leds() == 2u);
     my_steps(t);
-    go_page(GR_BANK);                             /* (Skiff phase 5) SAVE > PATTERNS, the pool view: CLEAR always picked */
-    bad += check("PATTERNS: CLEAR picked, OCT+ dark on an empty pattern, OCT- lit", act_col() == 4u &&
+    go_page(GR_BANK);                             /* (Skiff phase 5) SAVE > PATTERNS, the pool view: DELETE always picked */
+    bad += check("PATTERNS: DELETE picked, OCT+ dark on an empty pattern, OCT- lit", act_col() == 4u &&
                  oct_leds_seen(0) == 1u && oct_leds_seen(1) == 1u);
     {
         char a[16], b[16];
         foot_hint(a, b);
-        bad += check("..the footer: OCT+ CLEAR / (U2) OCT- HOME", str_eq(a, "OCT+ CLEAR") && str_eq(b, "OCT- HOME"));
+        bad += check("..the footer: OCT+ DELETE / (U2) OCT- HOME", str_eq(a, "OCT+ DELETE") && str_eq(b, "OCT- HOME"));
     }
     press(B_OCTUP);
-    bad += check("..OCT+ on it: NOTHING TO CLEAR, the octave stays", msg_is("NOTHING TO CLEAR") && song.octave == 1 &&
+    bad += check("..OCT+ on it: NOTHING TO DELETE, the octave stays", msg_is("NOTHING TO DELETE") && song.octave == 1 &&
                  !ui.home);
     {
         static uint8_t r[BK_REC];
@@ -2995,7 +2995,7 @@ static int test_fm6_lab(void)
         press(B_OCTUP);
         sound_name(TSEL, nm);
         ok = !memcmp(fm6_patch[tr], ini, FP_SIZE) && TSEL->p[P_E7] == FM6_OWN && !TSEL->p[P_E0] && !TSEL->p[P_E2] &&
-             str_eq(nm, "INIT VOICE") && msg_is("SOUND INITIALIZED");
+             str_eq(nm, "INIT VOICE") && msg_is("SOUND RESET");
         hold(B_SAVE);
         sound_name(TSEL, nm);
         ok &= !memcmp(fm6_patch[tr], tine, FP_SIZE) && TSEL->p[P_E2] == 20 && str_eq(nm, "TINE EP");
@@ -3144,9 +3144,9 @@ static int test_edit_cycle(void)
             memcpy(edited, dx_kit, sizeof edited);
             confirm_open(CF_INIT_SOUND, song.sel); frame();
             confirm_text(a, b);
-            ok = str_eq(a, "INITIALIZE SOUND?") && str_eq(b, "and the DRUM-X kit");
+            ok = str_eq(a, "RESET SOUND?") && str_eq(b, "and the DRUM-X kit");
             press(B_OCTUP);
-            ok &= !memcmp(dx_kit, DX_KIT_DEF, sizeof dx_kit) && msg_is("SOUND INITIALIZED") && TSEL->p[P_E2] != 90;
+            ok &= !memcmp(dx_kit, DX_KIT_DEF, sizeof dx_kit) && msg_is("SOUND RESET") && TSEL->p[P_E2] != 90;
             hold(B_SAVE);
             ok &= !memcmp(dx_kit, edited, sizeof edited) && TSEL->eng_req == ENGI_DRUMX && TSEL->p[P_E2] == 90;
             press(B_OCTUP);                           /* (in the undo window: redo) */
@@ -3759,7 +3759,7 @@ static int test_quick_layers(void)
     TSEL->p[P_E0] = (int16_t)(TSEL->p[P_E0] + 5);
     press(B_OCTUP);
     bad += check("EDIT + the key after the engines: INITIALIZE SOUND? dialog (closes the layer, no tap); OCT+ inits", ok && !ui.confirm &&
-                 msg_is("SOUND INITIALIZED") && TSEL->p[P_E0] == ENGINES[eng_step(0, 1)]->presets[0].e[0]);
+                 msg_is("SOUND RESET") && TSEL->p[P_E0] == ENGINES[eng_step(0, 1)]->presets[0].e[0]);
 
     /* no layer in the menu or a dialog: GLO + a key plays */
     ui_power_on(); hold(B_HOME);
@@ -9081,10 +9081,10 @@ static int test_pool(void)
     press(B_OCTUP);
     ok = ui.confirm == CF_ERASE_BANK && ui.confirm_trk == c;
     press(B_OCTUP);
-    ok &= !pool_used(c) && msg_is("CLEARED 02") && pool_used(a);
+    ok &= !pool_used(c) && msg_is("DELETED 02") && pool_used(a);
     press(B_OCTUP);
-    ok &= msg_is("NOTHING TO CLEAR");
-    bad += check("  OCT+ on 02: its dialog, then cleared (CLEARED 02); again: NOTHING TO CLEAR", ok);
+    ok &= msg_is("NOTHING TO DELETE");
+    bad += check("  OCT+ on 02: its dialog, then cleared (DELETED 02); again: NOTHING TO DELETE", ok);
     fresh_pattern(song.sel, 61);                     /* ((2.0, #46) 02 and 03 kept, then nothing names them */
     bank_put(song.sel, 2, 0);
     c = ent_pat(song.sel, 2);
@@ -9101,14 +9101,14 @@ static int test_pool(void)
     press(B_OCTUP);
     ok &= ui.confirm == CF_EMPTY_BANK && ui.confirm_trk == a;
     press(B_OCTUP);
-    ok &= msg_is("EMPTIED 01") && pool_used(a) && ent_pat(song.sel, 0) == a && TSEL->step[0].time == ST_REST;
+    ok &= msg_is("CLEARED 01") && pool_used(a) && ent_pat(song.sel, 0) == a && TSEL->step[0].time == ST_REST;
     bad += check("  (2.0, #46) KNOB 4 EMPTY: 01's steps gone, T1 on it too; the pattern and its entry kept", ok);
     turn(EN_K4, 1);
     ok = ui.bact == BA_UNUSED && c == 1u && d == 2u && pool_unused() == 2u && act_ready();
     press(B_OCTUP);
     ok &= ui.confirm == CF_CLEAR_UNUSED && ui.confirm_trk == 2u;
     press(B_OCTUP);
-    ok &= msg_is("CLEARED 2 PATTERNS") && !pool_used(c) && !pool_used(d) && pool_used(a) && !pool_unused();
+    ok &= msg_is("DELETED 2 PATTERNS") && !pool_used(c) && !pool_used(d) && pool_used(a) && !pool_unused();
     press(B_OCTUP);
     bad += check("  KNOB 4 CLEAR UNUSED: 02 and 03 after its dialog; again: NOTHING UNUSED", ok && msg_is("NOTHING UNUSED"));
     ok = pool_used(0u) && !pool_used(1u) && !pool_used(2u) && pool_used(3u) && pool_alloc() == 1u &&

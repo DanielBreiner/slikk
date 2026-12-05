@@ -1810,7 +1810,7 @@ static void pool_clear(uint32_t id)
         return;
     }
     if (transport_busy()) {
-        ui_no("STOP TO CLEAR", "");
+        ui_no("STOP TO DELETE", "");
         return;
     }
     if (pool_refs(id)) {                              /* ((fork) as SAVE > PATTERNS says it: how many, not IN USE) */
@@ -1823,7 +1823,7 @@ static void pool_clear(uint32_t id)
     memset(bk_rec, 0, BK_REC);
     if (pool_flush_said(pat_keep_now(id, bk_rec) ? 4 : 0))
         return;
-    str_cpy(b, "CLEARED ", sizeof b);
+    str_cpy(b, "DELETED ", sizeof b);                /* ((the review's P10) */
     pat_num(b + 8, id);
     ui_message(b);
 }
@@ -1862,7 +1862,7 @@ static void pool_empty(uint32_t id)
     uint32_t k;
     id %= BK_POOL;
     if (!BK_ON || transport_busy() || pat_read(id, bk_rec)) {
-        ui_no(!BK_ON ? "STORAGE ERROR" : transport_busy() ? "STOP TO EMPTY" : "NOTHING TO EMPTY", "");
+        ui_no(!BK_ON ? "STORAGE ERROR" : transport_busy() ? "STOP TO CLEAR" : "NOTHING TO CLEAR", "");
         return;
     }
     rec_empty(bk_rec, 0);
@@ -1873,7 +1873,7 @@ static void pool_empty(uint32_t id)
         }
     if (pool_flush_said(pat_keep_now(id, bk_rec) ? 4 : 0))
         return;
-    str_cpy(b, "EMPTIED ", sizeof b);
+    str_cpy(b, "CLEARED ", sizeof b);
     pat_num(b + 8, id);
     ui_message(b);
 }
@@ -1884,7 +1884,7 @@ static void pool_clear_unused(void)
     uint32_t id, n = 0;
     int rc = 0;
     if (!BK_ON || transport_busy()) {
-        ui_no(!BK_ON ? "STORAGE ERROR" : "STOP TO CLEAR", "");
+        ui_no(!BK_ON ? "STORAGE ERROR" : "STOP TO DELETE", "");
         return;
     }
     memset(bk_rec, 0, BK_REC);
@@ -1897,7 +1897,7 @@ static void pool_clear_unused(void)
         }
     if (pool_flush_said(rc))
         return;
-    str_cpy(b, "CLEARED ", sizeof b);
+    str_cpy(b, "DELETED ", sizeof b);
     fmt_int(b + 8, (int32_t)n);
     str_cpy(b + str_len(b), n == 1u ? " PATTERN" : " PATTERNS", sizeof b - str_len(b));
     ui_message(b);

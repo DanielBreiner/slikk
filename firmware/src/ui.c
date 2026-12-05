@@ -385,7 +385,8 @@ enum { CF_NONE, CF_CLEAR_SEQ, CF_OVR_PROJ, CF_OVR_USER,
 /* (2.0, #46) SAVE > PATTERNS' KNOB 4, ACTION: CLEAR (an unused pattern, as before), EMPTY (its steps and automation, the
  * pattern and its entries kept), CLEAR UNUSED (every pattern nothing uses) */
 enum { BA_CLEAR, BA_EMPTY, BA_UNUSED, BA_N };
-static const char *const BA_NAME[BA_N] = {"CLEAR", "EMPTY", "UNUSED"};
+static const char *const BA_NAME[BA_N] = {"DELETE", "CLEAR", "UNUSED"}   /* ((the review's P10, the owner's yes) DELETE removes,
+                                                                       * CLEAR wipes, as everywhere else */;
 /* ((Skiff U2) here: bank.c opens one too) the OCT- / OCT+ dialog (ui_draw.c draws it); trk: the track or the slot it is about */
 static void confirm_open(uint32_t kind, uint32_t trk)
 {
@@ -2190,7 +2191,7 @@ static void sound_init(void)
         fm6_adopt(trk_index(t));
     }
     load_end(t);
-    ui_message("SOUND INITIALIZED");
+    ui_message("SOUND RESET");   /* ((the review's P10) RESET, not INITIALIZE */
 }
 
 static void track_defaults(track_t *t)
@@ -2608,14 +2609,14 @@ static uint32_t act_col(void)
 /* (2.0, #46) SAVE > PATTERNS' ACTION as the footer says it: CLEAR, EMPTY 21, CLEAR 3 UNUSED */
 static const char *bank_act_name(void)
 {
-    static char b[16] __attribute__((section(".pool")));
+    static char b[20] __attribute__((section(".pool")));
     if (ui.bact == BA_CLEAR)
-        return "CLEAR";
-    str_cpy(b, ui.bact == BA_EMPTY ? "EMPTY " : "CLEAR ", sizeof b);
+        return "DELETE";
+    str_cpy(b, ui.bact == BA_EMPTY ? "CLEAR " : "DELETE ", sizeof b);   /* ((P10) CLEAR 21, DELETE 3 UNUSED */
     if (ui.bact == BA_EMPTY) {
-        pat_num(b + 6, ui.bslot % NPAT);
+        pat_num(b + str_len(b), ui.bslot % NPAT);
     } else {
-        fmt_int(b + 6, (int32_t)pool_unused());
+        fmt_int(b + str_len(b), (int32_t)pool_unused());
         str_cpy(b + str_len(b), " UNUSED", sizeof b - str_len(b));
     }
     return b;
