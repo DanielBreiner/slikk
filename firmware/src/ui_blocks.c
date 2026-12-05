@@ -218,7 +218,7 @@ static void draw_head_blocks(void)
             cv_frame(x, (H_HEAD - 15) / 2, 14, 15, id >> 9 ? T_REC : T_MID);   /* ((fork) red: RAM only */
             GFX_HOOK_ALIGN(x, 0, x + 14, H_HEAD, AL_HV, "header project letter in its box");
             cv_text_in(x, HEAD_SY, 14, &AF_S, pl, T_TEXT, T_BG);
-            if (id >> 8)
+            if (id & 0x100u)                           /* ((the review's B1) changed: bit 8 alone, not RAM-only's 9) */
                 cv_rect(x + 11, (H_HEAD - 15) / 2 - 2, 5, 5, id >> 9 ? T_REC : T_THEME);
             x -= 8;
         }
