@@ -1437,7 +1437,7 @@ static void shift_map(smap_t *m)
     uint32_t i;
     m[0] = (smap_t){"PRESETS", pj, (uint8_t)(pj != SND)};
     if (!(ui_prefs & PREF_BPM_LOCK) && !sh)
-        m[1] = (smap_t){"SELECT", "TEMPO", 1};
+        m[1] = (smap_t){"SELECT", "TEMPO", 0};      /* ((the review's B5) everywhere's job, not the page's own */
     else if (ui.home)
         m[1] = (smap_t){"GLO + SELECT", "TEMPO", 0};
     else
