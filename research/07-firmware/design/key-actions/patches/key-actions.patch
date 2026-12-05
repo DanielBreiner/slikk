@@ -592,7 +592,7 @@ index 0000000..2d6e16a
 +    return 47;
 +}
 diff --git a/firmware/src/ui_layer.c b/firmware/src/ui_layer.c
-index 7cc3b2d..11a2dce 100644
+index 7cc3b2d..a196450 100644
 --- a/firmware/src/ui_layer.c
 +++ b/firmware/src/ui_layer.c
 @@ -938,7 +938,11 @@ static void lcell(int32_t x, int32_t y, int32_t h, const char *note, uint32_t ic
@@ -800,7 +800,7 @@ index 7cc3b2d..11a2dce 100644
  {
 +#if KA == 8
 +    if (1) {   /* (ROUND 5) both again, an octave each. The first octave (F3 .. E4 and its black keys) sets the ROOT by
-+                * its name (any octave of it does: the keys repeat); the second the SCALE, as EDIT's engines: F4 G4 A4,
++                * its name (only this octave now: the second is the scale); the second the SCALE, as EDIT's engines: F4 G4 A4,
 +                * C5 D5 E5 a button each holding a family of scales, tap again: down it. The families are placeholders */
 +        static const char *const NN[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 +        static const uint8_t SG[6][3] = {{1, 9, 4}, {2, 3, 8}, {7, 11, 10}, {5, 6, 12}, {13, 14, 15}, {0, 255, 255}};
@@ -812,7 +812,7 @@ index 7cc3b2d..11a2dce 100644
 +            ka_set(k, NN[pc], ICON_NONE, deg == 0u ? KS_HOT : (mask >> deg) & 1u ? KS_ON : KS_IDLE);
 +        }
 +        cv_text_on(4, 1 - AF_S_CAP_Y, &AF_S, "ROOT", T_MID, cv_bg);
-+        cv_text_r(236, 1 - AF_S_CAP_Y, &AF_S, "ANY OCTAVE", T_DIM, cv_bg);
++        cv_text_r(236, 1 - AF_S_CAP_Y, &AF_S, "BY NOTE NAME", T_DIM, cv_bg);
 +        ka_span(1, 12, 34, 16, 22, 0u, 6u);
 +        cv_text_on(4, 56 - AF_S_CAP_Y, &AF_S, "SCALE", T_MID, cv_bg);
 +        cv_text_r(236, 56 - AF_S_CAP_Y, &AF_S, "TAP AGAIN: NEXT", T_DIM, cv_bg);

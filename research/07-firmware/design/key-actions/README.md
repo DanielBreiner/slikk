@@ -1,4 +1,4 @@
-# The keys as buttons: drawing them where they are (design, first version, rounds 2 to 4, 2026-12-05)
+# The keys as buttons: drawing them where they are (design, first version, rounds 2 to 5, 2026-12-05)
 
 A new pattern for every screen where the piano keys act as buttons. The owner's request: *"Right now it is not
 clear at all which key does what: the screen just says 'C' or 'F' and you have to find the key yourself. The worst
@@ -38,10 +38,14 @@ section (section 11).
   EDIT and REC are **keys over lists** (tap again down the list); speakers and numbers are back on every MUTE and
   SOLO; the **printed labels** are on every map in a 3 x 5 pixel font; the DRUM grid is round 2's strip with the lane
   names. **Before / after of every changed screen: [compare/](compare/README.md).**
+- **Round 5** (section R5, the owner's notes on round 4): NAME is **all keypad**, full height, with SPACE, the mode and
+  DELETE as its bottom row; in EDIT and SEL **a key's list is one button**; INIT SOUND is its own button; FX and GLO
+  put every word on **one baseline** under a fixed box for the icon or number; SEL gets the scale back as groups;
+  SEQ TOOLS puts CLEAR on G5 and SHIFT on MONO / POLY. REC SET stays as today (its own design document).
 
 Contents: [1 Today](#1-today-where-the-keys-are-buttons) · [2 Problems](#2-the-problems) ·
 [3 How it is used](#3-how-it-is-used) · [4 Rules for every design](#4-rules-for-every-design) ·
-[5 Concepts](#5-the-concepts) · [R2 Round 2](#r2-round-2-the-owners-feedback) · [R3 Round 3](#r3-round-3-show-more-with-less) · [R4 Round 4](#r4-round-4-the-owners-notes-per-screen) · [Before / after](compare/README.md) · [6 Comparison](#6-comparison) · [7 Recommendation](#7-recommendation) ·
+[5 Concepts](#5-the-concepts) · [R2 Round 2](#r2-round-2-the-owners-feedback) · [R3 Round 3](#r3-round-3-show-more-with-less) · [R4 Round 4](#r4-round-4-the-owners-notes-per-screen) · [R5 Round 5](#r5-round-5-all-in-on-the-keypad-one-button-per-key) · [Before / after](compare/README.md) · [6 Comparison](#6-comparison) · [7 Recommendation](#7-recommendation) ·
 [8 Open questions](#8-open-questions-for-the-owner) · [9 Implementation](#9-implementation-plan) ·
 [10 Bugs found](#10-bugs-and-oddities-found-on-the-way) · [11 SMK-37](#11-the-smk-37-an-afterthought) ·
 [12 Files](#12-files-and-how-to-reproduce)
@@ -50,7 +54,7 @@ Contents: [1 Today](#1-today-where-the-keys-are-buttons) · [2 Problems](#2-the-
 - **Real render, firmware today:** the screen library's renderer (`tests/ui_render.c`) on the code as it is (ux/research
   at deb6eeb). Shown at 2x.
 - **Real render, prototype:** the same renderer with [patches/key-actions.patch](patches/key-actions.patch) applied,
-  compiled with `-DKA=1..7` to pick the concept (5 = round 2, 6 = round 3, 7 = round 4). These are the real fonts, colours and pixels of the 240x240 screen.
+  compiled with `-DKA=1..8` to pick the concept (5 = round 2, 6 = round 3, 7 = round 4, 8 = round 5). These are the real fonts, colours and pixels of the 240x240 screen.
 - **Drawing:** an SVG made by hand (from code, [tools/drawings.py](tools/drawings.py)). It explains an idea. It is not a
   screen.
 
@@ -1003,6 +1007,164 @@ This updates R3.6.
 helper for EDIT and REC (0.5 day). NAME's groups (`NM_ABC` → the phone's) and its key places. The DRUM grid's x offset
 and pitch. About **1.5 days more** than round 3.
 
+## R5. Round 5: all in on the keypad, one button per key
+
+The owner's notes on round 4, screen by screen. The prototype is **KA 8** (`-DKA=8`): round 4's KA 7 with the changes
+below. KA 7 still renders, so each sheet shows today, round 4 and round 5. The before / after page
+**[compare/](compare/README.md)** now shows round 5.
+
+**In short.**
+- **NAME:** "go all in". The panel is now only the phone keypad, 4 rows of 3, full height. The bottom row is the
+  phone's: SPACE, the mode (ABC / 123) and DELETE. The cycling row and the hint are gone. The typed letter is boxed
+  inside its key.
+- **EDIT:** a key's engines now sit in **one button**, not three cells. INIT SOUND is its own button.
+- **FX:** every effect has its big icon high in the key and its name under it.
+- **GLO:** every word on one baseline; every number or icon centred in the same box above it.
+- **SEL:** the scale is back. The first octave sets the root; the second picks the scale from six group buttons.
+- **SEQ TOOLS:** CLEAR on G5 (DELETE), SHIFT on MONO / POLY (◀ ▶), as the master map says. Big icons, words on one
+  baseline. **Recommended over round 4.**
+- **Unchanged:** DRUM (the bolt on F#5 is **ACC**, the accent key: `ICON_ACCENT` in the prototype), the SHIFT screens,
+  and REC SET (it has its own design document, so it is out of this design and out of compare/).
+
+### R5.1 NAME: the keypad, full height
+
+![NAME in round 5](img/r5-name.png)
+
+*Real render, firmware today (15.1.2). Real render, prototype KA 7 (round 4). Real render, prototype KA 8 (round 5),
+typing and in 123 mode.*
+- **The keypad is the panel:** 4 rows of 3 keys, each 64 px wide and 30 px high. Rows 1..3 are keys 1..9 (F3 G3 A3,
+  C4 D4 E4, G4 A4 B4, as in round 4). Row 4 is the phone's bottom row: **SPACE** (F5, a phone's 0), **ABC / 123**
+  (F#5, the unlabelled key) and **DELETE** (G5).
+- **Room for the letters:** the letters are in the medium font, centred, with a small digit at the top left. "PQRS"
+  and "WXYZ" fit with space to spare; no digit touches a letter.
+- **Tap again, shown in the key:** the key being tapped is lit. The letter typed now is boxed, and the next one is
+  blue (in "PQRS", S is boxed and P is blue). The cursor in the name row also shows it, as today.
+- **The mode key** shows both words, the mode in use in blue: "**ABC** 123" or "ABC **123**".
+- **At the side:** only the cursor's arrows on MONO and POLY, small, with their printed labels.
+- **Dropped:** the cycling row (P Q R **S**), "AGAIN: NEXT", the ABC / 123 word at the top right and the hint "3 GROUPS
+  OF 3, AS A PHONE".
+
+### R5.2 EDIT: one button per key
+
+![EDIT in round 5](img/r5-edit.png)
+
+*Real render, firmware today (12.4.1). Real render, prototype KA 7 (round 4). Real render, prototype KA 8 (round 5),
+peek and on an FM6 track.*
+- **One shape per key:** each key is one rounded button, 36 x 104 px, holding its three engines (icon over name)
+  with thin lines between them. Five buttons: F3 G3 A3, a small gap, C4 D4.
+- **The key now** has a blue edge. Its engine now is filled blue; the next one (a tap away) is in blue text.
+- **INIT SOUND** is its own button on G5, at the right end, 38 px wide and as tall as the others. It has a red edge
+  and the warning sign, as the dialog it opens. Today's grid calls the same cell **RESET**; round 4 called it INIT.
+  It is one job: reset this track's sound to the engine's start. The new name says both: "INIT SOUND".
+- **The sound row** ("05 ACID") stays.
+
+### R5.3 FX: big icons, the name under them
+
+![FX in round 5](img/r5-fx.png)
+
+*Real render, firmware today (FX held). Real render, prototype KA 7 (round 4). Real render, prototype KA 8 (round 5).*
+- **Every effect at 24 px:** REVERSE, LOW-PASS, HIGH-PASS, STOP and FREEZE were drawn at 12 px in round 4. All 14
+  effects have a 24 px icon, so all now use it.
+- **Icon high, name under it:** the icon sits in a fixed box at the top of the key. The name sits 4 px off the foot:
+  1/8 1/16 1/32 REV LPF HPF STOP, FRZ UP DOWN GATE DUB FLNG VNYL.
+- **The rows** are 2 px shorter (42 px) so both fit the panel with their names.
+- **How:** a new mode in the key widget, `ka_big`. It is shared with GLO and SEQ TOOLS.
+
+### R5.4 GLO: one baseline
+
+![GLO in round 5](img/r5-glo.png)
+
+*Real render, firmware today (12.2.2). Real render, prototype KA 7 (round 4). Real render, prototype KA 8 (round 5).*
+- **One baseline:** SOLO, ALL, FILL and TAP all sit on the same line, 4 px off the foot of the key.
+- **One box above:** the track's number (medium font, in its colour) and the icons (speaker, drum, metronome) are
+  each centred in the same box above the word.
+
+### R5.5 SEL: the root and the scale, an octave each
+
+![SEL in round 5](img/r5-sel.png)
+
+*Real render, firmware today. Real render, prototype KA 7 (round 4). Real render, prototype KA 8 (round 5).*
+- **Round 4 lost the scale.** Round 5 brings it back.
+- **First octave, the root:** F3..E4 and their black keys, by note name, as in round 4. The root is blue, the scale's
+  notes are lit. Only this octave sets the root now, so the header says "BY NOTE NAME" instead of "ANY OCTAVE".
+- **Second octave, the scale:** as EDIT's engines. Six group buttons on F4 G4 A4 and C5 D5 E5 (B4 left out, as in
+  NAME's groups). Tap again moves down the group. The groups:
+
+  | Key | Scales |
+  |---|---|
+  | F4 | MAJ LYD MIX (major) |
+  | G4 | MIN DOR PHRY (minor) |
+  | A4 | HARM MEL LOC |
+  | C5 | PEN MPEN BLUES (pentatonic) |
+  | D5 | WHOLE DIMHW DIMWH (symmetric) |
+  | E5 | CHR |
+
+- **The cost:** the root row is lower (22 px keys), and the scale names fill their 38 px buttons ("BLUES"). The
+  footer should say "KEYS: ROOT, SCALE" (not in the prototype).
+
+### R5.6 SEQ TOOLS: CLEAR on G5, SHIFT on the arrows
+
+![SEQ TOOLS in round 5](img/r5-seq.png)
+
+![SEQ TOOLS on a DRUM track in round 5](img/r5-seq-drum.png)
+
+*Real render, firmware today. Real render, prototype KA 7 (round 4). Real render, prototype KA 8 (round 5). Above: a
+synth track. Below: a DRUM track.*
+- **The master map, applied:** CLEAR moves to **G5** (DELETE, the same key as NAME's DELETE and EDIT's INIT SOUND).
+  SHIFT ◀ ▶ move to **MONO / POLY** (C#5 D#5), the arrows on every screen.
+- **The first octave** is now the pattern's tools, with no gap: REVERSE, RANDOM, COOK, BEAT (a DRUM track only),
+  EUCLID, x2, /2.
+- **The second octave** is the lane's tools on a DRUM track (CLEAR, REVERSE, FILL, RANDOM on F4..B4), then the right
+  end (C5..G5) at a smaller pitch. On a synth track F4..B4 have no job; the screen says "LANE TOOLS: DRUM TRACKS".
+- **The lanes** stay on their black keys (OP1..GLO), the selected one blue.
+- **Bigger labels:** every key now uses `ka_big`: a bigger icon (16 or 24 px) high in the key and the word on one
+  baseline. The words are still the small font. A key is 32 px wide, and that holds 4 letters ("RAND", "EUCL"). A
+  bigger font or full words ("REVERSE") would need wider keys, so a row would no longer be one octave.
+- **What moves:** CLEAR (F3 → G5), SHIFT ◀ ▶ (A3 B3 → C#5 D#5), and so every tool after them. This is a change to the
+  key map, not only to the drawing. The prototype draws it only.
+- **Recommendation:** **round 5 (KA 8).** It is the only SEQ TOOLS where CLEAR, ◀ and ▶ are on the same keys as
+  everywhere else, and the screen is calmer: one tools row, one lane row. Round 4 is a good fallback: it keeps
+  today's key places, so nothing has to be re-learned.
+
+### R5.7 Recommendation (round 5)
+
+This updates R4.7.
+
+| Screen | Round 5 |
+|---|---|
+| NAME | **the phone keypad, full height**: 1..9, then SPACE, ABC / 123, DELETE; the arrows on MONO POLY |
+| EDIT SET | **one button per key** holding its engines (tap again down it); INIT SOUND its own button on G5; the sound row |
+| FX, GLO | octave rows; **a fixed box for the icon or number, the word on one baseline**; speakers and numbers on every MUTE and SOLO |
+| SEL SET | the root on the first octave, **the scale in six group buttons** on the second |
+| SEQ TOOLS | **CLEAR on G5, SHIFT on MONO POLY**, the tools in one octave row, the lane's tools in the next (KA 8) |
+| DRUM grid | round 4, unchanged |
+| REC SET | **today's**: out of this design (its own design document) |
+| PERFORM, NOTES, SLICES | unchanged |
+| SHIFT | round 4, unchanged (its own round later) |
+
+**Rules (added to R4.7):**
+1. **A key with a list is one button.** Its items sit inside one shape. The key now has an accent edge, its item now
+   is filled, and the next item (a tap away) is in accent text.
+2. **One baseline per row.** In a row of keys, every word sits on the same line, and every icon or number is centred in
+   the same box above it.
+3. **G5 is the destructive key on every map:** DELETE in NAME, INIT SOUND in EDIT, CLEAR in SEQ TOOLS.
+
+### R5.8 Open questions (round 5)
+
+- **R5-1. Groups:** EDIT's engine groups and SEL's scale families are still placeholders. Which go together?
+- **R5-2. SEL's root:** the root is now set only on the first octave. Is that fine, or should the second octave's
+  black keys (F#4 G#4 A#4) also set it?
+- **R5-3. INIT SOUND's red:** red is the REC colour. Is it right for a destructive key, or should it be the warning
+  sign alone on a normal button?
+- **R5-4. SEQ TOOLS:** take round 5 (CLEAR and SHIFT move) or keep round 4 (today's places)?
+- **R5-5. NAME's mode key:** both words with the mode in use lit, or only the mode the key switches to (a phone shows
+  the target)?
+
+**Plan changes:** `ka_big` (the fixed box and baseline) and `ka_group` (one button holding a list) in the key
+widget, about 0.5 day. NAME's panel becomes one 4 x 3 grid (simpler than round 4). SEL needs the scale's groups and
+a tap-again state, like EDIT's. SEQ TOOLS needs its key map changed in `ui_tools.c` (and its undo names). About
+**1 day more** than round 4.
+
 ## 6. Comparison
 
 | | Today | K1 strip | K2 halves | K3 zoom | K4 named |
@@ -1025,7 +1187,8 @@ and pitch. About **1.5 days more** than round 3.
 
 ## 7. Recommendation
 
-> **Round 3 replaces the size table below** with octave rows (R3.6), and **round 4 updates it again (R4.7)**. The
+> **Round 3 replaces the size table below** with octave rows (R3.6), **round 4 updates it again (R4.7)**, and
+> **round 5 is the latest (R5.7)**. The
 > rules, the master map, SHIFT and the LEDs stay.
 
 **Build one "key map" widget (`ui_keys.c`) with three sizes, and four rules.**
@@ -1174,7 +1337,7 @@ About **4.5 days more**. The MENU and SHIFT + EDIT fix alone is about 1 day.
    the cards" idea), so the strip keeps 30 px.
 
 **Applying the prototype.** `git apply research/07-firmware/design/key-actions/patches/key-actions.patch`, then
-`python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4 5 6 7`. The patch is against ux/research at
+`python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4 5 6 7 8`. The patch is against ux/research at
 deb6eeb. It **includes D2's patch** (the SHIFT map renders build on it), so KA=0 is today's firmware except the SHIFT
 map. It is a prototype: no LEDs, no input changes (GLO's move is drawn only), no tests.
 
@@ -1246,14 +1409,15 @@ The SMK-37 already stands its 16 pads (2 rows of 8) in for the FM-1's 16 white k
 | img/r2-*.png | round 2: real renders, today, round 1 and KA 5 side by side |
 | img/r3-*.png | round 3: real renders, today, round 2 and KA 6 side by side |
 | img/r4-*.png | round 4: real renders, today, earlier rounds and KA 7 side by side |
-| [compare/](compare/README.md) | before (today) / after (KA 7) of every changed screen; images in compare/img/ |
+| img/r5-*.png | round 5: real renders, today, KA 7 and KA 8 side by side |
+| [compare/](compare/README.md) | before (today) / after (KA 8) of every changed screen; images in compare/img/ |
 | img/drawing-*.svg | drawings |
 
 **Steps:**
 1. `build/gen` must exist: copy it from the main checkout if the worktree lacks it (the generators need Pillow).
 2. `python3 tools/screens/library.py` renders today's screens to `build/screens/ppm` (used for today's SHIFT map).
 3. `git apply research/07-firmware/design/key-actions/patches/key-actions.patch`
-4. `python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4 5 6 7`,
+4. `python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4 5 6 7 8`,
    `python3 research/07-firmware/design/key-actions/tools/render.py 2 -- -DKA_GLO_MOVE=1` and
    `python3 research/07-firmware/design/key-actions/tools/render.py 6 -- -DKA_EDIT_ROWS=1`
 5. `sh research/07-firmware/design/key-actions/tools/make_sheets.sh`
@@ -1267,3 +1431,5 @@ Not done in this version:
 - No SMK-37 renders.
 - Round 3 (KA 6) draws only: tap again in NAME and EDIT is drawn from today's state, not wired; SEQ TOOLS, REC,
   SEL and PERFORM in octave rows were not rendered.
+- Round 5 (KA 8) draws only: SEL's scale groups, EDIT's groups and SEQ TOOLS' new key places are not wired to the keys.
+  KA 8's REC SET is today's.
