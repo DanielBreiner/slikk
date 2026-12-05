@@ -345,7 +345,12 @@ static void draw_column_blocks(uint32_t c, const char *label, const char *val, c
     }
     if (ratio >= 0) {
         int32_t fx = ratio * COL_W / 1000;
-        cv_rect(0, COL_H - BK_GH, fx < 3 ? 3 : fx, BK_GH, hot ? T_INK : vc == T_DIM ? T_DIM : T_TRK(tk));
+        if (hot) {                                   /* ((the review's B2) the hot tile: an INK gauge on its foot read as a
+                                                      * notch cut out of it: inside the tile, 2 px, clear of its edges */
+            int32_t gw = COL_W - BK_L - BK_R, gx = ratio * gw / 1000;
+            cv_rect(BK_L, COL_H - 5, gx < 2 ? 2 : gx, 2, T_INK);
+        } else
+            cv_rect(0, COL_H - BK_GH, fx < 3 ? 3 : fx, BK_GH, vc == T_DIM ? T_DIM : T_TRK(tk));
     }
     if (card_warn) {                                  /* ((fork) VR_WARN: outlined in REC's red, 2 px) */
         cv_frame(0, 0, COL_W, COL_H, T_REC);
