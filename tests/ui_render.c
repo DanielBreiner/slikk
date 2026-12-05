@@ -630,7 +630,7 @@ static void state(void)                          /* a playing song with steps on
     ui_power_on();
     song.playing = 1;
     song.g[G_BPM] = 124;
-    clk_pos = 0; clk_step = 8; cin_total = cin_left = 0;   /* the bar's 3rd beat: the header's metronome at rest */
+    clk_pos = 0; clk_step = 9; cin_total = cin_left = 0;   /* the bar's 3rd beat, after its flash: the header's pips at rest */
     for (i = 0; i < NTRK; i++) trk[i].seq_idx = 5;
     my_steps(&trk[1]);
     trk[0].step[2].flags |= SF_ACCENT;
@@ -809,7 +809,7 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
        S_ROLL_EMPTY, S_ROLL_ACID, S_ROLL_CHORDS, S_ROLL_TIES, S_ROLL_LEN32, S_ROLL_HIGH, S_ROLL_LOW, S_ROLL_WIDE, S_ROLL_PLAYING,
        S_ROLL_LOCKS, S_ROLL_LOCK_HELD, S_DRUM_LOCKS, S_DRUM_LOCK_HELD, S_MOTION_LOCKS, S_AUTO_LIST, S_AUTO_LIST_ADD, S_AUTO_LIST_DRUM, S_AUTO_LIST_DEL, S_REC_LAYER, S_REC_LAYER_SET,
        S_COUNTIN, S_COUNTIN2, S_MENU_AUDIO, S_HEAD_PLAY_REC, S_HEAD_REC_OTHER, S_HEAD_BPM_TURN, S_HEAD_BPM_LOCK,
-       S_HEAD_BPM_LOCKED, S_HEAD_GLO_TURN, S_HEAD_DOWNBEAT, S_HEAD_BEAT_2, S_HEAD_PROJECT,
+       S_HEAD_BPM_LOCKED, S_HEAD_GLO_TURN, S_HEAD_DOWNBEAT, S_HEAD_BEAT_2, S_HEAD_PROJECT, S_HEAD_LOOP, S_HEAD_CHAIN, S_HEAD_WIDE,
        S_TAKE_BOX, S_TAKE_PARTIAL, S_CONFIRM_INIT, S_UNDO_BOX, S_CHANCE_FLAM,
        S_PLAY_DIR, S_POOL, S_CONFIRM_POOL, S_PERF_LAYER, S_DUCK, S_DUCK_OFF, S_PLAY_GATE, S_PERF_SCENES, S_TILES, S_TILES_BAR2, S_TILES_DRUM,
        S_SONG, S_SONG_PLAYING, S_SONG_COPY, S_SONG_CLEAR, S_CONFIRM_ENTRY, S_CONFIRM_ENTRY_LAST, S_STEP_MARK,
@@ -857,7 +857,7 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
     "roll_empty", "roll_acid", "roll_chords", "roll_ties", "roll_len32_p2", "roll_high", "roll_low", "roll_wide", "roll_playing",
     "roll_locks", "roll_lock_held", "drum_locks", "drum_lock_held", "motion_locks", "auto_list", "auto_list_add", "auto_list_drum", "auto_list_delete", "layer_rec", "layer_rec_set",
     "countin", "countin_2bars", "menu_audio", "head_play_rec", "head_rec_other", "head_bpm_turn", "head_bpm_lock",
-    "head_bpm_locked", "head_glo_turn", "head_downbeat", "head_beat_2", "head_project",
+    "head_bpm_locked", "head_glo_turn", "head_downbeat", "head_beat_2", "head_project", "head_loop", "head_chain", "head_wide",
     "take_box", "take_partial", "confirm_init", "undo_box", "chance_flam", "play_dir", "pool",
     "confirm_pool", "layer_perform", "fx_duck", "fx_duck_off", "play_gate", "layer_perform_scenes",
     "step_tiles", "step_tiles_bar2", "step_tiles_drum",
@@ -891,7 +891,7 @@ static void mock_state(int s)
     song.batt_raw = 600;
     song.playing = 1;
     song.g[G_BPM] = 124;
-    clk_pos = 0; clk_step = 8; cin_total = cin_left = 0;   /* (as state()) */
+    clk_pos = 0; clk_step = 9; cin_total = cin_left = 0;   /* (as state()) */
     for (i = 0; i < NTRK; i++) trk[i].seq_idx = 5;
     load_pat16(&trk[0], PATTERNS[0].note, PATTERNS[0].flags);
     load_pat16(&trk[1], PATTERNS[4].note, PATTERNS[4].flags);
@@ -1130,16 +1130,22 @@ static void setup(int s)
     case S_MENU_SYNCINV: ui.menu = 1; ui.menu_sel = MI_SYNCINV; menu_put(MI_SYNC, 1); menu_put(MI_SYNCINV, 1); break;
     /* 1.2: the header's three slots (ui_draw.c draw_head): playing with the selected track armed; another track armed;
      * the BPM being turned (the accent's); BPM LOCK ON (the lock right of the BPM), and its message after a turn;
-     * GLO with the tempo turned and BPM LOCK ON (the label right of the lock); the metronome on the bar's 1st beat
-     * (the accent's) and its 2nd (mirrored) */
+     * GLO with the tempo turned and BPM LOCK ON (the label right of the lock); (V11) the pips on the downbeat's first
+     * 16th (all four in the accent) and on beat 2 after its flash; the strip: recording bar 3 of a 4-bar loop, HOME on
+     * an A-B chain (bar 5 of 8), HOME's widest (BPM LOCK off: the knob; a 12-letter name cut, its box, OCT) */
     case S_HEAD_PLAY_REC: song.rec = 1u << song.sel; go_home(); break;
     case S_HEAD_REC_OTHER: song.rec = 1u << ((song.sel + 2u) % NTRK); go_home(); break;
     case S_HEAD_BPM_TURN: song.g[G_BPM] = 128; ui.roll_bpm = 128; ui.bpm_t = 40; go_home(); break;
     case S_HEAD_BPM_LOCK: ui_prefs |= PREF_BPM_LOCK; go_home(); break;
     case S_HEAD_BPM_LOCKED: ui_prefs |= PREF_BPM_LOCK; go_home(); ui_message("BPM LOCKED"); break;
     case S_HEAD_GLO_TURN: ui_prefs |= PREF_BPM_LOCK; go_home(); ui.layer = LAYER_GLO; ui.bpm_t = 40; break;
-    case S_HEAD_DOWNBEAT: clk_step = 1; song.rec = 1u << song.sel; go_home(); break;
+    case S_HEAD_DOWNBEAT: clk_step = 0; song.rec = 1u << song.sel; go_home(); break;
     case S_HEAD_BEAT_2: clk_step = 5; song.rec = 1u << song.sel; go_home(); break;
+    case S_HEAD_LOOP: TSEL->p[P_SLEN] = 64; TSEL->seq_idx = 37; clk_step = 5; song.rec = 1u << song.sel; go_home(); break;
+    case S_HEAD_CHAIN: setup(S_NOTES_CHAIN); go_home(); song.playing = 1; TSEL->seq_idx = 6; clk_step = 6; break;
+    case S_HEAD_WIDE:
+        song.playing = 0; project_save(1); ui.msg_t = 0; strcpy(proj_name, "MIDNIGHT RUN"); song.octave = 2; song.playing = 1;
+        TSEL->p[P_SLEN] = 64; TSEL->seq_idx = 41; clk_step = 9; go_home(); break;
     case S_HEAD_PROJECT: song.playing = 0; project_save(1); TSEL->p[P_LEVEL]--; fm1_ms += 300u; go_title("ENV"); ui.msg_t = 0; break;   /* ((U3,
                                                      * A2) project B, changed since it was saved: the dot) */
     case S_DRUM: drum(0); go_page(GR_ROLL); ui.cursor = 4; ui.lane = 1; trk[3].seq_idx = 9; break;

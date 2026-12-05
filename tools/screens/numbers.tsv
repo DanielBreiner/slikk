@@ -485,6 +485,9 @@ T	scene_head_bpm_locked	16.2.12
 T	scene_head_downbeat	16.2.13
 T	scene_head_beat_2	16.2.14
 T	scene_head_project	16.2.15
+T	scene_head_loop	16.2.16
+T	scene_head_chain	16.2.17
+T	scene_head_wide	16.2.18
 S	header	header:Boxes	16.3
 T	scene_take_box	16.3.1
 T	scene_take_partial	16.3.2
