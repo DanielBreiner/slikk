@@ -112,10 +112,10 @@ index 6a13321..6ec4ad6 100644
      int32_t y0 = 4;
 diff --git a/firmware/src/ui_keys.c b/firmware/src/ui_keys.c
 new file mode 100644
-index 0000000..27adddb
+index 0000000..d42650e
 --- /dev/null
 +++ b/firmware/src/ui_keys.c
-@@ -0,0 +1,217 @@
+@@ -0,0 +1,218 @@
 +/* SPDX-License-Identifier: GPL-3.0-only */
 +/* PROTOTYPE (research/07-firmware/design/key-actions): the keys as buttons, drawn where they are on the unit.
 + * Included by ui_graph.c. Not firmware: kept as a patch in that folder.
@@ -148,6 +148,7 @@ index 0000000..27adddb
 +    uint8_t trk;                                         /* 1 + a track: the word in the track's colour */
 +} kact_t;
 +static kact_t ka[27];
++static uint8_t ka_stack;                                 /* 1: a word of 2+ letters always stacked (NAME on the strip) */
 +static void ka_clear(void)
 +{
 +    uint32_t k;
@@ -233,7 +234,7 @@ index 0000000..27adddb
 +        else
 +            cv_icon_in(x, t, w, is, isz, a->ic, ink, fill);
 +        cv_text_in(x, t + is + 3 - AF_S_CAP_Y, w, &AF_S, a->w, wink, fill);
-+    } else if (a->w && ww <= w) {
++    } else if (a->w && ww <= w && !(ka_stack && str_len(a->w) > 1u)) {
 +        cv_text_in(x, y + CAP_IN(S, h), w, &AF_S, a->w, wink, fill);
 +    } else if (has_ic) {
 +        if (a->ic >= KA_IC_SPACE && a->ic <= KA_IC_BKSP)
@@ -762,7 +763,7 @@ index 7cc3b2d..54ca3bd 100644
      if (ui.home)
          str_cpy(ti, "HOME", sizeof ti);
 diff --git a/firmware/src/ui_name.c b/firmware/src/ui_name.c
-index 808325f..5a2d2f5 100644
+index 808325f..fdf7867 100644
 --- a/firmware/src/ui_name.c
 +++ b/firmware/src/ui_name.c
 @@ -348,6 +348,30 @@ static void nm_draw_field(void)
@@ -803,7 +804,7 @@ index 808325f..5a2d2f5 100644
 +#if KA == 1 || KA == 2
 +    nm_keys_map();
 +    if (KA == 1)
-+        ka_strip(36, 30, 46);
++        ka_stack = 1, ka_strip(36, 30, 46), ka_stack = 0;
 +    else
 +        ka_halves(32, 22, 22, 6);
 +    (void)FN;
