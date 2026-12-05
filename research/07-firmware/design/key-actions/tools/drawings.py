@@ -405,6 +405,42 @@ def tap_again():
     return '\n'.join(s)
 
 
+# ---- round 4: the phone keypad on the keys
+
+
+def phone():
+    s = svg(940, 470, 'Drawing: NAME as a phone keypad (round 4)')
+    G1, G2, G3, END = '#3b5a3b', '#3a3f6a', '#5a3d5a', '#1f4d3a'
+    wf = {0: G1, 1: G1, 2: G1, 4: G2, 5: G2, 6: G2, 8: G3, 9: G3, 10: G3, 14: END, 15: DEL}
+    wl = ['1', '2', '3', '', '4', '5', '6', '', '7', '8', '9', '', '', '', '␣', 'DEL']
+    bf = {p: DARK for p in BPOS}
+    bf.update({BPOS[8]: ARROW, BPOS[9]: ARROW, BPOS[10]: MORE})
+    s.append(printed(40, 80, 46))
+    s.append(keyboard(40, 80, 46, 70, 44, white_lab=wl, black_lab=['', '', '', '', '', '', '', '', '◀', '▶', '123'],
+                      wfill=wf, bfill=bf))
+    s.append(f'<text x="40" y="236" fill="#ddd" font-size="12" {FONT}>Three groups of three white keys, one key left '
+             f'out between them (B3, F4): F G A, C D E, G A B.</text>')
+    s.append(f'<text x="40" y="256" fill="#ddd" font-size="12" {FONT}>Group 2 is C D E, around the pair of black keys: '
+             f'the middle row of the keypad is the easiest to find.</text>')
+    lab = ['1 -._/', '2 ABC', '3 DEF', '4 GHI', '5 JKL', '6 MNO', '7 PQRS', '8 TUV', '9 WXYZ']
+    col = [G1, G1, G1, G2, G2, G2, G3, G3, G3]
+    for i, t in enumerate(lab):
+        x, y = 40 + (i % 3) * 96, 290 + (i // 3) * 46
+        s.append(f'<rect x="{x}" y="{y}" width="90" height="40" rx="5" fill="{col[i]}" stroke="#666"/>')
+        s.append(f'<text x="{x + 45}" y="{y + 25}" fill="#eee" font-size="13" text-anchor="middle" {FONT}>{t}</text>')
+    s.append(f'<text x="350" y="310" fill="#ddd" font-size="12" {FONT}>On screen: the phone\'s 3 x 3, a row a group of '
+             f'keys.</text>')
+    s.append(f'<text x="350" y="334" fill="#ddd" font-size="12" {FONT}>Tap again for the next letter, as on any old '
+             f'phone (0.8 s, or ▶).</text>')
+    s.append(f'<text x="350" y="358" fill="#ddd" font-size="12" {FONT}>The right end as everywhere: ◀ ▶ the cursor, '
+             f'123 the digits,</text>')
+    s.append(f'<text x="350" y="376" fill="#ddd" font-size="12" {FONT}>F5 SPACE (a phone\'s 0), G5 DELETE.</text>')
+    s.append(f'<text x="350" y="410" fill="#999" font-size="11" {FONT}>123 mode: one tap, one digit: 1..9 on the '
+             f'keypad, 0 on F5.</text>')
+    s.append('</svg>')
+    return '\n'.join(s)
+
+
 if __name__ == '__main__':
     out = sys.argv[1]
     open(out + '/drawing-screen-is-keyboard.svg', 'w').write(screen_is_keyboard())
@@ -416,3 +452,4 @@ if __name__ == '__main__':
     open(out + '/drawing-octave-rows.svg', 'w').write(octave_rows())
     open(out + '/drawing-zones.svg', 'w').write(zones())
     open(out + '/drawing-tap-again.svg', 'w').write(tap_again())
+    open(out + '/drawing-phone.svg', 'w').write(phone())

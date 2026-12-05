@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="470" viewBox="0 0 940 470">
+<rect width="940" height="470" fill="#1b1b1b"/>
+<text x="20" y="28" fill="#fff" font-size="15" font-family="Menlo,monospace">Drawing: NAME as a phone keypad (round 4)</text>
+<text x="86.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP1</text>
+<text x="132.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP2</text>
+<text x="178.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP3</text>
+<text x="270.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP4</text>
+<text x="316.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP5</text>
+<text x="408.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP6</text>
+<text x="454.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">PIT</text>
+<text x="500.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">GLO</text>
+<text x="592.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">MONO</text>
+<text x="638.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">POLY</text>
+<rect x="41.0" y="128" width="44.0" height="70" rx="3" fill="#3b5a3b" stroke="#666"/>
+<text x="63.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">1</text>
+<rect x="87.0" y="128" width="44.0" height="70" rx="3" fill="#3b5a3b" stroke="#666"/>
+<text x="109.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">2</text>
+<rect x="133.0" y="128" width="44.0" height="70" rx="3" fill="#3b5a3b" stroke="#666"/>
+<text x="155.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">3</text>
+<rect x="179.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="225.0" y="128" width="44.0" height="70" rx="3" fill="#3a3f6a" stroke="#666"/>
+<text x="247.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">4</text>
+<rect x="271.0" y="128" width="44.0" height="70" rx="3" fill="#3a3f6a" stroke="#666"/>
+<text x="293.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">5</text>
+<rect x="317.0" y="128" width="44.0" height="70" rx="3" fill="#3a3f6a" stroke="#666"/>
+<text x="339.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">6</text>
+<rect x="363.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="409.0" y="128" width="44.0" height="70" rx="3" fill="#5a3d5a" stroke="#666"/>
+<text x="431.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">7</text>
+<rect x="455.0" y="128" width="44.0" height="70" rx="3" fill="#5a3d5a" stroke="#666"/>
+<text x="477.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">8</text>
+<rect x="501.0" y="128" width="44.0" height="70" rx="3" fill="#5a3d5a" stroke="#666"/>
+<text x="523.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">9</text>
+<rect x="547.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="593.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="639.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="685.0" y="128" width="44.0" height="70" rx="3" fill="#1f4d3a" stroke="#666"/>
+<text x="707.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">␣</text>
+<rect x="731.0" y="128" width="44.0" height="70" rx="3" fill="#6a2222" stroke="#666"/>
+<text x="753.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">DEL</text>
+<rect x="69.9" y="80" width="32.2" height="44" rx="3" fill="#151515" stroke="#666"/>
+<rect x="115.9" y="80" width="32.2" height="44" rx="3" fill="#151515" stroke="#666"/>
+<rect x="161.9" y="80" width="32.2" height="44" rx="3" fill="#151515" stroke="#666"/>
+<rect x="253.9" y="80" width="32.2" height="44" rx="3" fill="#151515" stroke="#666"/>
+<rect x="299.9" y="80" width="32.2" height="44" rx="3" fill="#151515" stroke="#666"/>
+<rect x="391.9" y="80" width="32.2" height="44" rx="3" fill="#151515" stroke="#666"/>
+<rect x="437.9" y="80" width="32.2" height="44" rx="3" fill="#151515" stroke="#666"/>
+<rect x="483.9" y="80" width="32.2" height="44" rx="3" fill="#151515" stroke="#666"/>
+<rect x="575.9" y="80" width="32.2" height="44" rx="3" fill="#1f4d3a" stroke="#666"/>
+<text x="592.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">◀</text>
+<rect x="621.9" y="80" width="32.2" height="44" rx="3" fill="#1f4d3a" stroke="#666"/>
+<text x="638.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">▶</text>
+<rect x="713.9" y="80" width="32.2" height="44" rx="3" fill="#5b2a55" stroke="#666"/>
+<text x="730.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">123</text>
+<text x="40" y="236" fill="#ddd" font-size="12" font-family="Menlo,monospace">Three groups of three white keys, one key left out between them (B3, F4): F G A, C D E, G A B.</text>
+<text x="40" y="256" fill="#ddd" font-size="12" font-family="Menlo,monospace">Group 2 is C D E, around the pair of black keys: the middle row of the keypad is the easiest to find.</text>
+<rect x="40" y="290" width="90" height="40" rx="5" fill="#3b5a3b" stroke="#666"/>
+<text x="85" y="315" fill="#eee" font-size="13" text-anchor="middle" font-family="Menlo,monospace">1 -._/</text>
+<rect x="136" y="290" width="90" height="40" rx="5" fill="#3b5a3b" stroke="#666"/>
+<text x="181" y="315" fill="#eee" font-size="13" text-anchor="middle" font-family="Menlo,monospace">2 ABC</text>
+<rect x="232" y="290" width="90" height="40" rx="5" fill="#3b5a3b" stroke="#666"/>
+<text x="277" y="315" fill="#eee" font-size="13" text-anchor="middle" font-family="Menlo,monospace">3 DEF</text>
+<rect x="40" y="336" width="90" height="40" rx="5" fill="#3a3f6a" stroke="#666"/>
+<text x="85" y="361" fill="#eee" font-size="13" text-anchor="middle" font-family="Menlo,monospace">4 GHI</text>
+<rect x="136" y="336" width="90" height="40" rx="5" fill="#3a3f6a" stroke="#666"/>
+<text x="181" y="361" fill="#eee" font-size="13" text-anchor="middle" font-family="Menlo,monospace">5 JKL</text>
+<rect x="232" y="336" width="90" height="40" rx="5" fill="#3a3f6a" stroke="#666"/>
+<text x="277" y="361" fill="#eee" font-size="13" text-anchor="middle" font-family="Menlo,monospace">6 MNO</text>
+<rect x="40" y="382" width="90" height="40" rx="5" fill="#5a3d5a" stroke="#666"/>
+<text x="85" y="407" fill="#eee" font-size="13" text-anchor="middle" font-family="Menlo,monospace">7 PQRS</text>
+<rect x="136" y="382" width="90" height="40" rx="5" fill="#5a3d5a" stroke="#666"/>
+<text x="181" y="407" fill="#eee" font-size="13" text-anchor="middle" font-family="Menlo,monospace">8 TUV</text>
+<rect x="232" y="382" width="90" height="40" rx="5" fill="#5a3d5a" stroke="#666"/>
+<text x="277" y="407" fill="#eee" font-size="13" text-anchor="middle" font-family="Menlo,monospace">9 WXYZ</text>
+<text x="350" y="310" fill="#ddd" font-size="12" font-family="Menlo,monospace">On screen: the phone's 3 x 3, a row a group of keys.</text>
+<text x="350" y="334" fill="#ddd" font-size="12" font-family="Menlo,monospace">Tap again for the next letter, as on any old phone (0.8 s, or ▶).</text>
+<text x="350" y="358" fill="#ddd" font-size="12" font-family="Menlo,monospace">The right end as everywhere: ◀ ▶ the cursor, 123 the digits,</text>
+<text x="350" y="376" fill="#ddd" font-size="12" font-family="Menlo,monospace">F5 SPACE (a phone's 0), G5 DELETE.</text>
+<text x="350" y="410" fill="#999" font-size="11" font-family="Menlo,monospace">123 mode: one tap, one digit: 1..9 on the keypad, 0 on F5.</text>
+</svg>
