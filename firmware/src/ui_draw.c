@@ -530,7 +530,8 @@ static void draw_foot(void)
     uint32_t ret = mom_down() && mom_held(0) ? 1u + ret_mode() : 0u;   /* ((2.0, D 2A) MOMENTARY: how its values */
                                                        /* come back, OCT+ KEEP, for the whole line */
     if (fr.on) {                                       /* ((2.5) a FREE TAKE's picker: its keys, as a layer's footer */
-        khint_t kh[3] = {{KC_OCTUP, "KEEP"}, {KC_OCTDN, "BACK"}, {KC_PLAY, song.playing ? "STOP" : "LISTEN"}};
+        khint_t kh[3] = {{KC_OCTUP, "KEEP"}, {KC_OCTDN, "DROP"}, {KC_PLAY, song.playing ? "STOP" : "LISTEN"}};   /* ((the
+                                                       * review's P9) OCT- drops the take: DROP (CANCEL left PLAY no room) */
         sig = 0xF7EE5u + (uint32_t)song.playing * 31u;
         if (!ui.force && sig == ui.foot_sig)
             return;
