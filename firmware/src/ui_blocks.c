@@ -83,10 +83,11 @@ static int head_mark_short(char *b)
         }
     return 0;
 }
-/* the title at the header's right: SHIFT's map; (2.5) a FREE TAKE's picker; HOME: the project's name (pn); the page's */
+/* the title at the header's right: SHIFT's map; ((the review's P5) MIDI LEARN, in the accent: a knob turned assigns,
+ * it doesn't change the sound; (2.5) a FREE TAKE's picker; HOME: the project's name (pn); the page's */
 static const char *head_title(const char *pn)
 {
-    return ui.shift ? "SHIFT" : fr.on ? "FREE TAKE" : ui.home ? pn : page_head();
+    return ui.shift ? "SHIFT" : ui.ml.on ? "LEARN" : fr.on ? "FREE TAKE" : ui.home ? pn : page_head();
 }
 /* ((fork) a problem holds the whole top bar (the owner: black on red was too loud; red words, a red rule): a refusal
  * (MSG_NO) its why in REC's red, the way out after it in the text's; MSG_WARN what was done, then what was not in red.
@@ -212,7 +213,7 @@ static void draw_head_blocks(void)
         x = r;
         if (h[0]) {
             GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
-            x = cv_text_r(r, HEAD_SY, &AF_S, h, T_MID, T_BG) - 8;
+            x = cv_text_r(r, HEAD_SY, &AF_S, h, ui.ml.on && !ui.shift ? T_ACCENT : T_MID, T_BG) - 8;
         }
         if ((id = project_mark()) != 0u) {            /* ((Skiff U3, A2) the project: its letter in a box before the
                                                         * title, a dot on its corner while it changed since saved or
