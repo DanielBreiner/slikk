@@ -231,6 +231,6 @@ svg('model-e-modes.svg', 800, 335, P, 'Model E, "STEP and LIVE are two named mod
 # ---------------------------------------------------------------- the recommendation's extras
 P = []
 put(P, 20, 40, home(0, {0: 'rec'}, dict(icon='play', chip=('REC 1', True)), hot=2, recdot=2), 'R1  a knob written while recording: a red dot and a red gauge')
-put(P, 280, 40, home(0, {0: 'rec'}, dict(icon='play', chip=('REC 1', True)), hot=2), 'R2  today: the same turn, nothing says it is written')
+put(P, 280, 40, home(0, {0: 'rec'}, dict(icon='play', chip=('REC 1', True)), hot=2), 'R2  without the dot (as today): the turn looks like any other')
 put(P, 540, 40, home(0, {0: 'rec'}, dict(icon='play', msg='ERASING T1', msgc=REC, chip=None)), 'R3  EDIT held while recording: erase under the playhead')
 svg('rec-extras.svg', 800, 335, P, 'Recommendation, the smaller signs (drawn)')

@@ -277,8 +277,8 @@
 <rect x='225' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
 <text x='8' y='232' fill='#8c8c8c' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >HOLD HOME: SHIFT</text>
 </g>
-<text x='400.0' y='296.0' fill='#333' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='normal' text-anchor='middle' >R2  today: the same turn, nothing says</text>
-<text x='400.0' y='309.0' fill='#333' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='normal' text-anchor='middle' >it is written</text>
+<text x='400.0' y='296.0' fill='#333' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='normal' text-anchor='middle' >R2  without the dot (as today): the turn</text>
+<text x='400.0' y='309.0' fill='#333' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='normal' text-anchor='middle' >looks like any other</text>
 <g transform='translate(540,40) scale(1.0)'>
 <rect x='0' y='0' width='240' height='240' rx='6' fill='#080808' stroke='#333' stroke-width='1'/>
 <polygon points='6,6 16,12 6,18' fill='#fffaff'/>

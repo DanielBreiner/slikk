@@ -489,7 +489,7 @@ exists.
   once when they fill. Open question.
 
 ![Smaller signs (drawing)](img/rec-extras.svg)
-*Drawing. R1: a knob written while recording: a red dot and a red gauge on its card. R2: today, the same turn. R3: EDIT
+*Drawing. R1: a knob written while recording: a red dot and a red gauge on its card. R2: without it, as today, the turn looks like any other. R3: EDIT
 held while recording erases under the playhead.*
 
 ### 8.5 Undo
