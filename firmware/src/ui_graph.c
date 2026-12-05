@@ -746,16 +746,11 @@ static void graph_lanes(const track_t *t, uint16_t c)
         lane_tile(t, i, x, PH - 26, sel);                                                       /* height) */
     }
 }
-/* PAN as the MIXER writes it: C, L31, R100 (params.c F_BIPCT's); v holds 6 */
+/* PAN as everywhere writes it: C, L31, R100 ((the review's P2) params.c F_PAN, the cards' too); v holds 6 */
 static void pan_txt(char *v, int32_t pan)
 {
-    if (!pan) {
-        v[0] = 'C';
-        v[1] = 0;
-        return;
-    }
-    v[0] = pan < 0 ? 'L' : 'R';
-    fmt_int(v + 1, pan < 0 ? -pan * 100 / 64 : pan * 100 / 63);   /* (R100 at the top) */
+    const char *u;
+    param_format(&TP[P_PAN], pan, v, &u);
 }
 /* (2.0, #36, the user's pick 1A) EDIT > LANE MIX (DRUM, DRUM-X): LANES' faders 20 px shorter, under each its PAN: a
  * row 20 px from x + 4, C its middle, the pan a mark on it, and as the MIXER writes it; the names 2 px lower

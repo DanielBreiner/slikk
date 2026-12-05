@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* Skiff 1.3: the fixes taken from Felucca 1.4 .. 1.6.1, on the real UI sources (with the stubs of tests/ui_test.c):
- *   PAN         a bipolar value (-64..63, F_BIPCT) reads -100..+100 %: +100 at the top (was +98) (Felucca #199)
+ *   PAN         a bipolar value (-64..63) reads L100..R100: R100 at the top (was +98) (Felucca #199; (the review's
+ *               P2) F_PAN, C L31 R100 as the MIXER writes it)
  *   AUTOMATION  KNOB 3 keeps its row in place: a step's records in the order they were added (Felucca #199)
  * Built and run by tests/run_tests.sh. */
 #define UI_TEST_NO_MAIN 1
@@ -15,7 +16,7 @@ static int fmt_is(const param_desc_t *d, int32_t v, const char *want)
     param_format(d, v, val, &unit);
     if (!str_eq(val, want))
         printf("  %s %d: \"%s\", want \"%s\"\n", d->label, (int)v, val, want);
-    return str_eq(val, want) && str_eq(unit, "%");
+    return str_eq(val, want) && str_eq(unit, d->fmt == F_PAN ? "" : "%");   /* ((P2) PAN: L R C, no unit */
 }
 static int pan_range(void)
 {
@@ -23,20 +24,20 @@ static int pan_range(void)
     int32_t v, last = -1000;
     char val[12];
     const char *unit;
-    ok &= fmt_is(&TP[P_PAN], 63, "+100") && fmt_is(&TP[P_PAN], -64, "-100") && fmt_is(&TP[P_PAN], 0, "0");
-    ok &= fmt_is(&TP[P_PAN], 32, "+50") && fmt_is(&TP[P_PAN], -32, "-50") && fmt_is(&TP[P_PAN], 1, "+1") &&
-          fmt_is(&TP[P_PAN], -1, "-1");
+    ok &= fmt_is(&TP[P_PAN], 63, "R100") && fmt_is(&TP[P_PAN], -64, "L100") && fmt_is(&TP[P_PAN], 0, "C");
+    ok &= fmt_is(&TP[P_PAN], 32, "R50") && fmt_is(&TP[P_PAN], -32, "L50") && fmt_is(&TP[P_PAN], 1, "R1") &&
+          fmt_is(&TP[P_PAN], -1, "L1");
     for (v = -64; v <= 63; v++) {                       /* every value: rising, never twice the same number */
         int32_t n = 0, i;
         param_format(&TP[P_PAN], v, val, &unit);
-        for (i = val[0] == '+' || val[0] == '-'; val[i]; i++)
+        for (i = val[0] == 'L' || val[0] == 'R'; val[i] && val[0] != 'C'; i++)
             n = n * 10 + (val[i] - '0');
-        if (val[0] == '-')
+        if (val[0] == 'L')
             n = -n;
         ok &= n > last && n >= -100 && n <= 100;
         last = n;
     }
-    bad += check("PAN: -64..63 read -100..+100 %, +100 at the top (was +98), rising, each value its own", ok);
+    bad += check("PAN: -64..63 read L100..R100, R100 at the top (was +98), rising, each value its own", ok);
     ok = fmt_is(&TP[P_M1AMT], 63, "+100") && fmt_is(&TP[P_ED_FLT], -64, "-100") &&
          TP[P_PAN].min == -64 && TP[P_PAN].max == 63 && TP[P_PAN].def == 0;
     bad += check("  every bipolar value the same (MOD AMT, ENV FLT); the stored range -64..63 as before", ok);

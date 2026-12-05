@@ -140,7 +140,7 @@ static const param_desc_t TP[P_COUNT] = {
     [P_PRIO] = PE("PRIORITY", N_PRIO, 0),
     [P_ALLOC] = PE("ALLOC", N_ALLOC, 0),
     [P_DETUNE] = PD("DETUNE", F_INT, 0, 127, 40),
-    [P_PAN] = PD("PAN", F_BIPCT, -64, 63, 0),
+    [P_PAN] = PD("PAN", F_PAN, -64, 63, 0),
     [P_MUTE] = PE("MUTE", N_ONOFF, 0),
     [P_SLCR] = PE("SLICER", N_SLCR, 0),
     [P_SLPAT] = PD("PATTERN", F_INT, 1, 16, 1),        /* SL_PAT[] */
@@ -193,7 +193,7 @@ static const param_desc_t TP[P_COUNT] = {
     LANE2(0), LANE2(1), LANE2(2), LANE2(3), LANE2(4), LANE2(5), LANE2(6), LANE2(7),
 #undef LANE2
 /* (2.0, #36) DRUM's and DRUM-X's lanes, each panned as the track's PAN (voice.c lpan_render): C as before */
-#define LANE3(k) [P_LPAN0 + (k)] = PD("PAN", F_BIPCT, -64, 63, 0)
+#define LANE3(k) [P_LPAN0 + (k)] = PD("PAN", F_PAN, -64, 63, 0)
     LANE3(0), LANE3(1), LANE3(2), LANE3(3), LANE3(4), LANE3(5), LANE3(6), LANE3(7),
 #undef LANE3
     [P_FOLLOW] = PE("FOLLOW", N_DKSRC, 0),         /* (2.1) chord follow (follow.c): OFF, as before */
@@ -385,6 +385,15 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
             str_cpy(val + 1, t, 6);
         }
         *unit = "%";
+        break;
+    case F_PAN:                                     /* ((the review's P2) one PAN everywhere: C, L31, R100, as the
+                                                     * MIXER's strips (ui_graph.c pan_txt); F_BIPCT's sides */
+        if (!v) {
+            str_cpy(val, "C", 2);
+            break;
+        }
+        val[0] = v < 0 ? 'L' : 'R';
+        fmt_int(val + 1, v < 0 ? -v * 100 / 64 : v * 100 / 63);
         break;
     case F_TIMEOFF:
         if (!v) {
