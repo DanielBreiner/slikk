@@ -1325,9 +1325,10 @@ static void layer_cards(uint32_t l)
         fmt_int(val, eu.rot);
         draw_column(2, "ROTATE", val, "", eu.rot ? VR_LIVE : VR_DIM, eu.steps > 1u ? eu.rot * 1000 / (eu.steps - 1u) : 0,
                     ICON_PHASE);
-        if (drum_track(TSEL))
+        if (drum_track(TSEL)) {
+            card_span_by(span_lane, TSEL, 0, NLANE - 1);
             draw_column(3, "LANE", drum_lane_name(TSEL, ui.lane), "", VR_LIVE, -1, ICON_DRUM);
-        else
+        } else
             draw_column(3, "", "", "", VR_THEME, -1, ICON_NONE);
     } else {                                            /* the page's four (SCL: LY_SCL) */
         uint8_t h = ui.home, pg = ui.page;

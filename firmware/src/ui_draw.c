@@ -226,6 +226,11 @@ static void span_mod_dst(const card_span_t *sp, int32_t v, char *val, const char
     str_cpy(val, mod_dst_name((const track_t *)sp->p, v), 12);
     *unit = "";
 }
+static void span_lane(const card_span_t *sp, int32_t v, char *val, const char **unit)   /* ((P4) a drum lane's name */
+{
+    str_cpy(val, drum_lane_name((const track_t *)sp->p, (uint32_t)v), 12);
+    *unit = "";
+}
 static void card_span_by(void (*fn)(const card_span_t *, int32_t, char *, const char **), const void *p, int32_t lo,
                          int32_t hi)
 {
@@ -827,7 +832,10 @@ static void draw_columns(void)
         lane_follow(page_lane_p());                    /* keys and DRUM-X's sheet do (ui_dx.c) */
     if (cur_page()->graph == GR_LANES || cur_page()->graph == GR_LMIX)   /* ((Skiff U3, R6) LANES: KNOB 1 the lane, by its
                                                                          * name; (2.0) LANE MIX's) */
+    {
+        card_span_by(span_lane, TSEL, 0, NLANE - 1);
         draw_column(0, "LANE", drum_lane_name(TSEL, page_lane()), "", VR_LIVE, (int32_t)page_lane() * 1000 / 7, ICON_AUTO);
+    }
     if (cur_page()->scope == SC_TRK) {                 /* LEVEL PAN REV MUTE of the selected track */
         const track_t *t = TSEL;
         uint32_t lvl = trk_level(song.sel);
@@ -1010,6 +1018,7 @@ static void draw_columns(void)
         const step_t *st = &TSEL->step[ui.cursor];
         uint32_t b = 1u << ui.lane, on = (step_lanes(st) & b) != 0u, ac = (step_accents(st) & b) != 0u;
         uint32_t f = sel_first(TSEL);
+        card_span_by(span_lane, TSEL, 0, NLANE - 1);
         draw_column(0, "LANE", drum_lane_name(TSEL, ui.lane), "", VR_LIVE, -1, ICON_AUTO);
         draw_column(1, "HIT", on ? "ON" : "--", "", on ? VR_LIVE : VR_DIM, -1, ICON_AUTO);
         draw_column(2, "ACC", ac ? "ON" : "--", "", ac ? VR_LIVE : VR_DIM, -1, ICON_AUTO);

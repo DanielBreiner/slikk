@@ -56,7 +56,7 @@ ea70b59af766ee92 SKIFF_drive_crush
 84b667a997b26ccd SKIFF_drive_hard
 6c536e11a88f2d94 SKIFF_drive_soft
 9bd04d7564be1c65 SKIFF_drum
-6c7b13c005808c8d SKIFF_drum_cym
+2ae9f7e33436f9ad SKIFF_drum_cym
 a2144b87556e27d2 SKIFF_drum_hand
 5a8645349f9bd391 SKIFF_drum_kit_usr
 6e3c6f95a9393b94 SKIFF_drum_lock_held
