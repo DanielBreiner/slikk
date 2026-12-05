@@ -43,3 +43,33 @@ $S $I/r3-fx.png --cols 3 k0/ppm:scene_perform_held k5/ppm:scene_perform_held k6/
 $S $I/r3-glo.png --cols 3 k0/ppm:scene_layer_glo_active k5/ppm:scene_layer_glo_active k6/ppm:scene_layer_glo_active
 $S $I/r3-drum.png --cols 4 k0/ppm:scene_drum k5/ppm:scene_drum k6/ppm:scene_drum k6/ppm:scene_drum_lock_held
 $S $I/r3-shift.png --cols 3 k5/ppm:shift_analog_notes k6/ppm:shift_analog_notes k6/ppm:scene_shift_song
+# round 4 (tools/render.py 7): today | round 3 | round 4
+$S $I/r4-edit.png --cols 4 k0/ppm:scene_layer_edit_peek k6_ka_edit_rows/ppm:scene_layer_edit_peek \
+   k7/ppm:scene_layer_edit_peek k7/ppm:scene_layer_edit_active
+$S $I/r4-name.png --cols 4 k0/ppm:scene_name_typing k6/ppm:scene_name_typing k7/ppm:scene_name_typing k7/ppm:scene_name_123
+$S $I/r4-fx.png --cols 3 k0/ppm:scene_perform_held k6/ppm:scene_perform_held k7/ppm:scene_perform_held
+$S $I/r4-glo.png --cols 3 k0/ppm:scene_layer_glo_active k6/ppm:scene_layer_glo_active k7/ppm:scene_layer_glo_active
+$S $I/r4-drum.png --cols 4 k0/ppm:scene_drum k5/ppm:scene_drum k6/ppm:scene_drum k7/ppm:scene_drum
+$S $I/r4-shift.png --cols 4 k7/ppm:shift_analog_notes k7/ppm:scene_shift_song k7/ppm:shift_analog_feel k7/ppm:shift_analog_arp
+$S $I/r4-more.png --cols 4 k7/ppm:scene_layer_scl_active k7/ppm:scene_layer_rec_set k7/ppm:scene_layer_seq_tools \
+   k7/ppm:scene_layer_seq_tools_drum
+# compare/: before (today) | after (the recommended design, round 4)
+C=$D/compare/img
+T=$PWD/build/screens/ppm
+mkdir -p $C
+P() { $S $C/$1.png --cols 2 k0/ppm:$2 k7/ppm:$3; }
+P name-user scene_name_typing scene_name_typing
+P name-project scene_name_123 scene_name_123
+P edit scene_layer_edit_peek scene_layer_edit_peek
+P edit-fm6 scene_layer_edit_active scene_layer_edit_active
+P fx scene_perform_held scene_perform_held
+P glo scene_layer_glo_active scene_layer_glo_active
+P drum scene_drum scene_drum
+P drum-held scene_drum_lock_held scene_drum_lock_held
+P sel scene_layer_scl_active scene_layer_scl_active
+P rec scene_layer_rec_set scene_layer_rec_set
+P seq scene_layer_seq_tools scene_layer_seq_tools
+P seq-drum scene_layer_seq_tools_drum scene_layer_seq_tools_drum
+for s in shift_analog_notes scene_shift_song shift_analog_feel shift_analog_pattern shift_analog_arp shift_home shift_drum_lanes; do
+  $S $C/shift-$(echo $s | sed 's/^shift_analog_//;s/^scene_shift_//;s/^shift_//;s/_/-/g').png --cols 2 $T:$s k7/ppm:$s
+done
