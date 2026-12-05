@@ -628,6 +628,7 @@ static void state(void)                          /* a playing song with steps on
 {
     uint32_t i;
     ui_power_on();
+    fm1_in.notes = 0;                                /* (a scene's keys held: let go) */
     song.playing = 1;
     song.g[G_BPM] = 124;
     clk_pos = 0; clk_step = 9; cin_total = cin_left = 0;   /* the bar's 3rd beat, after its flash: the header's pips at rest */
@@ -840,7 +841,8 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
        S_SHIFT_SONG, S_HINT_FREE,                                                             /* (2.5) */
        S_MOCK_HOME, S_MOCK_PRESETS, S_MOCK_SEQ, S_MOCK_DRUM, S_MOCK_MIXER, S_MOCK_DIALOG, S_MOCK_MENU,
        S_SONG_TL, S_SONG_TL_PLAY, S_SONG_TL_LONG, S_SONG_TL_CHAIN, S_SONG_TL_RANGE, S_SONG_TL_CUT, S_SONG_TL_REST, S_SONG_TL_WHOLE, S_SONG_TL_ZOOM4, S_SONG_TL_END, S_SONG_TL_INS, S_SONG_TL_INS_ALL, S_SONG_TL_INS_BLK,
-       S_MSG_NO, S_MSG_NO_LONG, S_MSG_NO_KEY, S_MSG_WARN, S_STATE_NOSAMPLE, S_STATE_CLOCK, S_STATE_RAM, S_COUNT };   /* ((fork) refusals: ui.c ui_no, ui_warn) */   /* (fork, model C) SONG as a timeline */
+       S_MSG_NO, S_MSG_NO_LONG, S_MSG_NO_KEY, S_MSG_WARN, S_STATE_NOSAMPLE, S_STATE_CLOCK, S_STATE_RAM,
+       S_DRUM_ACC, S_SHIFT_DRUM, S_EDIT_DRUM, S_NAME_CYCLE, S_COUNT };   /* ((fork) refusals: ui.c ui_no, ui_warn) */   /* (fork, model C) SONG as a timeline */
 static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "message_key", "message_nofile", "presets", "presets_nofav", "user",
     "project", "lanes", "step", "pattern", "chance", "motion", "drum",
     "drum_hand", "drum_cym", "mixer", "mixer_pan", "env", "mod_env", "lfo", "mod", "fx", "slicer", "dly", "scl", "chord", "chord_wide", "chord_off", "chord_kit", "arp",
@@ -878,7 +880,8 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
     "chord_strum_alt", "menu_sync", "menu_sync_r", "menu_ppqn", "menu_syncinv", "shift_song", "hint_free_take", "mock_home", "mock_presets", "mock_seq", "mock_drum", "mock_mixer", "mock_dialog", "mock_menu",
     "song_tl", "song_tl_play", "song_tl_long", "song_tl_chain", "song_tl_range", "song_tl_cut", "song_tl_rest",
     "song_tl_whole", "song_tl_zoom4", "song_tl_end", "song_tl_ins", "song_tl_ins_all", "song_tl_ins_blk",
-    "msg_no", "msg_no_long", "msg_no_key", "msg_warn", "state_nosample", "state_clock", "state_ram"};
+    "msg_no", "msg_no_long", "msg_no_key", "msg_warn", "state_nosample", "state_clock", "state_ram",
+    "drum_acc", "shift_drum", "layer_edit_drum", "name_cycle"};
 
 /* the scenes of the UI design screens: the state the UI-redesign
  * prototype drew them from (its setup(): two pattern tracks, the drum pattern on track 4, a synthetic scope),
@@ -1040,7 +1043,7 @@ static void setup(int s)
     case S_MESSAGE_KEY: ui_message("HOLD [SAVE]: UNDO"); break;            /* a message with a keycap */
     case S_MSG_NO: ui_no("PATTERNS FULL", "SAVE > PATTERNS: CLEAR"); break;   /* ((fork) in S: both won't fit M */
     case S_MSG_NO_LONG: ui_no("T1: BAR 17 MID-PATTERN", "USE BAR 13 OR 21"); break;
-    case S_MSG_NO_KEY: ui_no("NOTHING COPIED", "SHIFT + [OCT-]: COPY"); break;
+    case S_MSG_NO_KEY: ui_no("NOTHING COPIED", "SHIFT + E5: COPY"); break;
     case S_MSG_WARN: ui_warn("CUT BARS 7-8", "NOT COPIED: MID-PATTERN"); break;
     case S_STATE_NOSAMPLE:                          /* ((fork) states: T1 and T3 on an empty USR2, said and gone */
         eng(ENGI_SAMPLE); TSEL->p[P_E0] = (int16_t)(SMP_NSETS + 1);
@@ -1048,6 +1051,19 @@ static void setup(int s)
         sample_notice(); sample_notice(); ui.msg_t = 0; break;
     case S_STATE_CLOCK: song.g[G_CLOCK] = 1; ui.clk_wait = 1; break;   /* (PLAY found no USB clock) */
     case S_STATE_RAM: song.playing = 0; project_save(1); ui.msg_t = 0; break;   /* (the host: no flash, RAM only) */
+    /* (design/key-actions R2..R5) the keys' maps: the DRUM grid with ACC (F#5) held on two pages (MONO POLY its
+     * arrows); SHIFT's map over the grid (E5 F5 G5 COPY PASTE DELETE); EDIT on a DRUM track (the lanes' MUTE on the
+     * black keys, one muted); NAME with PQRS cycling on R in 123's neighbour, ABC */
+    case S_DRUM_ACC:
+        drum(0); trk[3].p[P_SLEN] = 32; go_page(GR_ROLL); ui.cursor = 4; ui.lane = 1;
+        fm1_in.notes = 1u << 25;
+        break;
+    case S_SHIFT_DRUM: drum(0); go_page(GR_ROLL); ui.cursor = 4; ui.lane = 1; ui.shift = 1; break;
+    case S_EDIT_DRUM: drum(0); drum_mute[3] = 1u << 2; go_home(); ui.layer = LAYER_EDIT; break;
+    case S_NAME_CYCLE:
+        song.playing = 0; go_page(GR_USER); name_open(NK_USER_SAVE, 6);
+        str_cpy(nm.s, "BAR", sizeof nm.s); nm.len = 3; nm.cur = 2; nm.key = 7; nm.tap = 2; nm.t = fm1_ms;
+        break;
     case S_MESSAGE_NOFILE:                          /* a missing sample (ui_input.c sample_notice): USR2 */
         eng(ENGI_SAMPLE); TSEL->p[P_E0] = (int16_t)(SMP_NSETS + 1); memset(snd_said, 0, sizeof snd_said); sample_notice(); break;
     case S_PRESETS: favorite_set(0, 4, 1); favorite_set(0, 5, 1); go_page(GR_BROWSE); break;
@@ -1848,12 +1864,12 @@ static void setup(int s)
      * the lanes; CLAP selected), a song playing (every tool dimmed: STOP TO EDIT) */
     case S_SEQ_TOOLS: go_page(GR_ROLL); ui.layer = LAYER_SEQ; break;
     case S_SEQ_TOOLS_DRUM: drum(0); go_page(GR_ROLL); ui.lane = 2; ui.layer = LAYER_SEQ; break;
-    /* NAME (ui_name.c): USER SAVE prefilled; a letter cycling (RS: S, R next); 123 on a project; an empty project name
+    /* NAME (ui_name.c): USER SAVE prefilled; a letter cycling (PQRS: S, P next); 123 on a project; an empty project name
      * (the placeholder); 12 of the widest letters, the cursor past them; playing (OCT+ dim) */
     case S_NAME_USER: song.playing = 0; go_page(GR_USER); ui.uslot = 6; name_open(NK_USER_SAVE, 6); break;
     case S_NAME_TYPING:
         song.playing = 0; go_page(GR_USER); name_open(NK_USER_SAVE, 6);
-        str_cpy(nm.s, "SUB BAS", sizeof nm.s); nm.len = 7; nm.cur = 6; nm.key = 9; nm.tap = 1; nm.t = fm1_ms;
+        str_cpy(nm.s, "SUB BAS", sizeof nm.s); nm.len = 7; nm.cur = 6; nm.key = 7; nm.tap = 3; nm.t = fm1_ms;
         break;
     case S_NAME_123:
         song.playing = 0; go_page(GR_SLOTS); name_open(NK_PROJ_SAVE, 1);
@@ -2350,7 +2366,7 @@ static void align_sweeps(void)
         song.playing = 0; go_page(GR_USER); name_open(NK_USER_SAVE, 6);
         for (k = 0; k < 2u; k++) {                       /* ABC, 123: every key cycling, every letter typed next */
             nm.num = (uint8_t)k;
-            for (i = 0; i <= 16u; i++) {
+            for (i = 0; i <= 9u; i++) {               /* (the phone keys 1 .. 9: design/key-actions R5) */
                 uint32_t n = i ? str_len(nm_group(i - 1u)) : 1u, j;
                 for (j = 0; j < n; j++) {
                     nm.key = (uint8_t)i; nm.tap = (uint8_t)j;
