@@ -152,8 +152,9 @@ static void take_box_draw(void)
         lower_words(ln);
         cv_text_fit(TB_X + 10, TB_Y + 31, &AF_S, ln, T_INK, T_TEXT, TB_W - 20);
     }
-    if (take_box.kind)                                /* the undo window (ui.c undo_step): further back, or redo */
-        take_box_key(take_box_key(TB_X + 10, KC_OCTDN, "BACK", undo_back < undo_n) + 14, KC_OCTUP, "REDO", undo_back);
+    if (take_box.kind)                                /* the undo window (ui.c undo_step): further back, or redo ((the
+                                                       * review's P9) UNDO, REDO: what each does, not BACK) */
+        take_box_key(take_box_key(TB_X + 10, KC_OCTDN, "UNDO", undo_back < undo_n) + 14, KC_OCTUP, "REDO", undo_back);
     else                                              /* the take's undo: SAVE held (the mockup's words) */
         cv_text_on(TB_X + 10, TB_Y + 49, &AF_S, "HOLD SAVE: UNDO", T_INK, T_TEXT);
 }
