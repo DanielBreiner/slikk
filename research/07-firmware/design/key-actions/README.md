@@ -1,5 +1,11 @@
 # The keys as buttons: drawing them where they are (design, first version, rounds 2 to 5, 2026-12-05)
 
+**Status: implemented in the firmware (2026-12-05).** Round 5 as approved, with the owner's answers to R5-1..R5-5
+and the R2 rules: the key map widget (`firmware/src/ui_keys.c`), the DRUM grid, NAME's keypad (two groups of six,
+F3..A#3 and F4..A#4), FX GLO SEL EDIT SEQ TOOLS, SHIFT's map (D2's panel and a strip), MENU on SHIFT + F#5, DELETE
+COPY PASTE on SHIFT + G5 E5 F5, the R2.5 LED grammar. Not done: EDIT's black keys on a melodic track (R2's
+operator / glide / voice) have no job yet. REC SET unchanged. The `-DKA=` prototypes below stay as the record.
+
 A new pattern for every screen where the piano keys act as buttons. The owner's request: *"Right now it is not
 clear at all which key does what: the screen just says 'C' or 'F' and you have to find the key yourself. The worst
 case is the keyboard for typing a project's name."* The owner likes the SHIFT map's design D2, "the panel"
