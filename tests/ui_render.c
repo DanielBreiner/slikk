@@ -954,6 +954,8 @@ static void roll_scene(int s)
     t->p[P_SLEN] = 16;
     go_page(GR_ROLL);
     ui.cursor = 0;
+    proll.init = 0;                                 /* ((the review's P12) the view as a new visit sets it: a scene
+                                                     * drawn in the last one's frame kept that one's (ui_graph.c pr_follow) */
     switch (s) {
     case S_ROLL_EMPTY: break;
     case S_ROLL_ACID:
