@@ -3,6 +3,14 @@
 Things the UI review (ui-review-2026-12.md) turned up that a small fix won't settle. Each needs its own design pass.
 They are noted here so the review's batches don't patch them piecemeal.
 
+## The SHIFT map: an overhaul (the owner, 2026-12-05; higher priority)
+
+HOME held shows SHIFT's map over the page: a grid of cells, each a control and its job ("PRESETS / SOUND",
+"+ SAVE / TAKE"). The review's P9 found its cells cryptic ("BUTTONS / PAGES", "HOLD ONE / ITS LAYER",
+"OCT- + / OCTAVE"). The owner plans to overhaul the whole map instead of rewording cells, so P9's rewording was
+reverted. This one comes before the others on this list. (The findings round 1 named the SHIFT map among the
+screens with too much reading and too little relevance.)
+
 ## Recording (the owner, 2026-12-05)
 
 A thorough rethink of recording's UI and UX is planned. Start from these:
