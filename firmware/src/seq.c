@@ -352,7 +352,7 @@ static int seq_pass_last(const track_t *t, uint32_t len)
 {
     return t->p[P_DIR] == DIR_FWD ? t->seq_idx + 1u == len : t->seq_cnt >= len;
 }
-/* where in its pass the playing step is in time, 0.. (the header's bar.beat): FWD the step itself */
+/* where in its pass the playing step is in time, 0.. (the header's strip, NOTES' step): FWD the step itself */
 static uint32_t seq_at(const track_t *t)
 {
     return t->p[P_DIR] == DIR_FWD || !t->seq_cnt ? t->seq_idx : t->seq_cnt - 1u;
@@ -2023,8 +2023,8 @@ static void click_tick(uint32_t adv)
         click_req = (uint8_t)beat;
 }
 /* the beat of the bar the click is on (0..3: 0 the accented first), -1 stopped: the count-in's, else the playing
- * transport's (clk_step, internal or external clock). It moves in the block a beat clicks in (the header's metronome,
- * ui_draw.c, swings on it; CLICK OFF it moves all the same) */
+ * transport's (clk_step, internal or external clock). It moves in the block a beat clicks in (the header's beat pips,
+ * ui_blocks.c head_pips, follow it; CLICK OFF it moves all the same) */
 static int32_t click_beat_now(void)
 {
     if (cin_left)

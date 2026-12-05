@@ -3,16 +3,18 @@
  * draw_column and draw_confirm draw through them. */
 
 /* the header: the transport left, the state right. Left: the play state (stop, play, the song's disc; counting in, play
- * in the accent) or, a track armed, the REC mark in its place (filled: the selected track; outlined: another); the
- * selected track's bar.beat (16 of its steps a bar, 4 a beat, as its step pages count them; stopped, 1.1 in MID: PLAY
- * starts there); the BPM (M, the accent while it is being changed) and "BPM" (S) on its baseline. A message: (the
+ * in the accent) or, a track armed, the REC mark in its place (filled: the selected track; outlined: another); (the
+ * owner's V11, research/07-firmware/design/header-position) four beat pips, the clock's beat (head_pips); the BPM (M,
+ * the accent while it is being changed, its pen after the pips) and "BPM" (S) on its baseline. Along the bottom rows
+ * the strip: where in what is playing, a song's or else the selected track's loop (head_strip). A message: (the
  * relayout) the whole line to the battery, the position and the BPM hidden (while the BPM turns: from HB_MSG_X or
  * past the BPM). Right: a layer's label (the octave and the battery give way); else the octave or the song
  * row (head_group, shortened or dropped when the title leaves no room before the BPM: #70) and the battery. No
  * metronome, no BPM LOCK mark (a turn says BPM LOCKED), no rolling digits. The selected track is
- * the footer's (its cushion before the engine). Redrawn when a beat moves while playing. */
-#define HB_POS_X 22                                   /* bar.beat's pen */
-#define HB_BPM_X 52                                   /* the BPM's pen */
+ * the footer's (its cushion before the engine). Redrawn when the beat, its flash or the strip's bar moves. */
+#define HB_POS_X 22                                   /* the pips' pen, a message's */
+#define HB_PIPS_W 34                                  /* the pips: 7 + 3 x 5, 3 px apart */
+#define HB_BPM_X (HB_POS_X + 1 + HB_PIPS_W + 3)       /* the BPM's pen */
 #define HB_MSG_X 106                                  /* a message while the BPM turns: from here, 130 px to the edge */
 /* (Skiff phase 5) before the title, in the selected track's colour: on SONG, playing with SONG on, "SONG ON"; on a SEQ
  * page that edits the pattern, which one: the entry the track is on, the pattern's number, how many entries name it
@@ -68,6 +70,10 @@ static int head_mark(char *b)
 static int head_mark_short(char *b)
 {
     uint32_t n = str_len(b), i;
+    if (b[0] == 'B' && b[1] == 'A' && b[2] == 'R' && b[3] == ' ') {                 /* (V11: the pips' room) SONG's "BAR 1 OF 8": "1 OF 8" */
+        str_cpy(b, b + 4, 16);
+        return 1;
+    }
     if (n && b[n - 1u] == 'x') {
         for (i = n - 1u; i > 2u && b[i] != ' '; i--)
             ;
@@ -120,22 +126,74 @@ static int head_nosample(void) { uint32_t c; return snd_missing(TSEL, &c) != 0; 
 /* ((the review's P5, the user's pick) BPM LOCK OFF on HOME: SELECT turns the tempo there, the unusual state (LOCK ON is
  * the default, so it is the one marked, not ON) */
 static int head_bpm_free(void) { return ui.home && !song.g[G_CLOCK] && !(ui_prefs & PREF_BPM_LOCK); }
+/* (V11) the beat's first 16th, its flash: the clock's (internal or external), or the count-in's first quarter beat */
+static int head_hit(void)
+{
+    if (seq_counting())
+        return cin_pos < click_beat_len() / 4u;
+    return song.playing && (clk_pos == CLK_START || clk_step % 4u == 0u);
+}
+/* (V11) four beat pips from x, the clock's beat (click_beat_now: the click's, the count-in's), never a track's step:
+ * the bar's first wider and taller; filled up to the beat (TEXT), the rest DIM; a beat's first 16th its pip in the
+ * accent, the downbeat's all four; stopped all DIM; counting in, filling in the accent */
+static void head_pips(int32_t x, int32_t beat, int hit)
+{
+    int32_t i;
+    for (i = 0; i < 4; i++) {
+        int32_t w = i ? 5 : 7, h = i ? 8 : 12;
+        uint16_t c = beat < 0 || i > beat ? T_DIM : seq_counting() ? T_ACCENT : T_TEXT;
+        if (hit && (i == beat || beat == 0) && !seq_counting())
+            c = T_ACCENT;
+        cv_rect(x, (H_HEAD - h) / 2, w, h, c);
+        x += w + 3;
+    }
+}
+/* (V11) where the strip is: in 48ths of a beat (192 a bar), *pos in *len. A song playing: the song's (song_at, *k its
+ * track: the notches are its entries' ends); else the selected track's loop, in real bars (its steps x its DIV), a
+ * chain counted on (as NOTES: step_off), *k = NTRK. 0: no strip (stopped, or a loop of a bar or less) */
+static uint32_t head_strip_at(uint32_t *pos, uint32_t *k)
+{
+    uint32_t all, off, u, len;
+    if (!song.playing)
+        return 0u;
+    if (lists.song && (len = song_at(k, pos)) != 0u)
+        return len;
+    off = step_off(&all, 1);
+    u = DIV_48[(uint32_t)TSEL->p[P_SDIV] % 10u];
+    *k = NTRK;
+    *pos = (off + seq_at(TSEL)) * u;
+    len = all * u;
+    return len > 192u ? len : 0u;
+}
+/* (2.5, the user's 2B; V11: the loop too, one meaning) the strip on the header's bottom rows: filled to the end of the
+ * bar playing; a notch at each song entry's end, or at each bar's (every 2nd, 4th.. when a bar has under 6 px) */
+static void head_strip(uint32_t pos, uint32_t len, uint32_t k)
+{
+    uint32_t e, x, j, f = (pos / 192u + 1u) * 192u, every = 1u;
+    if (f > len) f = len;
+    cv_rect(0, H_HEAD - 3, 240, 3, T_LINE);
+    cv_rect(0, H_HEAD - 3, (int32_t)(240u * f / len), 3, T_THEME);
+    if (k < NTRK) {
+        for (e = 0; e + 1u < NENT; e++)
+            if (ent_len48(k, e) && (x = 240u * ent_at48(k, e + 1u) / len) > 0u && x < 240u)
+                cv_rect((int32_t)x - 1, H_HEAD - 3, 2, 3, T_BG);
+        return;
+    }
+    while (240u * 192u * every / len < 6u)
+        every *= 2u;
+    for (j = 192u * every; j < len; j += 192u * every)
+        cv_rect((int32_t)(240u * j / len) - 1, H_HEAD - 3, 2, 3, T_BG);
+}
 static void draw_head_blocks(void)
 {
-    const track_t *t = TSEL;
     uint32_t rec = (song.rec >> song.sel) & 1u ? 2u : song.rec != 0u, id, sig;
     int msg = ui.msg_t || ui.layer;
-    char pos[12] = "1.1", b[8], pn[16], mk[16];      /* (stopped: PLAY starts from the top) */
-    uint32_t s_k, s_at, s_n = lists.song && song.playing ? song_at(&s_k, &s_at) : 0u;   /* ((2.5, 2B) the song strip) */
-    int32_t x, lx;
+    char b[8], pn[16], mk[16];
+    uint32_t s_k, s_at, s_n = head_strip_at(&s_at, &s_k);   /* (V11) the strip: the song's or the loop's */
+    int32_t x, lx, beat = click_beat_now(), hit = head_hit();
     uint16_t ic;
     int mark = head_mark(mk);                        /* ((Skiff phase 5) SONG ON, the pattern edited) */
     project_cur_name(pn);                            /* (HOME's title) */
-    if (song.playing) {                              /* (in time: REV, PING, RAND count up too) */
-        fmt_int(pos, (int32_t)(seq_at(t) / 16u) + 1);
-        str_cpy(pos + str_len(pos), ".", 2);
-        fmt_int(pos + str_len(pos), (int32_t)(seq_at(t) % 16u / 4u) + 1);
-    }
     fmt_int(b, song.g[G_BPM]);
     if (seq_counting())
         id = ICON_X_PLAY, ic = T_ACCENT;
@@ -153,14 +211,14 @@ static void draw_head_blocks(void)
         head_problem(tli_why(), "", MSG_NO);
         return;
     }
-    sig = str_hash(str_hash(id * 31u + ic, pos), b) + (ui.msg_t ? str_hash(7u, ui.msg) : ui.layer * 7919u +
+    sig = str_hash(id * 31u + ic + (uint32_t)(beat + 2) * 0x101u + (uint32_t)hit * 0x55u, b) + (ui.msg_t ? str_hash(7u, ui.msg) : ui.layer * 7919u +
           (uint32_t)layer_locked() * 3u + (ui.layer == LAYER_PERF ? launch_mode() * 131u : 0u)) + (ui.bpm_t != 0) * 31u +
           (uint32_t)(song.octave + 8) * 11u +
           (uint32_t)batt_shown() * 7777u + 0xB10C5u +
           str_hash(9u + (uint32_t)ui.home, head_title(pn)) +   /* (the title) */
           (mark ? str_hash(3u + song.sel, mk) : 0u) + project_mark() * 104729u +
           (uint32_t)ui.clk_wait * 0x51u + (uint32_t)head_bpm_free() * 0x9E37u + (uint32_t)song.g[G_CLOCK] * 0x3Bu + (uint32_t)head_nosample() * 0x2E5u +
-          (s_n ? s_n * 31u + 240u * s_at / s_n * 7919u + s_k : 0u);
+          (s_n ? s_n * 31u + s_at / 192u * 7919u + s_k : 0u);   /* (the strip moves a bar at a time) */
     ui.roll_bpm = song.g[G_BPM];                      /* (no rolling digits: none left to finish in another style) */
     ui.roll[ROLL_BPM].from[0] = 0;
     if (!ui.force && sig == ui.head_sig)
@@ -174,8 +232,7 @@ static void draw_head_blocks(void)
         head_msg(HB_POS_X, HEAD_BAT_X - 6 - HB_POS_X);
         goto strip;
     }
-    GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
-    cv_text(HB_POS_X, HEAD_MY, &AF_M, pos, song.playing ? T_TEXT : T_MID);
+    head_pips(HB_POS_X + 1, beat, hit);
     GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
     if (ui.clk_wait)                                  /* ((the review's P5) PLAY found no pulses: WAIT in the BPM's
                                                        * place, so the red "USB" after it reads as what it waits for,
@@ -214,7 +271,8 @@ static void draw_head_blocks(void)
         int32_t r = HEAD_BAT_X - 4;                     /* project's name); the battery after it, at every level (#5), */
         char h[16];                                     /* the octave or the song row before it while they matter */
         draw_battery(HEAD_BAT_X);
-        str_cpy(h, head_title(pn), sizeof h);   /* ((U5) SHIFT's map) */
+        text_fit(h, sizeof h, head_title(pn), &AF_S, r - (lx + 8) - (project_mark() ? 22 : 0) -
+                 (head_nosample() ? 22 : 0));   /* ((U5) SHIFT's map; V11: a long name cut, never on the BPM's knob) */
         x = r;
         if (h[0]) {
             GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
@@ -248,14 +306,8 @@ static void draw_head_blocks(void)
             head_group(x, lx + 8);                     /* (#70) stay clear of the BPM */
     }
 strip:
-    if (s_n) {                                        /* ((2.5, the user's 2B) a song playing: the strip, where it is; */
-        uint32_t e, x;                                /* a notch at each of its track's entries' ends */
-        cv_rect(0, H_HEAD - 3, 240, 3, T_LINE);
-        cv_rect(0, H_HEAD - 3, (int32_t)(240u * s_at / s_n), 3, T_THEME);
-        for (e = 0; e + 1u < NENT; e++)
-            if (ent_len48(s_k, e) && (x = 240u * ent_at48(s_k, e + 1u) / s_n) > 0u && x < 240u)
-                cv_rect((int32_t)x - 1, H_HEAD - 3, 2, 3, T_BG);
-    }
+    if (s_n)
+        head_strip(s_at, s_n, s_k);
     cv_blit(0, Y_HEAD);
 }
 

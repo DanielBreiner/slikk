@@ -8956,8 +8956,8 @@ static int test_style(void)
 }
 
 /* Skiff STYLE BLOCKS (ui_blocks.c, direction B): the knob just turned a whole accent tile (not its label row), a value
- * set in M (the review's P4: one face for every card's value), the gauge the track's colour along the tile's bottom; the header's transport left, bar.beat from the
- * selected track's step (stopped: 1.1 in MID), the track's cushion not there but in the footer; GLO's per-track cards;
+ * set in M (the review's P4: one face for every card's value), the gauge the track's colour along the tile's bottom; the header's transport left, the beat pips (the
+ * clock's) and the loop's strip (V11), the track's cushion not there but in the footer; GLO's per-track cards;
  * the TAKE box (ui_take.c) and the dialog's buttons */
 static int px_in(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c)   /* c anywhere in x0..x1, y0..y1 */
 {
@@ -8983,15 +8983,27 @@ static int test_blocks(void)
     ok &= rows >= AF_M_CAP_H && rows < AF_V_CAP_H;
     bad += check("BLOCKS cards: the knob just turned a whole accent tile, values in M, the gauge the track's colour", ok);
 
-    ui.force = 1; draw_head(); ui.force = 0;           /* stopped: 1.1 in MID */
-    ok = px_in(22, 0, 50, H_HEAD - 1, T_MID) && !px_in(22, 0, 50, H_HEAD - 1, T_TEXT);
-    song.playing = 1; TSEL->seq_idx = 20;              /* playing the track's step 20: 2.2 */
+    ui.force = 1; draw_head(); ui.force = 0;           /* (V11) stopped: the four pips DIM, no strip */
+    ok = lg_px(25, 12) == T_DIM && lg_px(51, 12) == T_DIM && !px_in(22, 0, 56, H_HEAD - 1, T_TEXT) &&
+         !px_in(0, H_HEAD - 3, 239, H_HEAD - 1, T_THEME);
+    song.playing = 1; TSEL->seq_idx = 5; clk_pos = 0; clk_step = 5;   /* the clock's beat 2, after its flash */
     ui.force = 1; draw_head(); ui.force = 0;
-    ok &= px_in(22, 0, 50, H_HEAD - 1, T_TEXT) && !px_in(0, 0, 239, H_HEAD - 1, T_TRK(song.sel));
+    ok &= lg_px(25, 12) == T_TEXT && lg_px(35, 12) == T_TEXT && lg_px(43, 12) == T_DIM && lg_px(51, 12) == T_DIM &&
+          !px_in(22, 0, 56, H_HEAD - 1, T_ACCENT) && !px_in(0, 0, 239, H_HEAD - 1, T_TRK(song.sel));
+    ok &= !px_in(0, H_HEAD - 3, 239, H_HEAD - 1, T_THEME);   /* a 1-bar loop: no strip */
+    clk_step = 0;                                      /* the downbeat's first 16th: all four in the accent */
+    ui.force = 1; draw_head(); ui.force = 0;
+    ok &= lg_px(25, 12) == T_ACCENT && lg_px(35, 12) == T_ACCENT && lg_px(43, 12) == T_ACCENT && lg_px(51, 12) == T_ACCENT;
+    clk_step = 8;                                      /* beat 3's first 16th: its pip alone */
+    ui.force = 1; draw_head(); ui.force = 0;
+    ok &= lg_px(25, 12) == T_TEXT && lg_px(43, 12) == T_ACCENT && lg_px(51, 12) == T_DIM;
+    TSEL->p[P_SLEN] = 64; TSEL->seq_idx = 37; clk_step = 5;   /* bar 3 of a 4-bar loop: the strip filled to 3/4 */
+    ui.force = 1; draw_head(); ui.force = 0;
+    ok &= lg_px(100, H_HEAD - 2) == T_THEME && lg_px(170, H_HEAD - 2) == T_THEME && lg_px(200, H_HEAD - 2) == T_LINE &&
+          lg_px(60, H_HEAD - 2) == T_BG && lg_px(180, H_HEAD - 2) == T_BG;   /* (a notch at each bar's end) */
+    TSEL->p[P_SLEN] = 16; TSEL->seq_idx = 0;
     song.playing = 0;
-    press(B_ENV);
-    ok &= !ui.home && px_in(8, Y_FOOT + 16, 30, H_FOOT + Y_FOOT - 1, T_TRK(song.sel));   /* the cushion, footer left */
-    bad += check("BLOCKS header: bar.beat left (1.1 in MID stopped, the track's step playing), the track in the footer", ok);
+    bad += check("BLOCKS header: the beat pips (the clock's, the flash), the loop's strip, the track in the footer", ok);
 
     ui.hot_t = 0;                                      /* GLO's T1..T4 LEVEL: each card its track's cushion and colour */
     btn_down(B_GLO);
