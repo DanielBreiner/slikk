@@ -455,7 +455,7 @@ static void graph_ins_filter(const track_t *t, uint16_t c)
     pg_text(46, 18, "BP", sh > 32 && sh < 96 ? T_TEXT : T_DIM);
     pg_text(80, 18, "HP", sh >= 96 ? T_TEXT : T_DIM);
     pg_hline(12, 92, 24, T_LINE);
-    cv_rrect(m, 22, 5, 5, 2, T_ACCENT, T_SURF);
+    cv_rrect(m, 22, 5, 5, 2, T_THEME, T_SURF);
     val_unit(b, track_desc(t, P_IA), cut);
     w = text_w(&AF_S, b);
     if (xc + 5 > 96 && xc + 5 + w < 142)             /* (top, by the line: clear of the shape's line and MIX's card) */

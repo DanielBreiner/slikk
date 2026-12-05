@@ -32,9 +32,10 @@ from pathlib import Path
 
 # name, bg, surf, text, theme, accent (8-bit RGB; stored as RGB565)
 PALETTES = [
-    # Skiff's BLOCKS look (DESIGN.md): neutral tiles, white values, the one active thing inverted white; the colour
-    # is the tracks' (TRACKS)
-    ("SKIFF",  (12, 12, 12),    (30, 30, 30),    (255, 255, 255), (255, 255, 255), (255, 255, 255)),
+    # Skiff's BLOCKS look (DESIGN.md): neutral tiles, white values; the one active thing (the cursor, the knob just
+    # turned, the playhead) sky blue ((the review's P1) it was white, so it looked like every value); the colour is
+    # the tracks' (TRACKS)
+    ("SKIFF",  (12, 12, 12),    (30, 30, 30),    (255, 255, 255), (255, 255, 255), (61, 155, 255)),
 ]
 SKIFF = "SKIFF"
 THEME_IDS = 6                      # THEME_TAG + 0..5 were stored: SKIFF HI-CON PAPER CRYPT NEON QUARK; all read as SKIFF

@@ -301,7 +301,7 @@ static void draw_column_blocks(uint32_t c, const char *label, const char *val, c
         uint16_t lc = hot ? T_INK : T_MID;
         if (icon - ICON_TRK < NTRK) {                 /* the track's cushion before the label (DIM: the track silent) */
             GFX_HOOK_ALIGN(0, cy, 0, cy + ch, AL_V, "card icon on its label's line");
-            lx += cv_icon_in(BK_L, cy, 0, ch, ICON_CELL, icon, vc == T_DIM ? T_DIM : T_ACCENT, fill) + ICON_GAP;
+            lx += cv_icon_in(BK_L, cy, 0, ch, ICON_CELL, icon, vc == T_DIM ? T_DIM : hot ? T_ACCENT : T_THEME, fill) + ICON_GAP;
             lw -= lx - BK_L;
         }
         if (mot && FELUCCA_ICONS && text_w(lf, label) + ICON_GAP + ICON_CELL <= lw) {

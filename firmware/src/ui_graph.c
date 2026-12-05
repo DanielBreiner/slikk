@@ -174,7 +174,7 @@ static void graph_steps(const track_t *t, uint16_t c)
         if (i % 16u == 0u && i + 16u <= len)
             GFX_HOOK_ALIGN(0, 0, 240, 0, AL_H | AL_CELLS | AL_N(16), "step bars' row centred");
         if (step_on(st))
-            cv_rrect(x, y, 9, bh, 2, (st->flags & SF_ACCENT) ? T_ACCENT : c, T_SURF);
+            cv_rrect(x, y, 9, bh, 2, (st->flags & SF_ACCENT) ? T_THEME : c, T_SURF);
         else if (step_tie(st))
             cv_rrect(x, y + bh - 6, 9, 6, 1, T_MID, T_SURF);
         else
@@ -434,7 +434,7 @@ static void graph_roll(const track_t *t, uint16_t c)
         if (song.playing && si == t->seq_idx)
             cv_rect(x + 6, PR_Y0, 1, ybot - PR_Y0, T_ACCENT);
         if ((locks >> si) & 1u)                       /* a parameter lock: a mark under the step */
-            cv_rect(x + 3, ybot + 3, 7, 2, T_ACCENT);
+            cv_rect(x + 3, ybot + 3, 7, 2, T_THEME);
     }
     for (i = 0; i < ncol; i++) {                      /* the notes */
         uint32_t si = base + i, s = pr_src(t, si, len), nx = (si + 1u) % len;
@@ -506,7 +506,7 @@ static void graph_grid(const track_t *t, uint16_t c)
 #define DG_H 15
     for (i = 0; i < 16u && base + i < len; i++)     /* a parameter lock: a mark over the step */
         if ((locks >> (base + i)) & 1u)
-            cv_rect(41 + (int32_t)i * 12, 1, 8, 2, T_ACCENT);
+            cv_rect(41 + (int32_t)i * 12, 1, 8, 2, T_THEME);
     for (l = 0; l < NLANE; l++) {
         int32_t y = y0 + 4 + (int32_t)l * DG_P;
         int sel = l == ui.lane;
@@ -524,9 +524,9 @@ static void graph_grid(const track_t *t, uint16_t c)
             uint32_t b = 1u << l;
             int32_t x = 40 + (int32_t)i * 12, hx = clamp(x + st->nudge * 12 / 64, 40, 220);   /* ((Skiff) its NUDGE) */
             if ((step_lanes(st) & b) && step_ratchet(st) > 1u)
-                pr_split(hx, y + 3, 10, 10, (step_accents(st) & b) ? T_ACCENT : c, step_ratchet(st));
+                pr_split(hx, y + 3, 10, 10, (step_accents(st) & b) ? T_THEME : c, step_ratchet(st));
             else if (step_lanes(st) & b)
-                cv_rrect(hx, y + 3, 10, 10, 2, (step_accents(st) & b) ? T_ACCENT : c, row);
+                cv_rrect(hx, y + 3, 10, 10, 2, (step_accents(st) & b) ? T_THEME : c, row);
             else
                 cv_rect(x + 4, y + 7, 2, 2, i % 4u == 0u || sel ? T_MID : T_DIM);
         }
@@ -550,7 +550,7 @@ static void graph_scale(const track_t *t, uint16_t c)
     for (i = 0; i < 12u; i++) {
         uint32_t deg = (i + 12u - (uint32_t)t->p[P_ROOT]) % 12u;
         int32_t x = 13 + (int32_t)i * 18;
-        uint16_t col = (mask >> deg) & 1u ? (deg == 0u ? T_ACCENT : c) : T_RAISE;
+        uint16_t col = (mask >> deg) & 1u ? (deg == 0u ? T_THEME : c) : T_RAISE;
         cv_rrect(x + 3, BLACK[i] ? 10 : 50, 10, 76, 3, col, T_SURF);   /* ((the relayout v3) the panel's height) */
     }
 }
@@ -583,7 +583,7 @@ static void graph_strum(const track_t *t, uint16_t c, const uint8_t *nn, uint32_
     for (i = 0; i < (int32_t)n; i++) {
         int32_t o = dir == 1 ? (int32_t)n - 1 - i : i, d = n > 1u ? ms * o / ((int32_t)n - 1) : 0;
         int32_t y = 104 - i * pitch - th / 2, xs = 44 + d * 182 / 120;
-        uint16_t col = (uint32_t)nn[i] % 12u == (uint32_t)r % 12u ? T_ACCENT : c;
+        uint16_t col = (uint32_t)nn[i] % 12u == (uint32_t)r % 12u ? T_THEME : c;
         char nb[8];
         note_name(nb, nn[i]);
         cv_text(12, y + th - 1 - AF_S.asc, &AF_S, nb, T_MID);
@@ -641,7 +641,7 @@ static void graph_chord(const track_t *t, uint16_t c)
         for (j = 0; j < n; j++)
             on |= nn[j] == note;
         cv_rrect(x, BLACK[note % 12u] ? 36 : 66, (int32_t)w - 2, 54, w > 6u ? 3 : 2,
-                 !on ? T_RAISE : note % 12u == (uint32_t)r % 12u ? T_ACCENT : c, T_SURF);
+                 !on ? T_RAISE : note % 12u == (uint32_t)r % 12u ? T_THEME : c, T_SURF);
     }
 }
 /* (2.1) FOLLOW (SCL 3): the chord of the track it follows, as CHORD draws one: its name over the keys from the C below
@@ -694,7 +694,7 @@ static void graph_follow(const track_t *t)
         uint32_t note = lo + i, on = note >= s->lo && note <= s->hi && ((s->pc >> (note % 12u)) & 1u);
         int32_t x = 13 + (int32_t)(i * w);
         cv_rrect(x, BLACK[note % 12u] ? 36 : 66, (int32_t)w - 2, 54, w > 6u ? 3 : 2,
-                 !on ? T_RAISE : (by >= 128u ? note % 12u == by - 128u : note == by) ? T_ACCENT : T_TRK(l), T_SURF);
+                 !on ? T_RAISE : (by >= 128u ? note % 12u == by - 128u : note == by) ? T_THEME : T_TRK(l), T_SURF);
     }
 }
 /* the four sends as faders under their cards: a RAISE slot, the THEME fill from the bottom, a cap */
@@ -1536,7 +1536,7 @@ static void panel_alert(uint32_t id, const char *a)
     x = HALF_UP(240 - (bi[2] - bi[0] + PA_GAP + bt[2] - bt[0])) - bi[0];
     GFX_HOOK_ALIGN(0, 0, 240, 0, AL_H | AL_N(2), "panel alert centred");
     GFX_HOOK_ALIGN(0, y + AF_M_CAP_Y, 0, y + AF_M_CAP_Y + AF_M_CAP_H, AL_V | AL_PASS, "panel alert icon on its title's line");
-    cv_icon_in(x, y + AF_M_CAP_Y, 0, AF_M_CAP_H, 16, id, T_ACCENT, T_SURF);
+    cv_icon_in(x, y + AF_M_CAP_Y, 0, AF_M_CAP_H, 16, id, T_THEME, T_SURF);
     GFX_HOOK_ALIGN(0, 0, 0, (int32_t)graph_h(), AL_V | AL_PASS, "panel alert title in the panel's middle");
     cv_text_on(x + bi[2] + PA_GAP - bt[0], y, &AF_M, a, T_TEXT, T_SURF);
 }
@@ -1568,7 +1568,7 @@ static void graph_browse(void)
         list_row(y, sel, tag, T_DIM, nm, T_TEXT, 210);
         if (favorite_has(e, k)) {
             GFX_HOOK_ALIGN(0, y, 0, y + LIST_H, AL_V, "list row star centred up/down");
-            cv_icon_in(212, y, 0, LIST_H, 12, ICON_X_STAR, sel ? T_INK : T_ACCENT, sel ? T_THEME : T_SURF);
+            cv_icon_in(212, y, 0, LIST_H, 12, ICON_X_STAR, sel ? T_INK : T_THEME, sel ? T_THEME : T_SURF);
         }
     }
     list_mark(cur, total);
@@ -2033,13 +2033,13 @@ static void graph_song_tl(void)
         if (xb > TL_X0 && xa < TL_X1) {
             xa = xa < TL_X0 ? TL_X0 : xa;
             xb = xb > TL_X1 ? TL_X1 : xb;
-            cv_rect(xa, TL_RULE - 3, xb - xa, 3, T_ACCENT);   /* (its bars on the ruler, as a range's) */
+            cv_rect(xa, TL_RULE - 3, xb - xa, 3, T_THEME);   /* (its bars on the ruler, as a range's) */
             for (k = 0; k < NTRK; k++) {
                 int32_t y = top + (int32_t)k * rh, h = rh - 3;
                 if (k != tli.k % NTRK && (!tli.all || !n[k] || TL_CEND(&cl[k][n[k] - 1u]) <= tli.at))
                     continue;
-                cv_frame(xa - 1, y - 1, xb - xa + 1, h + 2, T_ACCENT);
-                cv_frame(xa - 2, y - 2, xb - xa + 3, h + 4, T_ACCENT);
+                cv_frame(xa - 1, y - 1, xb - xa + 1, h + 2, T_THEME);
+                cv_frame(xa - 2, y - 2, xb - xa + 3, h + 4, T_THEME);
             }
         }
     }
@@ -2072,10 +2072,10 @@ static void graph_song_tl(void)
         if (lo <= hi) {
             xa = clamp(TL_X(lo * 192u), TL_X0, TL_X1);
             xb = clamp(TL_X((hi + 1u) * 192u), TL_X0, TL_X1);
-            cv_rect(xa, TL_RULE - 3, xb - xa, 3, T_ACCENT);
+            cv_rect(xa, TL_RULE - 3, xb - xa, 3, T_THEME);
             for (y = top; y < ybot; y += 2) {
-                cv_rect(xa, y, 1, 1, T_ACCENT);
-                cv_rect(xb - 1, y, 1, 1, T_ACCENT);
+                cv_rect(xa, y, 1, 1, T_THEME);
+                cv_rect(xb - 1, y, 1, 1, T_THEME);
             }
         }
         if (xc >= TL_X0 && xc <= TL_X1) {
@@ -2097,7 +2097,7 @@ static void graph_song_tl(void)
 #define TL_SBX(a) (TL_X0 + (int32_t)((int64_t)(a) * wsb / (int64_t)sb))
         cv_rect(TL_X0, y, wsb, 2, ux_mix(T_BG, T_DIM, 55));
         if (lo <= hi)
-            cv_rect(TL_SBX(lo * 192u), y, TL_SBX((hi + 1u) * 192u) - TL_SBX(lo * 192u) + 1, 2, T_ACCENT);
+            cv_rect(TL_SBX(lo * 192u), y, TL_SBX((hi + 1u) * 192u) - TL_SBX(lo * 192u) + 1, 2, T_THEME);
         cv_rect(TL_SBX(w0), y, TL_SBX(w0 + wn) - TL_SBX(w0) + 1, 2, T_MID);
         cv_rect(clamp(TL_SBX(cb * 192u), TL_X0, TL_X1 - 1), y - 1, 1, 3, T_TEXT);
         if (len)
@@ -2150,7 +2150,7 @@ static void graph_events(void)
             b[1] = (char)('0' + ((e->place & 63u) + 1u) % 10u);
             b[2] = 0;
             GFX_HOOK_ALIGN(0, y, 0, y + LIST_H, AL_V, "list row text centred up/down");
-            cv_text_on(14, y + CAP_IN(S, LIST_H), &AF_S, lock ? "LOCK" : "AUTO", sel ? T_INK : lock ? T_ACCENT : T_MID, bg);
+            cv_text_on(14, y + CAP_IN(S, LIST_H), &AF_S, lock ? "LOCK" : "AUTO", sel ? T_INK : lock ? T_THEME : T_MID, bg);
             GFX_HOOK_ALIGN(0, y, 0, y + LIST_H, AL_V, "list row text centred up/down");
             cv_text_on(54, y + CAP_IN(S, LIST_H), &AF_S, b, sel ? T_INK : T_MID, bg);
             param_format(d, e->value, b, &unit);
@@ -2311,7 +2311,7 @@ static void mix_strip(uint32_t c, uint32_t sel, uint32_t st, uint32_t mute, uint
     if (st == 1u)                                    /* REC (recording) / armed, stopped / muted */
         cv_rect(MS_W - 11, 10, 7, 7, ib ? T_INK : T_REC);
     else if (st == 2u)
-        cv_frame(MS_W - 11, 10, 7, 7, ib ? T_INK : T_ACCENT);
+        cv_frame(MS_W - 11, 10, 7, 7, ib ? T_INK : T_REC);
     if (mute) {                                      /* (B7) muted: its M, left of a REC badge when it has one */
         GFX_HOOK_ALIGN(0, 3, 0, 27, AL_V, "mixer strip number on its line");
         cv_text_r(st == 3u ? MS_W - 4 : MS_W - 14, 3 + CAP_IN(S, 24), &AF_S, "M",
@@ -2395,7 +2395,7 @@ static void draw_tracks(void)
         if (st)
             GFX_HOOK_ALIGN(0, 5, 0, 21, AL_V, "mixer badge on the cushion's line");
         if (st == 1u || st == 2u)                    /* REC (recording) / ARM (armed, stopped) */
-            cv_keycap(53 - kc_w(st == 1u ? KC_REC : KC_ARM), 6, st == 1u ? KC_REC : KC_ARM, st == 1u ? T_REC : T_ACCENT,
+            cv_keycap(53 - kc_w(st == 1u ? KC_REC : KC_ARM), 6, st == 1u ? KC_REC : KC_ARM, st == 1u ? T_REC : T_THEME,
                       T_INK, T_SURF);
         else if (st)                                 /* muted (K4 just turned: lit) */
             cv_keycap(53 - kc_w(KC_MUTE), 6, KC_MUTE, hot == 4u ? T_ACCENT : T_KEY, T_INK, T_SURF);

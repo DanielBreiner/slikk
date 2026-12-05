@@ -52,7 +52,7 @@ static uint32_t batt_icon(int32_t lvl)
 static void draw_battery(int32_t bx)
 {
     int32_t lvl = batt_shown();
-    cv_icon_mid(bx, H_HEAD / 2, 16, batt_icon(lvl), lvl == 1 ? T_ACCENT : lvl == 0 ? T_MID : T_THEME, T_BG);   /* 24 px: the glyph is wide and short */
+    cv_icon_mid(bx, H_HEAD / 2, 16, batt_icon(lvl), lvl == 1 ? T_REC : lvl == 0 ? T_MID : T_THEME, T_BG);   /* 24 px: the glyph is wide and short */
 }
 
 /* ---------------------------------------------------- rolling digits --- */
@@ -172,7 +172,7 @@ static void head_msg(int32_t x, int32_t maxw)
     if (x < 0)
         x = 120 - HALF_UP(iw + head_hint_w(m + icon, maxw - lw - iw) + lw);
     if (icon)
-        x += cv_icon_mid(x, H_HEAD / 2, 16, ICON_X_NOFILE, T_ACCENT, T_BG) + KH_GAP;
+        x += cv_icon_mid(x, H_HEAD / 2, 16, ICON_X_NOFILE, T_THEME, T_BG) + KH_GAP;
     x = cv_free_hint(x, HEAD_SY, m + icon, T_TEXT, T_BG, maxw - lw - iw);   /* (may start with a keycap) */
     if (lock)
         cv_icon_mid(x + 6, H_HEAD / 2, 16, ICON_X_LOCK, T_THEME, T_BG);
@@ -298,7 +298,7 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
 {
     char key[48];
     int hot = c == ui.hot_col && ui.hot_t, named = fmt_named, mot = card_mot_next && label[0], strip, snap;
-    uint16_t vc = vr == VR_LIVE ? (hot ? T_ACCENT : T_THEME) : vr == VR_DIM ? T_DIM : vr == VR_ACCENT ? T_ACCENT
+    uint16_t vc = vr == VR_LIVE ? (hot ? T_ACCENT : T_THEME) : vr == VR_DIM ? T_DIM : vr == VR_ACCENT ? T_THEME
                 : vr == VR_MID ? T_MID : vr == VR_WARN ? T_REC : T_THEME;
     int blocks = 1;                                     /* Skiff: BLOCKS' tile (ui_blocks.c), its values snap */
     uint8_t sig;
@@ -573,7 +573,7 @@ static void draw_foot(void)
         char ln[24];
         int32_t w = kh_w(KC_OCTUP, "DONE");
         ml_line(ln);
-        cv_free_text(8, ly, &AF_S, ln, T_ACCENT, T_BG, 232 - w - 10 - 8);
+        cv_free_text(8, ly, &AF_S, ln, T_THEME, T_BG, 232 - w - 10 - 8);
         cv_key_hint(232 - w, ly - KC_TY, KC_OCTUP, "DONE", 1, T_BG);
         cv_blit(0, foot_y());
         return;
@@ -642,7 +642,7 @@ static void draw_foot(void)
         fmt_kn(b + 5, (int32_t)(off + ui.bank) + 1, (int32_t)all);
         x = cv_text(8, ly, &AF_S, b, T_THEME) + 10;   /* (Skiff) the page, then the keys, on the line */
         if (black_held(GK_ACC))
-            cv_text(x, ly, &AF_S, "ACCENT", T_ACCENT);
+            cv_text(x, ly, &AF_S, "ACCENT", T_THEME);
         else
             cv_key_hint(x, ly - KC_TY, KC_KEYS, "STEPS", 1, T_BG);
     } else if (tiles && !ui_hints_off) {               /* (Skiff 2.0) NOTES, FEEL: PRESETS the cursor (SHIFT + PRESETS, the
@@ -691,7 +691,7 @@ static void draw_foot(void)
         }
         x = cv_text_fit(x, ly, &AF_S, ename, T_THEME, T_BG, 80);
         if (list_mode())                               /* ((Skiff U2) PRESETS lists the favourites; phase 9: a type) */
-            x = cv_text(x + 6, ly, &AF_S, LIST_NAME[list_mode()], T_ACCENT);
+            x = cv_text(x + 6, ly, &AF_S, LIST_NAME[list_mode()], T_THEME);
         cv_free_text(x + 10, ly, &AF_S, pn, T_TEXT, T_BG, tx - 12 - (x + 10));
         if (pi != ICON_NONE) {
             GFX_HOOK_ALIGN(0, ly + AF_S_CAP_Y, 0, ly + AF_S_CAP_Y + AF_S_CAP_H, AL_V,
