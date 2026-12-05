@@ -91,7 +91,7 @@ static void icon_ink(uint32_t size, uint32_t id, int32_t *b)
 }
 
 /* (Skiff phase 6) 1: the icons drawn now give the lint (ui_render.c) their ink, not their cell, as their box: a cell
- * with no room for an icon's empty margins (ui_layer.c l6_mute's speaker); 0 else */
+ * with no room for an icon's empty margins (none now: the six-track MUTE cells are gone); 0 else */
 static uint8_t icon_lint_ink;
 /* icon id at size 12, 16 or 24 px (24: the header battery and USB, the FX map; one missing: its 12 px cell),
  * fg on bg; returns its width */

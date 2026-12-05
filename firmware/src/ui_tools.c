@@ -1,12 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* Felucca 1.2: the SEQ TOOLS layer's actions (ui_layer.c: SEQ held on NOTES / the DRUM grid, PATTERN, FEEL,
- * AUTOMATION). Included by ui_layer.c. (Skiff 1.3) EUCLID, DOUBLE and HALF from Felucca 1.5.5. The white keys from F3
- * (TL_*):
- *   F3 CLEAR  G3 REVERSE  A3 SHIFT <  B3 SHIFT >       the whole sequence
- *   C4 RANDOM D4 COOK     E4 BEAT (DRUM)  F4 EUCLID      new / a little changed (EUCLID: 1.5.5, below)
- *   G4 CLEAR  A4 REVERSE  B4 FILL  C5 RANDOM             the selected lane (DRUM: ui.lane, black keys 1..8 pick it)
- *   D5 DOUBLE E5 HALF                                    LEN x2 / half (1.5.5, below)
+ * AUTOMATION). Included by ui_layer.c. (Skiff 1.3) EUCLID, DOUBLE and HALF from Felucca 1.5.5. The keys (TL_*,
+ * tool_of_key; design/key-actions R5: an octave a row, the master map's arrows and DELETE):
+ *   F3 REVERSE G3 RANDOM A3 COOK B3 BEAT (DRUM) C4 EUCLID D4 DOUBLE E4 HALF   the whole sequence (EUCLID: 1.5.5,
+ *                                                                             below; DOUBLE: LEN x2, HALF: half)
+ *   F4 CLEAR  G4 REVERSE  A4 FILL  B4 RANDOM                                  the selected lane (DRUM: ui.lane, black
+ *                                                                             keys 1..8 pick it)
+ *   MONO POLY (C#5 D#5) SHIFT < >, G5 CLEAR                                   the whole sequence
  * Each works on the selected track's steps 1..LEN (the steps past LEN stay) and is one undo: SAVE held swaps back
  * the copy taken just before it (ui.c undo, UNDO_PAT; unlike a load the track's automation stays), so after a few
  * COOKs SAVE held takes back the last one only; the layer's OCT- puts back the track as the layer opened (tl_put_back:
@@ -22,7 +23,17 @@ static uint32_t tl_rnd(uint32_t n) { return n ? rng() % n : 0u; }
 static int tl_gate(const step_t *s) { return s->time == ST_NOTE && s->n && step_ties(s) != (1u << s->n) - 1u; }   /* ((2.0)
                                                     * a note starts there: one whose notes all go on is a tie) */
 static uint32_t tl_lane(const step_t *s, uint32_t l) { return (step_lanes(s) >> l) & 1u; }
-/* place p's action is there for this track (the lane row and BEAT: DRUM only) */
+/* key k's tool (TL_N: none) */
+static uint32_t tool_of_key(uint32_t k)
+{
+    static const uint8_t W[16] = {TL_REV, TL_RANDOM, TL_COOK, TL_BEAT, TL_EUCLID, TL_DOUBLE, TL_HALF, TL_LCLR, TL_LREV,
+                                  TL_LFILL, TL_LRND, TL_N, TL_N, TL_N, TL_N, TL_CLEAR};
+    uint32_t p = key_place(k);
+    if (!key_black(k))
+        return W[p & 15u];
+    return p == 8u ? TL_LEFT : p == 9u ? TL_RIGHT : TL_N;   /* (MONO POLY) */
+}
+/* tool p is there for this track (the lane's and BEAT: DRUM only) */
 static int tl_cell(const track_t *t, uint32_t p)
 {
     return p < TL_N && (p < TL_BEAT || p == TL_EUCLID || p >= TL_DOUBLE || drum_track(t));
