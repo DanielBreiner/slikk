@@ -135,7 +135,7 @@ static const param_desc_t TP[P_COUNT] = {
     [P_DLY] = PD("DELAY", F_PCT, 0, 127, 0),
     [P_REV] = PD("REVERB", F_PCT, 0, 127, 0),
     [P_VOICE] = PE("VOICE", N_VOICE, 0),
-    [P_GLIDE] = PD("GLIDE", F_TIME, 0, 127, 0),
+    [P_GLIDE] = PD("GLIDE", F_TIMEOFF, 0, 127, 0),
     [P_GLMODE] = PE("GL MODE", N_GLMODE, 0),
     [P_PRIO] = PE("PRIORITY", N_PRIO, 0),
     [P_ALLOC] = PE("ALLOC", N_ALLOC, 0),
@@ -386,6 +386,12 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
         }
         *unit = "%";
         break;
+    case F_TIMEOFF:
+        if (!v) {
+            str_cpy(val, "OFF", 6);
+            break;
+        }
+        /* fall through */
     case F_TIME: {
         uint32_t ms10 = TIME_MS_X10[v & 127];
         if (ms10 < 100u) {

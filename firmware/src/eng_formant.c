@@ -229,7 +229,7 @@ static const engine_t ENG_FORMANT = {
     .edit = {
         {"VOWEL", 0, 0, 127, 0, F_INT, 0},
         {"VOWEL2", 0, 0, 127, 64, F_INT, 0},
-        {"TALK", 0, 0, 127, 0, F_TIME, 0},
+        {"TALK", 0, 0, 127, 0, F_TIMEOFF, 0},
         {"PITCH", 0, -12, 12, 0, F_SEMI, 0},
         {"BUZZ", 0, 0, 127, 64, F_PCT, 0},
         {"BREATH", 0, 0, 127, 10, F_PCT, 0},
