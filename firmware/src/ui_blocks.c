@@ -286,8 +286,26 @@ static int face_has(const aafont_t *f, const char *s)   /* every glyph of s in a
     return 1;
 }
 
+/* the face a tile sets val (and its unit) in: 0 V, 1 M, 2 S (as draw_column_blocks picks it) */
+static const char *blk_label;                         /* the card's label (draw_column): "BPM 124 BPM" draws no unit */
+static uint32_t blk_face(const char *val, const char *unit)
+{
+    int32_t ub[4] = {0, 0, 0, 0}, vr = COL_W - BK_L - BK_R;
+    if (blk_label && str_eq(unit, blk_label))
+        unit = "";
+    if (unit[0]) {
+        text_ink(&AF_S, unit, ub);
+        vr -= ub[2] - ub[0] + BK_GAP;
+    }
+    if (face_has(&AF_V, val) && ink_w(&AF_V, val) <= vr)
+        return 0u;
+    return ink_w(&AF_M, val) <= vr ? 1u : 2u;
+}
+
+/* minface: ((the review's P4) the face the knob's widest value needs (span_face over blk_face), so turning it never
+ * changes the value's size; 0 when the card has no span (its value's own face) */
 static void draw_column_blocks(uint32_t c, const char *label, const char *val, const char *unit, uint16_t vc,
-                               int32_t ratio, uint32_t icon, int hot, int mot, int32_t kid)
+                               int32_t ratio, uint32_t icon, int hot, int mot, int32_t kid, uint32_t minface)
 {
     uint16_t fill = hot ? T_ACCENT : T_SURF;
     uint32_t tk = icon - ICON_TRK < NTRK ? icon - ICON_TRK : song.sel;   /* whose card: a cushion's track, else the selected */
@@ -329,8 +347,10 @@ static void draw_column_blocks(uint32_t c, const char *label, const char *val, c
             text_ink(&AF_S, unit, ub);
             vr -= ub[2] - ub[0] + BK_GAP;
         }
-        if (!face_has(vf, val) || ink_w(vf, val) > vr)
+        if (minface >= 1u || !face_has(vf, val) || ink_w(vf, val) > vr)
             vf = &AF_M;
+        if (minface >= 2u)
+            vf = &AF_S;
         if (vf == &AF_M && ink_w(vf, val) > vr)
             vf = &AF_S;
         text_ink(vf, val, vb);

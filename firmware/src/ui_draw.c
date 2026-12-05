@@ -307,6 +307,7 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
     const aafont_t *vf = &AF_M;
     uint32_t n, kn;
     int32_t kid = kc_tag(val, &kn);
+    card_span_t sp = card_span;                         /* ((the review's P4) this card's span, taken) */
     card_span.fn = 0;
     fmt_named = 0;                                      /* (params.c: a name, for this card only) */
     card_mot_next = 0;                                  /* (the same: MOTION, this card only) */
@@ -362,7 +363,8 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
             ui.roll[c].from[0] = 0;
         str_cpy(ui.col[c], key, sizeof ui.col[c]);
         if (blocks) {
-            draw_column_blocks(c, label, val, unit, vc, ratio, icon, hot, mot, kid);
+            blk_label = label;                              /* (a unit the label says is not drawn: not measured) */
+            draw_column_blocks(c, label, val, unit, vc, ratio, icon, hot, mot, kid, sp.fn ? span_face(c, &sp, blk_face) : 0u);
             return;
         }
         cv_begin(COL_W, COL_H, T_BG);
