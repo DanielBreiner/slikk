@@ -545,7 +545,7 @@ static void take_commit(uint32_t k)
     }
     if (mine || j || tied) {                          /* ((2.0, #44) a chain's other parts only: this one as it is) */
         undo.keep = 0;                                /* its own undo copy: SAVE held puts back steps and automation */
-        undo_label = "TAKE";
+        undo_label = "FREE TAKE";   /* ((P7) */
         load_begin(t, UNDO_PAT);                      /* (which drops the track's automation: put back, as a take */
         if (motion_replace_track(t, &undo.motion_backup))   /* adds to what is there) */
             full = 1;
@@ -583,9 +583,9 @@ static void take_commit(uint32_t k)
         ui.take_t = TB_FRAMES;
         return;
     }
-    str_cpy(b, "TAKE T", sizeof b);
-    b[6] = (char)('1' + k % NTRK);
-    b[7] = 0;
+    str_cpy(b, "FREE TAKE T", sizeof b);              /* ((the review's P7) the feature's one name */
+    b[11] = (char)('1' + k % NTRK);
+    b[12] = 0;
     if (take_lost[k % NTRK] > from || full)          /* ((fork) kept, but not all: said with it) */
         ui_warn(b, take_lost[k % NTRK] > from ? "ITS START LOST" : "AUTOMATION FULL");
     else {

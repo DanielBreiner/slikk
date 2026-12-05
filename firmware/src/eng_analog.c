@@ -210,7 +210,7 @@ static const preset_t ANALOG_PRESETS[] = {
 
 static const engine_t ENG_ANALOG = {
     .name = "ANALOG",
-    .page_title = {"OSC", "FLT"},
+    .page_title = {"OSC", "FILTER"},
     .edit = {
         {"WAVE", N_ANALOG_WAVE, 0, 6, 0, F_ENUM, 0},   /* ((1.3) SYNC SUB appended) */
         {"DETUNE", 0, 0, 127, 10, F_INT, U_CT},

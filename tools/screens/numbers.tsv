@@ -33,9 +33,12 @@ T	shift_analog_env	2.1.2
 T	scene_env	2.1.3
 T	scene_shift_env	2.1.4
 S	fam1	page:ENV 2	2.2
-T	page_analog_env_2	2.2.1
-T	shift_analog_env_2	2.2.2
-T	scene_env_2	2.2.3
+T	page_analog_mod_env	2.2.1
+T	shift_analog_mod_env	2.2.2
+S	fam1	page:MOD ENV	2.3
+T	page_analog_mod_env	2.3.1
+T	shift_analog_mod_env	2.3.2
+T	scene_env_2	2.3.3
 S	fam2	page:LFO	3.1
 T	page_analog_lfo	3.1.1
 T	shift_analog_lfo	3.1.2

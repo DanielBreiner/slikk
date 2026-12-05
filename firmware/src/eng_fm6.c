@@ -408,7 +408,7 @@ static const engine_t ENG_FM6 = {
     .name = "FM6",
     .page_title = {"OPS", "PATCH"},
     .edit = {
-        {"ALGO", N_FM6_ALG, 0, 32, 0, F_INT, 0},
+        {"ALGORITHM", N_FM6_ALG,   /* ((P7) the knob's printed name; the card says ALGO */ 0, 32, 0, F_INT, 0},
         {"FEEDBACK", 0, -7, 7, 0, F_INT, 0},
         {"MOD LVL", 0, -64, 63, 0, F_BIPCT, 0},
         {"RATIO", 0, -16, 16, 0, F_INT, 0},

@@ -39,7 +39,7 @@ static const char *const N_ORDER[] = {"NOTE", "PLAYED"};
 static const char *const N_LSYNC[] = {"OFF", "4BAR", "2BAR", "1/1", "1/2", "1/4", "1/8", "8T", "1/16", "16T", "1/32"};
 static const char *const N_LTRIG[] = {"NOTE", "FREE"};
 static const char *const N_LPOL[] = {"BI", "UNI"};
-static const char *const N_ITYPE[] = {"OFF", "SOFT", "HARD", "FOLD", "FUZZ", "CRUSH", "PHASR", "FLANG", "CHOR",
+static const char *const N_ITYPE[] = {"OFF", "SOFT", "HARD", "FOLD", "FUZZ", "CRUSH", "PHASER", "FLANGER", "CHORUS",   /* ((P7) whole words */
                                       "FILTR"};   /* ((2.5, the user's 6B) appended: stored) */
 /* the INSERT's CRUSH: BITS 1..16 and RATE (the held sample's rate, fx.c INS_HOLD) over the range in 16 even parts */
 /* (Skiff 1.3, from Felucca 1.5's #175) ENV SYNC (voice.c esync_coef): ATK DEC REL as note values of the tempo, shortest
@@ -80,7 +80,7 @@ static const char *const N_SLDIV[] = {"1/8", "1/16", "1/32", "8T", "16T", "32T"}
 /* modulation matrix (mod.c): sources, destinations (E1..E8 = P_E0..P_E7: shown with the engine's labels) */
 static const char *const N_MSRC[] = {"OFF", "LFO", "ENV", "VEL", "KEY", "RAND", "MODW", "AT", "EXPR", "ENV2",
                                     "S&H", "SLEW"};   /* ((phase 9) ENV2; (1.3) S&H SLEW) */
-static const char *const N_MDST[] = {"OFF", "PITCH", "CUT", "SHP", "AMP", "PAN", "DIST", "CHO", "DLY", "REV", "RATE",
+static const char *const N_MDST[] = {"OFF", "PITCH", "CUT", "SHP", "AMP", "PAN", "DRIVE", "CHO", "DLY", "REV", "RATE",
                                      "VIB", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8",
                                      "DEPTH", "VEL", "TIME"};   /* ((1.3) the LFO's depth; at a note: VEL, TIME) */
 static const char *const N_ENGNAME[] = {"ANALOG", FELUCCA_FM4 ? "DIGITAL" : "-", "PHASE", "LOFI", "SAMPLE", "VOICE", "TRIO", "WHEEL", "GRAIN", "PHYS",
@@ -130,7 +130,7 @@ static const param_desc_t TP[P_COUNT] = {
     [P_SDIV] = PE("DIV", N_DIV, 2),
     [P_SSWING] = PD("SWING", F_PCT, 0, 100, 0),
     [P_SGATE] = PD("GATE", F_PCT, 1, 127, 127),   /* ((2.0) a note 1 STEP by default: NOTES' LENGTH; 64 before) */
-    [P_DIST] = PD("DIST", F_PCT, 0, 127, 0),
+    [P_DIST] = PD("DRIVE",   /* ((the review's P7) the DRIVE page's word, not DIST */ F_PCT, 0, 127, 0),
     [P_CHOR] = PD("CHORUS", F_PCT, 0, 127, 0),
     [P_DLY] = PD("DELAY", F_PCT, 0, 127, 0),
     [P_REV] = PD("REVERB", F_PCT, 0, 127, 0),
@@ -246,7 +246,7 @@ static const param_desc_t GP[G_COUNT] = {
 static const param_desc_t INS_DESC[4][3] = {
     {PU("DRIVE", F_PCT, 64, 0, 0), PU("TONE", F_CUTOFF, 96, 0, 0), PU("LEVEL", F_DB, 96, 0, 0)},
     {PU("BITS", F_INT, 64, N_IBITS, 0), PU("RATE", F_INT, 96, N_IRATE, U_HZ), PU("LPF", F_CUTOFF, 96, 0, 0)},
-    {PU("RATE", F_LFOHZ, 64, 0, 0), PU("DEPTH", F_PCT, 96, 0, 0), PU("FDBK", F_PCT, 96, 0, 0)},
+    {PU("RATE", F_LFOHZ, 64, 0, 0), PU("DEPTH", F_PCT, 96, 0, 0), PU("FEEDBACK", F_PCT, 96, 0, 0)},
     {PU("CUTOFF", F_CUTOFF, 64, 0, 0), PU("RES", F_PCT, 32, 0, 0), PU("SHAPE", F_SHAPE, 0, 0, 0)},
 };
 #undef PU
@@ -555,7 +555,7 @@ typedef struct {
  * top row) and LANES 2 (R6: one LANES page) are gone */
 static const page_t PAGES[] = {
     {"ENV", FAM_ENV, SC_TRACK, GR_ADSR, {P_ATK, P_DEC, P_SUS, P_REL}},
-    {"ENV 2", FAM_ENV, SC_TRACK, GR_ADSR, {P_EG2_ATK, P_EG2_DEC, P_EG2_SUS, P_EG2_REL}},   /* (Skiff phase 9) MOD's ENV2 */
+    {"MOD ENV", FAM_ENV,   /* ((P7) a second envelope, for MOD: "X 2" is a second page */ SC_TRACK, GR_ADSR, {P_EG2_ATK, P_EG2_DEC, P_EG2_SUS, P_EG2_REL}},   /* (Skiff phase 9) MOD's ENV2 */
     {"LFO", FAM_LFO, SC_TRACK, GR_LFO, {P_LRATE, P_LWAVE, P_LPHASE, P_LFADE}},
     {"LFO 2", FAM_LFO, SC_TRACK, GR_LFO, {P_LSYNC, P_LTRIG, P_LPOL, P_ESYNC}},   /* (1.3, #16) SYNC TRIG POLARITY; (2.0)
                                                                                * ENV SYNC, ENV DEST's of before */
@@ -649,12 +649,12 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
         *valp = 0;
         return 0;
     }
-    if (pg->graph == GR_FXDLY || pg->graph == GR_FXREV) {   /* (2.5) FX > DELAY, REVERB: KNOB 1 the track's send, */
-        static const param_desc_t SEND = PD("SEND", F_PCT, 0, 127, 0);   /* named as such; 2..4 the bus's own */
+    if (pg->graph == GR_FXDLY || pg->graph == GR_FXREV) {   /* (2.5) FX > DELAY, REVERB: KNOB 1 the track's send;
+                                                       * ((the review's P7) named after its bus, as on FX and MIXER) */
         if (slot)
             return *valp = &song.g[id], &GP[id];
         *valp = &TSEL->p[id];
-        return &SEND;
+        return &TP[id];
     }
     if (pg->scope == SC_STEP || pg->scope == SC_TRK) {
         *valp = 0;

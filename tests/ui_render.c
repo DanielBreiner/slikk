@@ -1097,7 +1097,7 @@ static void setup(int s)
         }
         break;
     case S_ENV2: TSEL->p[P_EG2_ATK] = 30; TSEL->p[P_EG2_DEC] = 70; TSEL->p[P_EG2_SUS] = 40; TSEL->p[P_EG2_REL] = 60;
-        go_title("ENV 2"); break;
+        go_title("MOD ENV"); break;
     case S_LANES_TUNE: drum(0); go_title("LANES"); ui.lane = 1; TSEL->p[P_LTUNE0 + 1] = 80; TSEL->p[P_LDECAY0 + 1] = -24;
         ui.hot_col = 2; ui.hot_t = 30; break;
     case S_REVERB_HALL: go_page(GR_REVERB); song.g[G_RTYPE] = 2; ui.hot_col = 0; ui.hot_t = 30; break;

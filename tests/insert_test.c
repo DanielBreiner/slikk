@@ -349,7 +349,7 @@ static void test_pages_stored(void)
     ok &= str_eq(track_desc(t, P_IA)->label, "BITS") && str_eq(track_desc(t, P_IC)->label, "LPF");
     t->p[P_ITYPE] = IT_CHORUS;
     ok &= str_eq(track_desc(t, P_IA)->label, "RATE") && str_eq(track_desc(t, P_IB)->label, "DEPTH") &&
-          str_eq(track_desc(t, P_IC)->label, "FDBK");
+          str_eq(track_desc(t, P_IC)->label, "FEEDBACK");
     go_title("INSERT"); frame();
     ok &= cur_page()->id[0] == P_ITYPE && cur_page()->id[3] == P_IC && cur_page()->graph == GR_INS;
     {   /* ((2.5) PRESETS on INSERT: its MIX, INSERT 2's page before (gone); the sound stays */

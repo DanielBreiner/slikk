@@ -278,6 +278,7 @@ strip:
 static const char *const CARD_SHORT[][2] = {
     {"VELOCITY", "VELO"}, {"FEEDBACK", "FDBK"}, {"PRIORITY", "PRIO"}, {"QUANTIZE", "QUANT"}, {"POLARITY", "POLAR"},
     {"ENV SYNC", "ENV SYN"}, {"KEY SYNC", "KEY SYN"}, {"COUNT-IN", "CNT-IN"}, {"CLICK LVL", "CLK LVL"},
+    {"ALGORITHM", "ALGO"},
 };
 static const char *card_short(const char *label)
 {

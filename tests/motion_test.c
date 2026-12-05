@@ -911,7 +911,7 @@ static int take_said(int partial)
 {
     return (ui.take_t && !take_box.kind && take_box.trk == 0u &&
             str_eq(take_box.title, partial ? "TAKE PARTIAL" : "TAKE KEPT")) ||
-           str_eq(ui.msg, partial ? "TAKE T1 PARTIAL" : "TAKE T1");
+           str_eq(ui.msg, partial ? "FREE TAKE T1 PARTIAL" : "FREE TAKE T1");
 }
 static int takes(void)
 {

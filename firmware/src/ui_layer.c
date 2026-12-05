@@ -1300,7 +1300,7 @@ static void layer_cards(uint32_t l)
     } else if (l == LAYER_EDIT) {
         engine_columns();
     } else if (l == LAYER_PERF) {                       /* (Skiff) the throws as the B mockup shows them: how far */
-        static const char *const TL[4] = {0, "REVERB", "DELAY", "DIST"};   /* each is out now (+0 at rest, in the knob's */
+        static const char *const TL[4] = {0, "REVERB", "DELAY", "DRIVE"};   /* each is out now (+0 at rest, in the knob's */
         for (c = 0; c < 4u; c++) {                      /* steps), the gauge from its middle; KNOB 1 the sound's own */
             uint32_t id = throw_id(TSEL, c);            /* label (throw.c) */
             const param_desc_t *d = track_desc(TSEL, id);

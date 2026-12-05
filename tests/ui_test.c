@@ -7430,7 +7430,7 @@ static int test_bpm_lock(void)
         ui.msg_t = 0; fm1_ms += 1200u;
         b0 = song.g[G_BPM];
         turn(EN_SELECT, 1);
-        ok &= str_eq(cur_page()->title, i ? "FEEL" : "ENV 2") && song.g[G_BPM] == b0 && !ui.msg_t && !ui.bpm_t;
+        ok &= str_eq(cur_page()->title, i ? "FEEL" : "MOD ENV") && song.g[G_BPM] == b0 && !ui.msg_t && !ui.bpm_t;
     }
     bad += check("(Skiff phase 8) BPM LOCK ON: on a page SELECT turns the pages (ENV 2, FEEL), no tempo, no message", ok);
 
@@ -8452,7 +8452,7 @@ static int test_u4(void)
 static int test_u5(void)
 {
     static const char *const T[] = {"MOD", "VOICE", "VOICE 2", "EDIT 1", "EDIT 2", "DELAY", "REVERB",
-                                    "CHORUS", "GLOBAL", "ARP", "ARP 2", "ENV 2", "DRIVE"};
+                                    "CHORUS", "GLOBAL", "ARP", "ARP 2", "MOD ENV", "DRIVE"};
     int bad = 0, ok = 1;
     uint32_t i, h;
     smap_t m[12];
@@ -8772,9 +8772,9 @@ static int test_select_pages(void)
     b0 = song.g[G_BPM];
     ui.msg_t = 0;
     turn(EN_SELECT, 1);
-    ok = str_eq(cur_page()->title, "ENV 2");                         /* ((Skiff phase 9) ENV 2; (2.0) ENV DEST: MOD) */
+    ok = str_eq(cur_page()->title, "MOD ENV");                         /* ((Skiff phase 9) ENV 2; (2.0) ENV DEST: MOD) */
     turn(EN_SELECT, 1);
-    ok &= str_eq(cur_page()->title, "ENV 2");                        /* (the last: no wrap) */
+    ok &= str_eq(cur_page()->title, "MOD ENV");                        /* (the last: no wrap) */
     turn(EN_SELECT, -2);
     ok &= str_eq(cur_page()->title, "ENV");
     turn(EN_SELECT, -1);
@@ -9017,10 +9017,10 @@ static int test_blocks(void)
     ok &= lg_px(TB_X + TB_W - 4, Y_GRAPH + TB_Y + 4) == T_TEXT;   /* the white box over the panel */
     undo_step(0);                                      /* SAVE held: the take undone, the undo box in its place */
     frame();
-    ok &= ui.take_t && take_box.kind == 1u && str_eq(take_box.title, "UNDO TAKE") && str_eq(take_box.line, "1 OF 1 UNDONE") &&
+    ok &= ui.take_t && take_box.kind == 1u && str_eq(take_box.title, "UNDO FREE TAKE") && str_eq(take_box.line, "1 OF 1 UNDONE") &&
           ui.undo_w && !ui.msg_t && lg_px(TB_X + TB_W - 4, Y_GRAPH + TB_Y + 4) == T_TEXT;
     ui.take_t = ui.undo_w = 0;
-    bad += check("BLOCKS TAKE box: over the panel, the header quiet, 1 NOTE; undo: the undo box (UNDO TAKE, 1 OF 1 UNDONE)", ok);
+    bad += check("BLOCKS TAKE box: over the panel, the header quiet, 1 NOTE; undo: the undo box (UNDO FREE TAKE, 1 OF 1 UNDONE)", ok);
 
     /* the dialog: CANCEL filled, the action outlined in REC */
     confirm_open(CF_CLEAR_SEQ, 0); frame();
@@ -9807,7 +9807,7 @@ static int test_p9_pages(void)
     bad += check("(phase 9) FX > DRIVE after FX: KNOB 2 TYPE (FOLD after two), KNOB 3 TONE",
                  ok && TSEL->p[P_DTYPE] == 2 && TSEL->p[P_DTONE] == -5);
     for (i = 0; i < NPAGES; i++)
-        if (str_eq(PAGES[i].title, "ENV 2"))
+        if (str_eq(PAGES[i].title, "MOD ENV"))
             e2 = i;
     ok = e2 < NPAGES && str_eq(PAGES[e2 - 1u].title, "ENV") && PAGES[e2].graph == GR_ADSR && page_visible(e2);
     set_engine_of(TSEL, ENGI_DRUM);

@@ -311,9 +311,9 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
 
 static const engine_t ENG_SAMPLE = {
     .name = "SAMPLE",
-    .page_title = {"SET", "TONE"},
+    .page_title = {"SOURCE", "TONE"},
     .edit = {
-        {"SET", SMP_ALL_NAMES, 0, SMP_PICK_MAX, 0, F_ENUM, 0},
+        {"SOURCE", SMP_ALL_NAMES, 0, SMP_PICK_MAX, 0, F_ENUM, 0},
         {"PITCH", 0, -24, 24, 0, F_SEMI, 0},
         {"BITS", 0, 0, 127, 0, F_INT, 0},
         {"LOOP", N_ONOFF_E, 0, 1, 1, F_ENUM, 0},
