@@ -1830,6 +1830,7 @@ static void tl_view(uint32_t total, uint32_t cb, int pos, uint32_t at, uint32_t 
     *wn = z * 192u;
 }
 typedef struct { uint32_t at, len, reps, sh; uint8_t e0, e1, rest; } tl_clip_t;   /* ((fork) sh: END's, bank.c ent_sh48) */
+#define TL_MARK 6                                     /* ((the review's P5) the SOUND and END corners: 6 px (4 px went unseen) */
 #define TL_CEND(c) ((c)->at + (c)->len * (c)->reps - (c)->sh)   /* where clip c ends */
 /* track k's clips in time (48ths of a quarter; a bar 192), at most NENT; *end where its list ends */
 static uint32_t tl_clips(uint32_t k, tl_clip_t *c, uint32_t *end)
@@ -1978,12 +1979,12 @@ static void graph_song_tl(void)
                         cv_rect(xj, y + h - 4, 1, 4, on ? T_INK : col);
                 }
                 for (r = c->e0; r <= c->e1; r++)     /* an entry with a sound (K2 > SOUND): its start's top left
-                                                      * corner cut, a 4 px step to the ground (the tiles' mark) */
+                                                      * corner cut, a TL_MARK px step to the ground (the tiles' mark) */
                     if (lists.snd[k][r][0]) {
                         int32_t xs = TL_X(c->at + ent_at48(k, r) - ent_at48(k, c->e0)), q;
-                        for (q = 0; q < 4 && xs + q < x + w; q++)
+                        for (q = 0; q < TL_MARK && xs + q < x + w; q++)
                             if (xs + q >= x)
-                                cv_rect(xs + q, y, 1, 4 - q, T_BG);
+                                cv_rect(xs + q, y, 1, TL_MARK - q, T_BG);
                     }
                 pat_num(s, ent_pat(k, c->e0));
                 if (c->e1 > c->e0 && ent_pat(k, c->e1) != PAT_NONE) {
@@ -2009,8 +2010,8 @@ static void graph_song_tl(void)
                 if (c->sh && TL_X(TL_CEND(c)) <= TL_X1) {   /* ((fork) END: its end's top right corner cut, the
                                                       * sound mark's mirror: it stops part-way) */
                     int32_t q;
-                    for (q = 0; q < 4 && x + w - 1 - q >= x; q++)
-                        cv_rect(x + w - 1 - q, y, 1, 4 - q, T_BG);
+                    for (q = 0; q < TL_MARK && x + w - 1 - q >= x; q++)
+                        cv_rect(x + w - 1 - q, y, 1, TL_MARK - q, T_BG);
                 }
                 if (lw)
                     cv_text_on(x + 3, y + 1 + CAP_IN(S, h - 1), &AF_S, s, ink, fill);
