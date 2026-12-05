@@ -647,7 +647,7 @@ static const engine_t ENG_SLICE = {
         {"MODE", N_SLC_MODE, 0, 2, 0, F_ENUM, 0},
         {"RVRS", N_SLC_REV, 0, 1, 0, F_ENUM, 0},
         {"DECAY", 0, 0, 127, 127, F_TIME, 0},
-        {"CUTOFF", 0, 0, 127, 127, F_INT, 0},
+        {"CUTOFF", 0, 0, 127, 127, F_PCT, 0},   /* ((the review's P2) a share, as SAMPLE's */
     },
     .presets = SLICE_PRESETS,
     .npresets = NELEM(SLICE_PRESETS),

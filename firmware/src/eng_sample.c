@@ -317,7 +317,8 @@ static const engine_t ENG_SAMPLE = {
         {"PITCH", 0, -24, 24, 0, F_SEMI, 0},
         {"BITS", 0, 0, 127, 0, F_INT, 0},
         {"LOOP", N_ONOFF_E, 0, 1, 1, F_ENUM, 0},
-        {"CUTOFF", 0, 0, 127, 127, F_INT, 0},
+        {"CUTOFF", 0, 0, 127, 127, F_PCT, 0},   /* ((the review's P2) a share, not a bare 127: its one-pole has no Hz
+                                                 * scale (ANALOG's F_CUTOFF would say a wrong one) */
         {"-", 0, 0, 0, 0, F_INT, 0},
         {"DRIVE", 0, 0, 127, 0, F_PCT, 0},
         {"-", 0, 0, 0, 0, F_INT, 0},
