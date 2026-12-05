@@ -1,8 +1,8 @@
 diff --git a/firmware/src/ui_blocks.c b/firmware/src/ui_blocks.c
-index 66b2430..00af4fc 100644
+index 66b2430..aba7ff7 100644
 --- a/firmware/src/ui_blocks.c
 +++ b/firmware/src/ui_blocks.c
-@@ -120,6 +120,57 @@ static int head_nosample(void) { uint32_t c; return snd_missing(TSEL, &c) != 0;
+@@ -120,6 +120,96 @@ static int head_nosample(void) { uint32_t c; return snd_missing(TSEL, &c) != 0;
  /* ((the review's P5, the user's pick) BPM LOCK OFF on HOME: SELECT turns the tempo there, the unusual state (LOCK ON is
   * the default, so it is the one marked, not ON) */
  static int head_bpm_free(void) { return ui.home && !song.g[G_CLOCK] && !(ui_prefs & PREF_BPM_LOCK); }
@@ -57,10 +57,49 @@ index 66b2430..00af4fc 100644
 +    x = cv_text(x, HEAD_MY, &AF_M, a, c);
 +    return cv_text(x + 1, HEAD_MY + AF_M.asc - AF_S.asc, &AF_S, b, T_MID);
 +}
++/* (8, 9, 10: the owner's idea) the loop as a segmented line, as the song timeline: a segment a bar (a song's: a
++ * segment an entry, the strip's notches); filled up to the bar playing (part: the bar playing filled to its beat);
++ * too many bars for a 1 px gap each: one continuous line */
++static void hv_line(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t pos, uint32_t len, int32_t sk, int part,
++                    uint16_t on, uint16_t now)
++{
++    uint32_t bars, b, f0, f1, j, e;
++    if (!len)
++        return;
++    bars = (len + 191u) / 192u;
++    b = pos / 192u;
++    f0 = b * 192u;                                    /* the bar playing: from f0 to f1 */
++    f1 = part ? f0 + (pos % 192u) / 48u * 48u + 48u : f0 + 192u;
++    if (f1 > len) f1 = len;
++    cv_rect(x, y, w, h, T_LINE);
++    cv_rect(x, y, (int32_t)((uint32_t)w * f0 / len), h, on);
++    cv_rect(x + (int32_t)((uint32_t)w * f0 / len), y, (int32_t)((uint32_t)w * f1 / len) - (int32_t)((uint32_t)w * f0 / len), h, now);
++    if (sk >= 0) {
++        for (e = 0; e + 1u < NENT; e++)
++            if (ent_len48((uint32_t)sk, e) && (j = (uint32_t)w * ent_at48((uint32_t)sk, e + 1u) / len) > 0u && j < (uint32_t)w)
++                cv_rect(x + (int32_t)j, y, 1, h, T_BG);
++    } else if ((uint32_t)w / bars >= 3u)
++        for (j = 1; j < bars; j++)
++            cv_rect(x + (int32_t)((uint32_t)w * j * 192u / len), y, 1, h, T_BG);
++}
++/* (10) the pips, shorter, a line under them */
++static int32_t hv_pips_lo(int32_t x, int32_t beat, int hit)
++{
++    int32_t i;
++    for (i = 0; i < 4; i++) {
++        int32_t w = i ? 5 : 7, h = i ? 6 : 10, y = 4 + (10 - h) / 2;
++        uint16_t c = beat < 0 || i > beat ? T_DIM : seq_counting() ? T_ACCENT : T_TEXT;
++        if (hit && (i == beat || beat == 0) && !seq_counting())
++            c = T_ACCENT;
++        cv_rect(x, y, w, h, c);
++        x += w + 3;
++    }
++    return x;
++}
  static void draw_head_blocks(void)
  {
      const track_t *t = TSEL;
-@@ -161,13 +212,71 @@ static void draw_head_blocks(void)
+@@ -161,13 +251,91 @@ static void draw_head_blocks(void)
            (mark ? str_hash(3u + song.sel, mk) : 0u) + project_mark() * 104729u +
            (uint32_t)ui.clk_wait * 0x51u + (uint32_t)head_bpm_free() * 0x9E37u + (uint32_t)song.g[G_CLOCK] * 0x3Bu + (uint32_t)head_nosample() * 0x2E5u +
            (s_n ? s_n * 31u + 240u * s_at / s_n * 7919u + s_k : 0u);
@@ -102,6 +141,26 @@ index 66b2430..00af4fc 100644
 +                int32_t px = hv_pips(HB_POS_X + 1, bt, hit) + 3;
 +                hv_loop(&lp, &ll);
 +                bx = s_n || ll > 192u ? hv_count(px + 3, s_n, s_at, song.playing ? T_TEXT : T_MID) + 8 : px + 3;
++            } else if (hv >= 8) {                      /* the segmented line */
++                uint32_t lp, ll;
++                int32_t sk = s_n ? (int32_t)s_k : -1;
++                uint16_t on = song.playing ? T_THEME : T_MID, now = on;
++                if (s_n) lp = s_at, ll = s_n; else hv_loop(&lp, &ll);
++                if (hv == 8) {                         /* pips, then the line (more than a bar) */
++                    int32_t px = hv_pips(HB_POS_X + 1, bt, hit) + 3;
++                    if (ll > 192u) hv_line(px + 3, 10, 28, 4, lp, ll, sk, 0, on, now), px += 3 + 28 + 3;
++                    bx = px + 3;
++                } else if (hv == 9) {                  /* the line alone: the bar playing fills by the beat */
++                    if (seq_counting()) lp = (uint32_t)(bt < 0 ? 0 : bt) * 48u, ll = 192u, on = now = T_ACCENT, sk = -1;
++                    else if (song.playing && hit) now = T_ACCENT;
++                    if (!song.playing && !seq_counting()) lp = 0u, now = T_LINE;
++                    hv_line(HB_POS_X + 1, 9, 40, 6, lp, ll ? ll : 192u, sk, 1, on, now);
++                    bx = HB_POS_X + 1 + 40 + 7;
++                } else {                               /* 10: shorter pips, the line under them */
++                    int32_t px = hv_pips_lo(HB_POS_X + 1, bt, hit);
++                    if (ll > 192u) hv_line(HB_POS_X + 1, 17, px - 3 - (HB_POS_X + 1), 2, lp, ll, sk, 0, on, now);
++                    bx = px + 3;
++                }
 +            } else if (hv == 4)
 +                bx = HB_POS_X + 2;
 +            else {                                     /* 5, 6: bar.beat; 5: the transport's since PLAY */
@@ -134,7 +193,7 @@ index 66b2430..00af4fc 100644
      if (ui.msg_t && !ui.bpm_t) {                      /* ((the relayout) a message: the whole line from the play state
                                                         * to the battery, the position and the BPM hidden while it shows */
          draw_battery(HEAD_BAT_X);
-@@ -175,13 +284,14 @@ static void draw_head_blocks(void)
+@@ -175,13 +343,14 @@ static void draw_head_blocks(void)
          goto strip;
      }
      GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
@@ -151,7 +210,7 @@ index 66b2430..00af4fc 100644
      GFX_HOOK_ALIGN(0, 0, 0, HEAD_MY + AF_M.asc, AL_B, "BPM on its value's baseline");
      x = cv_text(x + 3, HEAD_MY + AF_M.asc - AF_S.asc, &AF_S, song.g[G_CLOCK] ? (song.g[G_CLOCK] == 1 ? "USB" : "TRS") :
                  "BPM", ui.clk_wait ? T_REC : T_MID);  /* ((fork) the clock it follows; red: PLAY found no pulses */
-@@ -215,6 +325,14 @@ static void draw_head_blocks(void)
+@@ -215,6 +384,14 @@ static void draw_head_blocks(void)
          char h[16];                                     /* the octave or the song row before it while they matter */
          draw_battery(HEAD_BAT_X);
          str_cpy(h, head_title(pn), sizeof h);   /* ((U5) SHIFT's map) */
@@ -167,7 +226,7 @@ index 66b2430..00af4fc 100644
          if (h[0]) {
              GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
 diff --git a/tests/ui_render.c b/tests/ui_render.c
-index 3e6391a..7c8f9bd 100644
+index 3e6391a..71ba42e 100644
 --- a/tests/ui_render.c
 +++ b/tests/ui_render.c
 @@ -2538,6 +2538,74 @@ static int screens_out(const char *dir)
@@ -192,7 +251,7 @@ index 3e6391a..7c8f9bd 100644
 +        "bpm_turn", "msg", "notes_page", "oct_knob", "rec_other", "rec_long", "song_tl", "worst"};
 +    char d[600];
 +    uint32_t v, s;
-+    for (v = 0; v <= 7u; v++) {
++    for (v = 0; v <= 10u; v++) {
 +        hv = (int)v;
 +        snprintf(d, sizeof d, "%s/v%u", dir, (unsigned)v);
 +        for (s = 0; s < sizeof N / sizeof N[0]; s++) {

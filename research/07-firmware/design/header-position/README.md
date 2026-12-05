@@ -398,6 +398,70 @@ number. V6 is too loud.
 
 ---
 
+## 7b. The owner's idea: the count as a segmented line (V8, V9, V10)
+
+The owner's note on V3 and V3b: "3/4" reads like a time signature, and both counts are wide. Idea: draw the count as
+a dashed line, like the SONG timeline. A 4-bar loop is a line of 4 segments; on bar 3, three are filled.
+
+Three ways to place it were prototyped (looks 8, 9, 10 in [prototype.patch](prototype.patch)), with the same states as
+the other looks. The line uses the song timeline's colours: filled in THEME, empty in LINE, a 1 px gap at each bar.
+While a song plays, the segments are the song's entries, with the strip's notches. If a bar gets less than 3 px, the
+gaps are dropped and the line is a plain progress bar. Bars are rounded up, as for the count.
+
+![The line next to V3b](line-overview.png)
+
+*Real render, prototype. Rows: V3b, V8, V9, V10. Columns: the downbeat of a 1-bar loop, bar 3 of a 4-bar loop
+(recording), bar 5 of an 8-bar chain, HOME's widest header.*
+
+- **V8, pips + line.** V3b with the line in place of "3 OF 4" (28 x 4 px). It is about 20 px narrower than "3 OF 4"
+  and does not grow with the numbers. It still pushes the BPM about 34 px when the loop is longer than a bar.
+- **V9, the line alone.** No pips. A 40 x 6 px line; the bar playing fills beat by beat, and its new part flashes in
+  the accent. A 1-bar loop is one segment filling in four steps. Width is fixed and never changes. But the beat is
+  weak: in a 4-bar loop a beat is about 2 px of fill, and the downbeat's flash is a thin sliver.
+- **V10, the line under the pips.** The pips get shorter (10 and 6 px tall) and a 2 px line runs under them, the
+  pips' width (34 px). **No width beyond the pips**, in every state: the BPM sits where V1's does.
+
+![V10 beats](v10-pips-over-line-beats.png)
+
+*Real render, prototype V10.*
+
+![V10 states](v10-pips-over-line-states.png)
+
+*Real render, prototype V10.*
+
+![V8 states](v8-pips-line-states.png)
+
+*Real render, prototype V8.*
+
+![V9 beats](v9-line-only-beats.png)
+
+*Real render, prototype V9.*
+
+**What the line does better than the number**
+- Width: fixed and small; with V10 none at all. The long project name keeps more letters.
+- Nothing reads like a time signature or a DIV.
+- It looks like the song timeline and the song strip: one language for "where in the loop" and "where in the song".
+- "How much is left" reads as a shape at a glance, without reading digits; "the last bar" is the full line.
+- Redraws: the line changes once per bar, as the number does (8-9 header redraws per bar, as V3b).
+
+**What it does worse**
+- The exact bar is lost when there are many bars. Up to 8 the segments can be counted; 16 bars in 34 px are 2 px
+  each, so the line turns into a plain progress bar. "Bar 11 of 16" cannot be read, only "about two thirds".
+- A song is long (the timeline's example has 56 bars): its line shows entries and progress, not the bar. The SONG
+  page's "BAR 1 OF 8" would have to stay where the number matters.
+- V10's line is 2 px tall: it needs checking on the device's screen, at arm's length.
+- Count-in: the line has nothing to say (V10 and V8 show the pips filling, as V3b).
+
+**How it fits the rest of this document.** It is V2's idea (the loop as a line, a gap at each bar) made small and put
+next to the beat, instead of along the whole header's bottom, where it fought the song strip. It keeps V3's split:
+the pips are the clock, the line is the loop.
+
+**Suggested pick: V10**, with two rules. Loops of up to 8 bars show the segments. Longer loops and songs show the
+line as progress, and the exact number goes where it is needed: the SONG page keeps "BAR n OF N", and the recording
+topic decides if a long take needs its own number.
+
+---
+
 ## 8. Implementation sketch (V3b)
 
 **Files and functions**
@@ -451,7 +515,7 @@ number. V6 is too loud.
 | [make_sheets.py](make_sheets.py) | Builds every PNG here from `build/screens/ppm` and `build/design` |
 | [sheet.py](sheet.py) | Lays renders side by side with labels (a 5x7 font; PIL is not installed) |
 | `now-*.png` | Today |
-| `v1-*`..`v6-*`, `v3b-*`, `compare-*`, `v3-*screens.png` | The looks (look 7 in the patch is V3b) |
+| `v1-*`..`v10-*`, `v3b-*`, `compare-*`, `line-overview.png`, `v3-*screens.png` | The looks (look 7 in the patch is V3b; 8, 9, 10 the segmented line) |
 | [drawing-what-it-counts.svg](drawing-what-it-counts.svg) | The drawing in 2.4 |
 
 ```
