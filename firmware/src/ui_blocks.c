@@ -173,7 +173,11 @@ static void draw_head_blocks(void)
     GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
     cv_text(HB_POS_X, HEAD_MY, &AF_M, pos, song.playing ? T_TEXT : T_MID);
     GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
-    x = cv_text(HB_BPM_X, HEAD_MY, &AF_M, b, ui.bpm_t ? T_ACCENT : T_THEME);
+    if (ui.clk_wait)                                  /* ((the review's P5) PLAY found no pulses: WAIT in the BPM's
+                                                       * place, so the red "USB" after it reads as what it waits for,
+                                                       * not as the tempo's unit */
+        str_cpy(b, "WAIT", sizeof b);
+    x = cv_text(HB_BPM_X, HEAD_MY, &AF_M, b, ui.clk_wait ? T_REC : ui.bpm_t ? T_ACCENT : T_THEME);
     GFX_HOOK_ALIGN(0, 0, 0, HEAD_MY + AF_M.asc, AL_B, "BPM on its value's baseline");
     x = cv_text(x + 3, HEAD_MY + AF_M.asc - AF_S.asc, &AF_S, song.g[G_CLOCK] ? (song.g[G_CLOCK] == 1 ? "USB" : "TRS") :
                 "BPM", ui.clk_wait ? T_REC : T_MID);  /* ((fork) the clock it follows; red: PLAY found no pulses */
