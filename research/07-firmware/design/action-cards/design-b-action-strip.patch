@@ -1,0 +1,173 @@
+--- a/firmware/src/ui_draw.c
++++ b/firmware/src/ui_draw.c
+@@ -489,7 +489,7 @@
+     uint32_t c = act_col();
+     str_cpy(a, "OCT+ ", 8);
+     str_cpy(a + 5, c ? act_name(c - 1u) : "--", 19);   /* ((2.0) CLEAR 3 UNUSED, COPY 06 TO 22 AT F: a 24-byte a) */
+-    str_cpy(b, ui.act || ui.ev_del ? "OCT- CANCEL" : "OCT- HOME", 16);   /* ((Skiff U2) where it goes: HOME, not "BACK") */
++    str_cpy(b, (ui.act || ui.ev_del) && AC_DESIGN != 2 ? "OCT- CANCEL" : "OCT- HOME", 16);   /* ((Skiff U2) where it goes: HOME, not "BACK") */
+ }
+ 
+ /* the sound's name on the track: a user preset or the engine's preset (b holds 16); (FM6 LAB) an FM6 track on its own
+@@ -768,6 +768,150 @@
+                 fr.nst > 1u ? (int32_t)fr.start * 1000 / (int32_t)(fr.nst - 1u) : -1, ICON_PHASE);
+     draw_column(3, "TEMPO", fr.set ? "SET" : "KEEP", "", song.g[G_CLOCK] ? VR_DIM : VR_LIVE, fr.set ? 1000 : 0, ICON_TEMPO);
+ }
++
++#if AC_DESIGN == 2
++/* (design/action-cards, B) the action strip: the page's actions in one wide tile over the knobs from c0 on, a knob
++ * (the rightmost) steps through them, one always picked: the verbs on its first line (the picked one inverted), the
++ * whole of what OCT+ does on its second (the object, named as the page names it); outlined ACCENT while it would act */
++static void ac_strip(uint32_t c0, const char *const *vb, uint32_t n, uint32_t pick, const char *obj, int ready)
++{
++    int32_t x0 = CARD_X(c0), w = CARD_X(3) + COL_W - x0, x = 4, i0 = 0, wsum, i;
++    uint32_t c;
++    cv_begin((uint32_t)w, COL_H, T_BG);
++    cv_rect(0, 0, w, COL_H, T_SURF);
++    for (;;) {                                        /* a window of verbs round the pick that fits */
++        for (wsum = 0, i = i0; i < (int32_t)n; i++)
++            wsum += text_w(&AF_S, vb[i]) + 8;
++        if (wsum <= w - 8 || i0 >= (int32_t)pick)
++            break;
++        i0++;
++    }
++    if (i0)
++        x = cv_text_on(x, 4, &AF_S, "<", T_MID, T_SURF) + 4;
++    for (i = i0; i < (int32_t)n && x < w - 8; i++) {
++        int32_t tw = text_w(&AF_S, vb[i]);
++        if ((uint32_t)i == pick) {
++            cv_rect(x - 2, 5, tw + 4, 11, ready ? T_ACCENT : T_DIM);
++            cv_text_on(x, 4, &AF_S, vb[i], T_INK, ready ? T_ACCENT : T_DIM);
++        } else
++            cv_text_on(x, 4, &AF_S, vb[i], T_MID, T_SURF);
++        x += tw + 8;
++    }
++    cv_text_fit(4, 34 - AF_M.asc, &AF_M, obj, ready ? T_TEXT : T_DIM, T_SURF, w - 8);
++    cv_frame(0, 0, w, COL_H, ready ? T_ACCENT : T_LINE);
++    if (ready)
++        cv_frame(1, 1, w - 2, COL_H - 2, T_ACCENT);
++    cv_blit((uint32_t)x0, Y_LABEL);
++    for (c = c0; c < 4u; c++)
++        ui.col[c][0] = 0;
++}
++/* the pages B draws: SLOT (or the page's own values), then the strip; 1 = drawn */
++static int ac_b_columns(void)
++{
++    const page_t *pg = cur_page();
++    char o[40], nm[16], v[12];
++    uint32_t k = (uint32_t)song.g[G_SLOT] - 1u;
++    if (pg->graph == GR_USER) {
++        static const char *const V[4] = {"LOAD", "SAVE", "NAME", "DELETE"};
++        int used = up_used(ui.uslot);
++        uint32_t p = ui.act == 2u ? 0u : ui.act == 3u ? (ui.act2 ? 2u : 3u) : 1u;
++        up_slot_label(v, ui.uslot);
++        draw_column(0, "SLOT", v, "", VR_LIVE, (int32_t)ui.uslot * 1000 / (int32_t)(UP_SLOTS - 1u), ICON_AUTO);
++        nm[0] = 0;
++        if (used)
++            up_name(ui.uslot, nm);
++        str_cpy(o, p == 1u ? (used ? "OVER " : "TO ") : "", sizeof o);
++        str_cpy(o + str_len(o), v, sizeof o - str_len(o));
++        if (nm[0]) {
++            str_cpy(o + str_len(o), " ", sizeof o - str_len(o));
++            str_cpy(o + str_len(o), nm, sizeof o - str_len(o));
++        }
++        ac_strip(1, V, 4, p, o, p == 1u ? !song.playing : used && (p != 0u || !song.playing));
++        return 1;
++    }
++    if (pg->graph == GR_SLOTS) {
++        static const char *const V[7] = {"LOAD", "NEW", "SAVE", "NAME", "DELETE", "CLEAR SONG", "CLEAR TRACKS"};
++        int used = project_used(k);
++        uint32_t p = ui.act == 2u ? (ui.act2 ? 3u : 4u) : ui.act == 4u ? 2u :
++                     ui.act == 3u ? (proj_k3() == PK3_LOAD ? 0u : proj_k3() == PK3_NEW ? 1u : proj_k3() == PK3_SONG ? 5u : 6u) : 0u;
++        v[0] = (char)('A' + (k & 3u)); v[1] = 0;
++        draw_column(0, "SLOT", v, "", VR_LIVE, (int32_t)k * 1000 / 3, ICON_AUTO);
++        if (!project_name(k & 3u, nm) || !nm[0])
++            str_cpy(nm, used ? "PROJECT" : "--", sizeof nm);
++        str_cpy(o, p == 2u ? (used ? "OVER " : "TO ") : "", sizeof o);
++        if (p == 1u)
++            str_cpy(o, "AN EMPTY PROJECT", sizeof o);
++        else if (p == 5u)
++            str_cpy(o, "THE SONG'S LISTS", sizeof o);
++        else if (p == 6u)
++            str_cpy(o, "ALL 6 TRACKS", sizeof o);
++        else {
++            str_cpy(o + str_len(o), v, sizeof o - str_len(o));
++            str_cpy(o + str_len(o), " ", sizeof o - str_len(o));
++            str_cpy(o + str_len(o), nm, sizeof o - str_len(o));
++        }
++        ac_strip(1, V, 7, p, o, used || p == 1u || p == 2u);
++        return 1;
++    }
++    if (pg->graph == GR_BANK) {
++        static const char *const V[3] = {"DELETE", "CLEAR", "DELETE UNUSED"};
++        uint32_t id = ui.bslot % NPAT, len = pool_len(id), n = len ? pool_refs(id) : 0u;
++        pat_num(v, id);
++        draw_column(0, "PATTERN", v, "", VR_LIVE, (int32_t)((id + 1u) * 1000u / NPAT), ICON_AUTO);
++        if (ui.bact == BA_UNUSED) {
++            fmt_int(o, (int32_t)pool_unused());
++            str_cpy(o + str_len(o), " PATTERNS NOTHING USES", sizeof o - str_len(o));
++        } else {
++            str_cpy(o, v, sizeof o);
++            str_cpy(o + str_len(o), len ? ", 16 STEPS, " : " (EMPTY)", sizeof o - str_len(o));
++            if (len) {
++                fmt_int(o + str_len(o), (int32_t)n);
++                str_cpy(o + str_len(o), n == 1u ? " USE" : " USES", sizeof o - str_len(o));
++            }
++        }
++        ac_strip(1, V, 3, ui.bact % 3u, o, act_ready());
++        return 1;
++    }
++#if FELUCCA_SLICE
++    if (pg->graph == GR_SLICES && slice_page_ok()) {
++        static const char *const V[2] = {"SPLIT", "JOIN"};
++        uint32_t n = slice_count(), j = slice_sel(), p = ui.act == 4u ? 1u : 0u;
++        char u[8];
++        if (j < n) {
++            fmt_int(v, (int32_t)j + 1);
++            fmt_kn(u, -1, (int32_t)n);
++        } else {
++            str_cpy(v, n ? "END" : "--", sizeof v);
++            u[0] = 0;
++        }
++        draw_column(0, "SLICE", v, u, VR_LIVE, -1, ICON_SLICE);
++        slice_time(v, slice_mark(j));
++        draw_column(1, "POS", v, "S", VR_LIVE, -1, ICON_AUTO);
++        if (p) {
++            str_cpy(o, "INTO SLICE ", sizeof o);
++            fmt_int(o + str_len(o), (int32_t)j);
++        } else {
++            str_cpy(o, "AT ", sizeof o);
++            slice_time(o + 3, (slice_mark(j) + slice_mark(j + 1u)) / 2u);
++            str_cpy(o + str_len(o), " S", sizeof o - str_len(o));
++        }
++        ac_strip(2, V, 2, p, o, slice_act_ready(p + 2u));
++        return 1;
++    }
++#endif
++    if (pg->graph == GR_EVENTS && ui.ev_top) {
++        static const char *const V[1] = {"CLEAR"};
++        draw_column(0, "ROW", "ALL", "", VR_LIVE, -1, ICON_AUTO);
++        draw_column(1, "PLAY", motion_enabled(TSEL) ? "ON" : "OFF", "", VR_LIVE, -1, motion_icon());
++        str_cpy(o, "ALL ", sizeof o);
++        fmt_int(o + 4, (int32_t)motion_count(TSEL));
++        str_cpy(o + str_len(o), " RECORDS", sizeof o - str_len(o));
++        ac_strip(2, V, 1, 0, o, motion_count(TSEL) != 0u);
++        return 1;
++    }
++    return 0;
++}
++#endif
+ static void draw_columns(void)
+ {
+     uint32_t c;
+@@ -778,6 +922,10 @@
+         fr_columns();
+         return;
+     }
++#if AC_DESIGN == 2
++    if (!ui.home && ac_b_columns())
++        return;
++#endif
+     if (ui.home) {
+         for (c = 0; c < 4u; c++) {
+             int16_t *vp;

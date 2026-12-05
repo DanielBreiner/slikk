@@ -1,0 +1,195 @@
+--- a/firmware/src/ui_draw.c
++++ b/firmware/src/ui_draw.c
+@@ -464,6 +464,9 @@
+     if (AC_DESIGN == 5 && !picked)
+         o[0] = 0, u = "";
+     draw_column(c, label, o, u, picked ? (act_ready() ? VR_ARMED : VR_ARMED_OFF) : has ? VR_MID : VR_DIM, -1, icon);
++#elif AC_DESIGN == 4
++    (void)vr; (void)icon; (void)picked; (void)label;
++    draw_column(c, "", "", "", VR_THEME, -1, ICON_NONE);   /* (D) no action cards: OCT+ opens the menu */
+ #elif AC_DESIGN == 3
+     (void)vr; (void)icon;
+     ac_button(c, cur_page()->graph == GR_SLOTS && c == 2u && proj_k3() >= PK3_SONG ? (proj_k3() == PK3_SONG ?
+@@ -518,8 +521,8 @@
+ {
+     uint32_t c = act_col();
+     str_cpy(a, "OCT+ ", 8);
+-    str_cpy(a + 5, c ? act_name(c - 1u) : "--", 19);   /* ((2.0) CLEAR 3 UNUSED, COPY 06 TO 22 AT F: a 24-byte a) */
+-    str_cpy(b, (ui.act || ui.ev_del) && AC_DESIGN != 2 ? "OCT- CANCEL" : "OCT- HOME", 16);   /* ((Skiff U2) where it goes: HOME, not "BACK") */
++    str_cpy(a + 5, c ? act_name(c - 1u) : AC_DESIGN == 4 ? "ACTIONS" : "--", 19);   /* ((2.0) CLEAR 3 UNUSED, COPY 06 TO 22 AT F: a 24-byte a) */
++    str_cpy(b, (ui.act || ui.ev_del) && AC_DESIGN != 2 ? (AC_DESIGN == 4 ? "OCT- CLOSE" : "OCT- CANCEL") : "OCT- HOME", 16);   /* ((Skiff U2) where it goes: HOME, not "BACK") */
+ }
+ 
+ /* the sound's name on the track: a user preset or the engine's preset (b holds 16); (FM6 LAB) an FM6 track on its own
+@@ -696,8 +699,8 @@
+             int32_t x1 = foot_hint_r(ti), w = kh_w(kh[0].key, kh[0].act) + 8 + kh_w(kh[1].key, kh[1].act);
+             if (pg->graph == GR_BANK && 8 + w < x1)    /* ((Skiff phase 5) the pool view: side by side, the mockup's) */
+                 x1 = 8 + w;
+-            if (act_col())
+-                cv_key_row(8, x1, ly - KC_TY, kh, 2, act_ready() ? 3u : 2u, T_BG);
++            if (act_col() || AC_DESIGN == 4)
++                cv_key_row(8, x1, ly - KC_TY, kh, 2, act_ready() || !act_col() ? 3u : 2u, T_BG);
+             else                                      /* ((the review's P9) no action picked: OCT+ does nothing, not
+                                                        * offered ("OCT+: --"); OCT- alone */
+                 cv_key_row(8, x1, ly - KC_TY, kh + 1, 1, 1u, T_BG);
+@@ -1028,7 +1031,9 @@
+         d = track_desc(t, id);
+         param_format(d, v, val, &unit);
+         if (r < n && ui.ev_del) {                     /* ((Skiff U2) past the lowest value: DELETE, was EDIT) */
+-#if AC_DESIGN == 3
++#if AC_DESIGN == 4
++            draw_column(3, "VALUE", "MIN", "", VR_DIM, -1, ICON_AUTO);
++#elif AC_DESIGN == 3
+             ac_button(3, "DELETE", 1u);
+ #elif AC_DESIGN == 1 || AC_DESIGN == 5
+             { char o[24]; (void)ac_obj(3, o); draw_column(3, "DELETE", o, "", VR_ARMED, -1, ICON_AUTO); }
+@@ -1085,7 +1090,7 @@
+                                                          * the selected track's entry picked; its pattern (KNOB 2's pick
+                                                          * while there is one), its repeats; SONG */
+         uint32_t k = song.sel % NTRK, e = sg.entry % NENT, p = song_pick();
+-        uint32_t v = p ? p : ent_val(k, e), r = (uint32_t)lists.ent[k][e][1] + 1u;
++        uint32_t v = p && !(AC_DESIGN == 4 && p >= SPICK_NEW) ? p : ent_val(k, e), r = (uint32_t)lists.ent[k][e][1] + 1u;
+         if (SKIFF_TL && tli.on) {                        /* ((fork, INSERT) INSERT (where) PATTERN LENGTH PUSHES */
+             uint32_t d, U = tli_unit(&d);
+             if (tli.len)
+@@ -1168,7 +1173,9 @@
+             draw_column(1, "LENGTH", "--", "", VR_DIM, -1, ICON_AUTO);
+             draw_column(2, "USED", "--", "", VR_DIM, -1, ICON_AUTO);
+         }
+-#if AC_DESIGN == 3
++#if AC_DESIGN == 4
++        draw_column(3, "", "", "", VR_THEME, -1, ICON_NONE);
++#elif AC_DESIGN == 3
+         ac_button(3, ui.bact == BA_EMPTY ? "CLEAR" : ui.bact == BA_UNUSED ? "DELETE UNUSED" : "DELETE", act_ready() ? 1u : 2u);
+ #elif AC_DESIGN == 1 || AC_DESIGN == 5
+         draw_act_column(3, ui.bact == BA_EMPTY ? "CLEAR" : "DELETE", VR_THEME, ICON_AUTO);   /* (A) verb over object */
+@@ -1324,7 +1331,9 @@
+         }
+         if (cur_page()->graph == GR_SLOTS && c == 2u) {   /* ((2.5, the user's 3A) KNOB 3: LOAD, NEW ((1.2.1, #6) */
+             uint32_t a = proj_k3();                       /* an empty slot's first), CLEAR SONG, CLEAR TRACKS: */
+-            if (a >= PK3_SONG && !AC_DESIGN)              /* CLEAR over what goes */
++            if (AC_DESIGN == 4)
++                draw_column(2, "", "", "", VR_THEME, -1, ICON_NONE);
++            else if (a >= PK3_SONG && !AC_DESIGN)              /* CLEAR over what goes */
+                 draw_column(2, "CLEAR", a == PK3_SONG ? "SONG" : "TRACKS", "", VR_ACCENT, -1, ICON_AUTO);
+             else if (a >= PK3_SONG)
+                 draw_act_column(2, "CLEAR", VR_THEME, ICON_AUTO);
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -1616,6 +1616,9 @@
+     }
+     (void)total;
+ }
++#if AC_DESIGN == 4
++static void ac_menu_draw(void);
++#endif
+ #if AC_DESIGN == 3
+ /* (C) a list row's preview: what OCT+ will do to it, a tag at its right end (REC's red for what goes) */
+ static void ac_tag(int32_t y, int32_t h, const char *w, int gone)
+@@ -2750,10 +2753,106 @@
+         }
+     }
+     cv_oy = 0;
++#if AC_DESIGN == 4
++    ac_menu_draw();
++#endif
+     if (ui.take_t && (int32_t)graph_h() >= TB_Y + TB_H + 1)   /* (Skiff: the TAKE box, ui_take.c) */
+         take_box_draw();
+ }
+ 
++#if AC_DESIGN == 4
++/* (design/action-cards, D) the action menu: no action cards; OCT+ opens a list of what can be done to the thing
++ * picked (its name the title), a knob moves, OCT+ does it, OCT- closes. The prototype opens it while an action is
++ * picked (ui.act, sg.pick, ui.ev_del) and takes the picked one as the menu's cursor */
++static uint32_t ac_menu(char *title, char rows[8][24], uint8_t *gone)
++{
++    const page_t *pg = cur_page();
++    uint32_t n = 0, sel = 0, k = (uint32_t)song.g[G_SLOT] - 1u;
++    char nm[16];
++    memset(gone, 0, 8);
++#define ROW(s) str_cpy(rows[n++], (s), 24)
++    if (pg->graph == GR_USER && ui.act) {
++        int used = up_used(ui.uslot);
++        up_slot_label(title, ui.uslot);
++        if (used) { up_name(ui.uslot, nm); str_cpy(title + str_len(title), " ", 2); str_cpy(title + str_len(title), nm, 16); }
++        ROW("LOAD ONTO T1"); ROW(used ? "SAVE OVER IT" : "SAVE HERE"); ROW("NAME"); ROW("DELETE"); gone[3] = 1;
++        sel = ui.act == 2u ? 0u : ui.act == 4u ? 1u : ui.act2 ? 2u : 3u;
++        return sel + 1u + (n << 8);
++    }
++    if (pg->graph == GR_SLOTS && ui.act) {
++        title[0] = (char)('A' + (k & 3u)); title[1] = ' '; title[2] = 0;
++        if (!project_name(k & 3u, nm) || !nm[0]) str_cpy(nm, "PROJECT", sizeof nm);
++        str_cpy(title + 2, nm, 16);
++        ROW("LOAD"); ROW("NEW PROJECT"); ROW("SAVE OVER IT"); ROW("NAME"); ROW("DELETE"); ROW("CLEAR SONG"); ROW("CLEAR TRACKS");
++        gone[4] = gone[5] = gone[6] = 1;
++        sel = ui.act == 2u ? (ui.act2 ? 3u : 4u) : ui.act == 4u ? 2u :
++              proj_k3() == PK3_LOAD ? 0u : proj_k3() == PK3_NEW ? 1u : proj_k3() == PK3_SONG ? 5u : 6u;
++        return sel + 1u + (n << 8);
++    }
++    if (pg->graph == GR_BANK) {   /* (the prototype: always open here) */
++        str_cpy(title, "PATTERN ", 24); pat_num(title + 8, ui.bslot % NPAT);
++        ROW("DELETE"); ROW("CLEAR"); str_cpy(rows[n], "DELETE ", 24); fmt_int(rows[n] + 7, (int32_t)pool_unused());
++        str_cpy(rows[n] + str_len(rows[n]), " UNUSED", 10); n++;
++        gone[0] = gone[1] = gone[2] = 1;
++        return ui.bact % 3u + 1u + (n << 8);
++    }
++#if FELUCCA_SLICE
++    if (pg->graph == GR_SLICES && ui.act) {
++        uint32_t j = slice_sel();
++        str_cpy(title, "SLICE ", 24); fmt_int(title + 6, (int32_t)j + 1);
++        str_cpy(rows[n], "SPLIT AT ", 24); slice_time(rows[n] + 9, (slice_mark(j) + slice_mark(j + 1u)) / 2u);
++        str_cpy(rows[n] + str_len(rows[n]), " S", 4); n++;
++        str_cpy(rows[n], "JOIN INTO ", 24); fmt_int(rows[n] + 10, (int32_t)j); n++;
++        return (ui.act == 4u ? 2u : 1u) + (n << 8);
++    }
++#endif
++    if (pg->graph == GR_EVENTS && ((ui.ev_top && ui.act) || ui.ev_del)) {
++        if (ui.ev_top) {
++            str_cpy(title, "ALL ", 24); fmt_int(title + 4, (int32_t)motion_count(TSEL));
++            str_cpy(title + str_len(title), " RECORDS", 10);
++            ROW("CLEAR"); gone[0] = 1;
++            return 1u + (n << 8);
++        }
++        str_cpy(title, "LOCK 07 ENV ATTACK", 24);
++        ROW("MAKE IT AUTO"); ROW("DELETE"); gone[1] = 1;
++        return 2u + (n << 8);
++    }
++    if (pg->graph == GR_SONG && song_pick() >= SPICK_NEW) {
++        uint32_t p = song_pick();
++        (void)ent_name(title, sg.entry % NENT);
++        str_cpy(title + str_len(title), " ENTRY", 8);
++        ROW("PLAY"); ROW("COPY F TO H"); ROW("COPY F AT 6TH"); ROW("NEW PATTERN V"); ROW("SET SOUND STRINGS");
++        ROW("CLEAR"); gone[5] = 1;
++        sel = p == SPICK_COPY ? 1u : p == SPICK_COPYP ? 2u : p == SPICK_NEW ? 3u : p == SPICK_SOUND ? 4u : 5u;
++        return sel + 1u + (n << 8);
++    }
++#undef ROW
++    return 0;
++}
++static void ac_menu_draw(void)
++{
++    char title[24], rows[8][24];
++    uint8_t gone[8];
++    uint32_t r = ac_menu(title, rows, gone), n = r >> 8, sel = (r & 255u) - 1u, i;
++    int32_t h, x = 24, w = 192, y;
++    if (!r)
++        return;
++    h = 26 + 16 * (int32_t)n + 4;
++    y = ((int32_t)graph_h() - h) / 2;
++    if (y < 2) y = 2;
++    cv_rect(x - 2, y - 2, w + 4, h + 4, T_BG);
++    cv_rrect(x, y, w, h, 4, T_RAISE, T_BG);
++    cv_text_fit(x + 10, y + 6, &AF_S, title, T_MID, T_RAISE, w - 20);
++    cv_rect(x + 6, y + 20, w - 12, 1, T_LINE);
++    for (i = 0; i < n; i++) {
++        int32_t ry = y + 24 + 16 * (int32_t)i;
++        uint16_t bg = i == sel ? T_THEME : T_RAISE;
++        if (i == sel)
++            cv_rrect(x + 4, ry, w - 8, 15, 3, T_THEME, T_RAISE);
++        cv_text_on(x + 10, ry + CAP_IN(S, 15), &AF_S, rows[i], i == sel ? (gone[i] ? T_REC : T_INK) : gone[i] ? T_REC : T_TEXT, bg);
++    }
++}
++#endif
+ static void draw_graph(void)
+ {
+     const page_t *pg = cur_page();

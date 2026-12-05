@@ -1,0 +1,233 @@
+--- a/firmware/src/ui.c
++++ b/firmware/src/ui.c
+@@ -251,7 +251,12 @@
+ #define ACC T_THEME                /* values, curves */
+ /* (Skiff 2.0) a card value's colour, as draw_column resolves it: VR_LIVE the theme's, the accent while the card's knob
+  * is the one just turned; VR_DIM inactive; VR_ACCENT; VR_MID read, not turned; VR_THEME the theme's even then */
+-enum { VR_LIVE, VR_DIM, VR_ACCENT, VR_MID, VR_THEME, VR_WARN };   /* ((fork) VR_WARN: the card is why something
++#ifndef AC_DESIGN
++#define AC_DESIGN 0                                /* (design/action-cards prototypes: 0 today, 1 A, 2 B, 3 C, 4 D) */
++#endif
++enum { VR_LIVE, VR_DIM, VR_ACCENT, VR_MID, VR_THEME, VR_WARN, VR_ARMED, VR_ARMED_OFF };   /* ((AC) the action OCT+
++                                                     * does: outlined, ACCENT while it would act, DIM while not) */
++static uint8_t card_armed;                         /* ((AC) 1 armed and ready, 2 armed and not ready) */   /* ((fork) VR_WARN: the card is why something
+                                                      * can't be done: its value in REC's red, the card outlined in it) */
+ static uint8_t card_warn;                          /* (the card being drawn is VR_WARN's: each look outlines it) */
+ /* a value's gauge, 0..1000 over d's range (-1: no range); (Skiff 2.0) a call, not a divide at every card */
+@@ -2650,6 +2655,96 @@
+     return id == G_LOAD ? "LOAD" : "SAVE";
+ }
+ 
++/* (design/action-cards) what column c's action works on, as the rest of the UI names it: "MY BASS", "OVER U04",
++ * "AT 0.630", "WITH 2", "ALL 6", "LOCK 07"; "--" none. Returns 0 when there is nothing for it to work on */
++#if FELUCCA_SLICE
++static void slice_time(char *b, uint32_t n);
++#endif
++static int ac_obj(uint32_t c, char *b)
++{
++    const page_t *pg = cur_page();
++    uint32_t k = (uint32_t)song.g[G_SLOT] - 1u;
++    str_cpy(b, "--", 4);
++    if (pg->graph == GR_USER) {
++        int used = up_used(ui.uslot);
++        if (c == 3u) {                                 /* (SAVE: where; OVERWRITE? asks over a used one) */
++            up_slot_label(b, ui.uslot);
++            return 1;
++        }
++        if (!used)
++            return 0;
++        up_name(ui.uslot, b);
++        return 1;
++    }
++    if (pg->graph == GR_SLOTS) {
++        int used = project_used(k);
++        if (c == 3u) {
++            str_cpy(b, "SLOT A", 8);
++            b[5] = (char)('A' + (k & 3u));
++            return 1;
++        }
++        if (c == 2u && proj_k3() >= PK3_SONG) {
++            str_cpy(b, proj_k3() == PK3_SONG ? "SONG" : "TRACKS", 8);
++            return 1;
++        }
++        if (c == 2u && proj_k3() == PK3_NEW) {
++            str_cpy(b, "EMPTY", 8);
++            return 1;
++        }
++        if (!used)
++            return 0;
++        if (!project_name(k & 3u, b) || !b[0]) {
++            str_cpy(b, "PROJECT A", 12);
++            b[8] = (char)('A' + (k & 3u));
++        }
++        return 1;
++    }
++    if (pg->graph == GR_BANK) {
++        if (ui.bact == BA_UNUSED) {
++            fmt_int(b, (int32_t)pool_unused());
++            str_cpy(b + str_len(b), " UNUSED", 10);
++            return pool_unused() != 0u;
++        }
++        pat_num(b, ui.bslot % NPAT);
++        return pool_used(ui.bslot % NPAT);
++    }
++#if FELUCCA_SLICE
++    if (pg->graph == GR_SLICES) {
++        uint32_t n = slice_count(), j = slice_sel();
++        if (j >= n)
++            return 0;
++        if (c == 2u) {                                 /* SPLIT: at the slice's middle (slc_man_split) */
++            str_cpy(b, "AT ", 4);
++            slice_time(b + 3, (slice_mark(j) + slice_mark(j + 1u)) / 2u);
++            return 1;
++        }
++        if (!j)
++            return 0;
++        str_cpy(b, "WITH ", 6);                        /* JOIN: into the slice before */
++        fmt_int(b + 5, (int32_t)j);
++        return 1;
++    }
++#endif
++    if (pg->graph == GR_EVENTS) {
++        uint8_t idx[MOTION_MAX];
++        uint32_t n = ev_rows(idx), r = ev_row(n);
++        if (ui.ev_top) {
++            str_cpy(b, "ALL ", 5);
++            fmt_int(b + 4, (int32_t)motion_count(TSEL));
++            return motion_count(TSEL) != 0u;
++        }
++        if (r < n) {
++            const motion_event_t *e = &motion.event[idx[r]];
++            str_cpy(b, e->lock ? "LOCK " : "AUTO ", 6);
++            b[5] = (char)('0' + ((e->place & 63u) + 1u) / 10u);
++            b[6] = (char)('0' + ((e->place & 63u) + 1u) % 10u);
++            b[7] = 0;
++            return 1;
++        }
++    }
++    return 0;
++}
++
+ /* the picked action would do something now (OCT+ breathes): another pattern, a used slot, stopped for
+  * a flash write, steps to clear */
+ static int snd_of(uint32_t k, uint8_t *b);      /* (bank.c) */
+--- a/firmware/src/ui_blocks.c
++++ b/firmware/src/ui_blocks.c
+@@ -379,6 +379,10 @@
+     if (card_warn) {                                  /* ((fork) VR_WARN: outlined in REC's red, 2 px) */
+         cv_frame(0, 0, COL_W, COL_H, T_REC);
+         cv_frame(1, 1, COL_W - 2, COL_H - 2, T_REC);
++    }
++    if (card_armed) {                                 /* ((AC) the armed action: outlined, ACCENT ready, DIM not) */
++        cv_frame(0, 0, COL_W, COL_H, card_armed == 1u ? T_ACCENT : T_DIM);
++        cv_frame(1, 1, COL_W - 2, COL_H - 2, card_armed == 1u ? T_ACCENT : T_DIM);
+     }
+     cv_blit((uint32_t)CARD_X(c), Y_LABEL);
+ }
+--- a/firmware/src/ui_draw.c
++++ b/firmware/src/ui_draw.c
+@@ -299,7 +299,7 @@
+     char key[48];
+     int hot = c == ui.hot_col && ui.hot_t, named = fmt_named, mot = card_mot_next && label[0], strip, snap;
+     uint16_t vc = vr == VR_LIVE ? (hot ? T_ACCENT : T_THEME) : vr == VR_DIM ? T_DIM : vr == VR_ACCENT ? T_THEME
+-                : vr == VR_MID ? T_MID : vr == VR_WARN ? T_REC : T_THEME;
++                : vr == VR_MID ? T_MID : vr == VR_WARN ? T_REC : vr == VR_ARMED_OFF ? T_DIM : T_THEME;
+     int blocks = 1;                                     /* Skiff: BLOCKS' tile (ui_blocks.c), its values snap */
+     uint8_t sig;
+     uint16_t lc = hot ? T_ACCENT : T_MID;
+@@ -330,9 +330,10 @@
+     key[n + 5] = (char)('A' + (ratio < 0 ? 0 : ratio / 32));       /* a pixel under the same text, the card not redrawn) */
+     key[n + 6] = (char)(icon == ICON_NONE ? '~' : '!' + icon % 90u);
+     key[n + 7] = (char)('0' + hot + 2 * mot);
+-    key[n + 8] = (char)('a' + (vr == VR_WARN));          /* ((fork) its outline) */
++    key[n + 8] = (char)('a' + (vr == VR_WARN) + 2 * (vr == VR_ARMED) + 4 * (vr == VR_ARMED_OFF));   /* ((fork) its outline) */
+     key[n + 9] = 0;
+     card_warn = vr == VR_WARN;
++    card_armed = vr == VR_ARMED ? 1u : vr == VR_ARMED_OFF ? 2u : 0u;
+     uw = unit[0] ? text_w(&AF_S, unit) + 3 : 0;
+     if (text_w(vf, val) + uw > room)
+         vf = &AF_S;
+@@ -425,7 +426,21 @@
+ static void draw_act_column(uint32_t c, const char *label, uint32_t vr, uint32_t icon)   /* icon: ICON_AUTO = by label */
+ {
+     int picked = act_col() == c + 1u;
++#if AC_DESIGN == 1 || AC_DESIGN == 5                    /* (A) the card names what it works on; armed: outlined */
++    char o[24];                                         /* (A2, 5: only the armed card names it) */
++    const char *u = "";
++    int has = ac_obj(c, o);
++    uint32_t i;
++    (void)vr;
++    if (o[0] >= '0' && o[0] <= '9')                     /* "3 UNUSED": the count, its word as the unit */
++        for (i = 0; o[i]; i++)
++            if (o[i] == ' ') { o[i] = 0; u = o + i + 1; break; }
++    if (AC_DESIGN == 5 && !picked)
++        o[0] = 0, u = "";
++    draw_column(c, label, o, u, picked ? (act_ready() ? VR_ARMED : VR_ARMED_OFF) : has ? VR_MID : VR_DIM, -1, icon);
++#else
+     draw_column(c, label, picked ? "[OCT+]" : "--", "", picked ? (act_ready() ? VR_ACCENT : VR_DIM) : vr, -1, icon);
++#endif
+ }
+ 
+ /* (Skiff U3, N5) a card of a page that is there but does nothing on the track's engine: dimmed. On the hits (DRUM,
+@@ -835,7 +850,11 @@
+         d = track_desc(t, id);
+         param_format(d, v, val, &unit);
+         if (r < n && ui.ev_del) {                     /* ((Skiff U2) past the lowest value: DELETE, was EDIT) */
++#if AC_DESIGN == 1 || AC_DESIGN == 5
++            { char o[24]; (void)ac_obj(3, o); draw_column(3, "DELETE", o, "", VR_ARMED, -1, ICON_AUTO); }
++#else
+             draw_column(3, "DELETE", "[OCT+]", "", VR_ACCENT, -1, ICON_AUTO);
++#endif
+             return;
+         }
+         card_span_of(d);
+@@ -919,6 +938,24 @@
+             pat_num(val, v - 1u);
+         else
+             str_cpy(val, "--", sizeof val);
++#if AC_DESIGN == 1 || AC_DESIGN == 5
++        if (p >= SPICK_NEW) {                           /* (A) a verb picked: the verb over what it works on */
++            const char *a = song_act_name(), *q = a;
++            char vb[8];
++            uint32_t i = 0;
++            if (!str_eq(a, "SET NO SOUND") && a[0] == 'S' && a[1] == 'E' && a[2] == 'T' && a[3] == ' ')
++                q = a + 4;                              /* "SET SOUND STRINGS": SOUND, STRINGS */
++            while (q[i] && q[i] != ' ' && i + 1u < sizeof vb) { vb[i] = q[i]; i++; }
++            vb[i] = 0;
++            if (p == SPICK_CLEAR)
++                (void)ent_name(val, e);
++            else if (p == SPICK_NOSND)
++                str_cpy(val, "NO SOUND", sizeof val), str_cpy(vb, "SET", sizeof vb);
++            else
++                str_cpy(val, q[i] ? q + i + 1 : "--", sizeof val);
++            draw_column(1, vb, val, "", act_ready() ? VR_ARMED : VR_ARMED_OFF, -1, ICON_AUTO);
++        } else
++#endif
+         draw_column(1, "PATTERN", val, "", v ? VR_LIVE : VR_DIM, v >= SPICK_SOUND ? -1 : v >= SPICK_NEW ? 1000 :
+                     v == PAT_REST ? 0 : v ? (int32_t)(v * 1000u / NPAT) : -1, ICON_AUTO);
+         val[0] = 'x';                                    /* ((P11) "X2", as the tags) */
+@@ -951,7 +988,11 @@
+             draw_column(1, "LENGTH", "--", "", VR_DIM, -1, ICON_AUTO);
+             draw_column(2, "USED", "--", "", VR_DIM, -1, ICON_AUTO);
+         }
+-        draw_column(3, "ACTION", BA_NAME[ui.bact % BA_N], "", act_ready() ? VR_THEME : VR_DIM, -1, ICON_AUTO);   /* ((2.0,
++#if AC_DESIGN == 1 || AC_DESIGN == 5
++        draw_act_column(3, ui.bact == BA_EMPTY ? "CLEAR" : "DELETE", VR_THEME, ICON_AUTO);   /* (A) verb over object */
++#else
++        draw_column(3, "ACTION", BA_NAME[ui.bact % BA_N], "", act_ready() ? VR_THEME : VR_DIM, -1, ICON_AUTO);
++#endif   /* ((2.0,
+                                                          * #46) KNOB 4 the action, OCT+ does it: the footer) */
+         return;
+     }
+@@ -1101,8 +1142,10 @@
+         }
+         if (cur_page()->graph == GR_SLOTS && c == 2u) {   /* ((2.5, the user's 3A) KNOB 3: LOAD, NEW ((1.2.1, #6) */
+             uint32_t a = proj_k3();                       /* an empty slot's first), CLEAR SONG, CLEAR TRACKS: */
+-            if (a >= PK3_SONG)                            /* CLEAR over what goes */
++            if (a >= PK3_SONG && !AC_DESIGN)              /* CLEAR over what goes */
+                 draw_column(2, "CLEAR", a == PK3_SONG ? "SONG" : "TRACKS", "", VR_ACCENT, -1, ICON_AUTO);
++            else if (a >= PK3_SONG)
++                draw_act_column(2, "CLEAR", VR_THEME, ICON_AUTO);
+             else
+                 draw_act_column(2, a == PK3_LOAD ? "LOAD" : "NEW", VR_THEME, ICON_AUTO);
+             continue;

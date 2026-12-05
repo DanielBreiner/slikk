@@ -1,0 +1,74 @@
+diff --git a/tests/ui_render.c b/tests/ui_render.c
+index 3e6391a..2299fdc 100644
+--- a/tests/ui_render.c
++++ b/tests/ui_render.c
+@@ -840,7 +840,8 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
+        S_SHIFT_SONG, S_HINT_FREE,                                                             /* (2.5) */
+        S_MOCK_HOME, S_MOCK_PRESETS, S_MOCK_SEQ, S_MOCK_DRUM, S_MOCK_MIXER, S_MOCK_DIALOG, S_MOCK_MENU,
+        S_SONG_TL, S_SONG_TL_PLAY, S_SONG_TL_LONG, S_SONG_TL_CHAIN, S_SONG_TL_RANGE, S_SONG_TL_CUT, S_SONG_TL_REST, S_SONG_TL_WHOLE, S_SONG_TL_ZOOM4, S_SONG_TL_END, S_SONG_TL_INS, S_SONG_TL_INS_ALL, S_SONG_TL_INS_BLK,
+-       S_MSG_NO, S_MSG_NO_LONG, S_MSG_NO_KEY, S_MSG_WARN, S_STATE_NOSAMPLE, S_STATE_CLOCK, S_STATE_RAM, S_COUNT };   /* ((fork) refusals: ui.c ui_no, ui_warn) */   /* (fork, model C) SONG as a timeline */
++       S_MSG_NO, S_MSG_NO_LONG, S_MSG_NO_KEY, S_MSG_WARN, S_STATE_NOSAMPLE, S_STATE_CLOCK, S_STATE_RAM,
++       S_AC_USER_NONE, S_AC_USER_LOAD, S_AC_USER_DELETE, S_AC_USER_NAME, S_AC_USER_SAVE, S_AC_USER_SAVE_NEW, S_AC_PROJ_DELETE, S_AC_PROJ_LOAD, S_AC_PROJ_NEW, S_AC_PROJ_CLEAR, S_AC_PROJ_SAVE, S_AC_POOL_DELETE, S_AC_POOL_CLEAR, S_AC_POOL_UNUSED, S_AC_SLICES_NONE, S_AC_SLICES_SPLIT, S_AC_SLICES_JOIN, S_AC_AUTO_CLEAR, S_AC_AUTO_ROW, S_AC_AUTO_DELETE, S_AC_SONG_PLAY, S_AC_SONG_COPY, S_AC_SONG_NEW, S_AC_SONG_CLEAR, S_COUNT };   /* ((fork) refusals: ui.c ui_no, ui_warn) */   /* (fork, model C) SONG as a timeline */
+ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "message_key", "message_nofile", "presets", "presets_nofav", "user",
+     "project", "lanes", "step", "pattern", "chance", "motion", "drum",
+     "drum_hand", "drum_cym", "mixer", "mixer_pan", "env", "mod_env", "lfo", "mod", "fx", "slicer", "dly", "scl", "chord", "chord_wide", "chord_off", "chord_kit", "arp",
+@@ -878,7 +879,8 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
+     "chord_strum_alt", "menu_sync", "menu_sync_r", "menu_ppqn", "menu_syncinv", "shift_song", "hint_free_take", "mock_home", "mock_presets", "mock_seq", "mock_drum", "mock_mixer", "mock_dialog", "mock_menu",
+     "song_tl", "song_tl_play", "song_tl_long", "song_tl_chain", "song_tl_range", "song_tl_cut", "song_tl_rest",
+     "song_tl_whole", "song_tl_zoom4", "song_tl_end", "song_tl_ins", "song_tl_ins_all", "song_tl_ins_blk",
+-    "msg_no", "msg_no_long", "msg_no_key", "msg_warn", "state_nosample", "state_clock", "state_ram"};
++    "msg_no", "msg_no_long", "msg_no_key", "msg_warn", "state_nosample", "state_clock", "state_ram",
++    "ac_user_none", "ac_user_load", "ac_user_delete", "ac_user_name", "ac_user_save", "ac_user_save_new", "ac_proj_delete", "ac_proj_load", "ac_proj_new", "ac_proj_clear", "ac_proj_save", "ac_pool_delete", "ac_pool_clear", "ac_pool_unused", "ac_slices_none", "ac_slices_split", "ac_slices_join", "ac_auto_clear", "ac_auto_row", "ac_auto_delete", "ac_song_play", "ac_song_copy", "ac_song_new", "ac_song_clear"};
+ 
+ /* the scenes of the UI design screens: the state the UI-redesign
+  * prototype drew them from (its setup(): two pattern tracks, the drum pattern on track 4, a synthetic scope),
+@@ -1048,6 +1050,49 @@ static void setup(int s)
+         sample_notice(); sample_notice(); ui.msg_t = 0; break;
+     case S_STATE_CLOCK: song.g[G_CLOCK] = 1; ui.clk_wait = 1; break;   /* (PLAY found no USB clock) */
+     case S_STATE_RAM: song.playing = 0; project_save(1); ui.msg_t = 0; break;   /* (the host: no flash, RAM only) */
++
++    /* (design/action-cards) every action page in its steady states: nothing just turned */
++    case S_AC_USER_NONE: case S_AC_USER_LOAD: case S_AC_USER_DELETE: case S_AC_USER_NAME: case S_AC_USER_SAVE:
++    case S_AC_USER_SAVE_NEW:
++        song.playing = 0; up_store(3, "MY BASS"); up_store(5, "PAD"); ui.uslot = s == S_AC_USER_SAVE_NEW ? 4 : 3;
++        go_page(GR_USER); ui.msg_t = 0; ui.hot_t = 0;
++        ui.act = s == S_AC_USER_NONE ? 0 : s == S_AC_USER_LOAD ? 2 : s == S_AC_USER_DELETE || s == S_AC_USER_NAME ? 3 : 4;
++        ui.act2 = s == S_AC_USER_NAME;
++        break;
++    case S_AC_PROJ_DELETE: case S_AC_PROJ_LOAD: case S_AC_PROJ_NEW: case S_AC_PROJ_CLEAR: case S_AC_PROJ_SAVE:
++        song.playing = 0; project_save_as(0, "LOFI JAM"); project_save_as(1, "DEMO SONG"); song.g[G_SLOT] = 2;
++        go_page(GR_SLOTS); ui.msg_t = 0; ui.hot_t = 0; fm1_ms += 1000u; ui.force = 1;
++        ui.act = s == S_AC_PROJ_DELETE ? 2 : s == S_AC_PROJ_SAVE ? 4 : 3;
++        ui.act2 = s == S_AC_PROJ_NEW ? 1 : s == S_AC_PROJ_CLEAR ? 3 : 0;
++        break;
++    case S_AC_POOL_DELETE: case S_AC_POOL_CLEAR: case S_AC_POOL_UNUSED:
++        song.playing = 0; pool_lists(); go_page(GR_BANK); ui.msg_t = 0; ui.hot_t = 0;
++        if (s == S_AC_POOL_CLEAR) { ui.bslot = 20; ui.bact = BA_EMPTY; }
++        if (s == S_AC_POOL_UNUSED) ui.bact = BA_UNUSED;
++        break;
++#if FELUCCA_SLICE
++    case S_AC_SLICES_NONE: case S_AC_SLICES_SPLIT: case S_AC_SLICES_JOIN:
++        eng(13u); host_slot_make(0); smp_user_scan(0);
++        TSEL->p[P_E0] = 1; TSEL->p[P_E1] = 1;
++        go_page(GR_SLICES); sp.sel = 0; slice_knob(0, 2); slice_knob(1, 6);
++        ui.act = s == S_AC_SLICES_SPLIT ? 3 : s == S_AC_SLICES_JOIN ? 4 : 0; ui.msg_t = 0; ui.hot_t = 0;
++        break;
++#endif
++    case S_AC_AUTO_CLEAR: case S_AC_AUTO_ROW: case S_AC_AUTO_DELETE:
++        motion_set_event(TSEL, 0, P_LRATE, 70); motion_set_lock(TSEL, 2, P_REV, 100); motion_set_lock(TSEL, 2, P_ED_FLT, -30);
++        motion_set_lock(TSEL, 6, P_ATK, 90); motion_set_lock(TSEL, 6, P_E4, 20); motion_set_event(TSEL, 8, P_PAN, -40);
++        go_page(GR_EVENTS); ui.ev_row = 3; ui.hot_t = 0; ui.msg_t = 0;
++        if (s == S_AC_AUTO_CLEAR) { ui.ev_top = 1; ui.act = 4; }
++        ui.ev_del = s == S_AC_AUTO_DELETE;
++        break;
++    case S_AC_SONG_PLAY: case S_AC_SONG_COPY: case S_AC_SONG_NEW: case S_AC_SONG_CLEAR:
++        song_lists(0);
++        if (s == S_AC_SONG_COPY) { pool_put(3u, 0); pool_put(7u, 0); }
++        go_page(GR_SONG); ui.hot_t = 0; ui.msg_t = 0;
++        sg.entry = s == S_AC_SONG_NEW ? 5 : 2;
++        sg.pick = s == S_AC_SONG_COPY ? SPICK_COPY : s == S_AC_SONG_NEW ? SPICK_NEW : s == S_AC_SONG_CLEAR ? SPICK_CLEAR : 0;
++        sg.pick_at = (uint8_t)(1u + 1u * 16u + sg.entry);
++        break;
+     case S_MESSAGE_NOFILE:                          /* a missing sample (ui_input.c sample_notice): USR2 */
+         eng(ENGI_SAMPLE); TSEL->p[P_E0] = (int16_t)(SMP_NSETS + 1); memset(snd_said, 0, sizeof snd_said); sample_notice(); break;
+     case S_PRESETS: favorite_set(0, 4, 1); favorite_set(0, 5, 1); go_page(GR_BROWSE); break;

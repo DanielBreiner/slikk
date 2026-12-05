@@ -1,0 +1,158 @@
+--- a/firmware/src/ui_draw.c
++++ b/firmware/src/ui_draw.c
+@@ -422,6 +422,32 @@
+     cv_blit((uint32_t)CARD_X(c), Y_LABEL + (strip ? ROLL_Y : 0));
+ }
+ 
++#if AC_DESIGN == 3
++/* (design/action-cards, C) an action's card as a button: its verb alone, centred (two words: two lines); st 0 not
++ * picked (outlined, MID), 1 picked and would act (filled ACCENT, INK), 2 picked, would not (outlined DIM). What it
++ * works on is shown where that thing is drawn: the page's graph (ac_c_*) */
++static void ac_button(uint32_t c, const char *verb, uint32_t st)
++{
++    char a[16], *b = 0;
++    uint32_t i;
++    uint16_t fill = st == 1u ? T_ACCENT : T_SURF, ink = st == 1u ? T_INK : st == 2u ? T_DIM : T_MID;
++    str_cpy(a, verb, sizeof a);
++    for (i = 0; a[i]; i++)
++        if (a[i] == ' ') { a[i] = 0; b = a + i + 1; break; }
++    cv_begin(COL_W, COL_H, T_BG);
++    cv_rect(0, 0, COL_W, COL_H, T_SURF);
++    cv_rrect(3, 3, COL_W - 6, COL_H - 6, 4, st == 1u ? T_ACCENT : st == 2u ? T_DIM : T_LINE, T_SURF);
++    if (st != 1u)
++        cv_rrect(5, 5, COL_W - 10, COL_H - 10, 3, T_SURF, st == 2u ? T_DIM : T_LINE);
++    if (b) {
++        cv_text_in(0, 9, COL_W, &AF_S, a, ink, fill);
++        cv_text_in(0, 23, COL_W, &AF_S, b, ink, fill);
++    } else
++        cv_text_in(0, CAP_IN(M, COL_H), COL_W, text_w(&AF_M, a) <= COL_W - 10 ? &AF_M : &AF_S, a, ink, fill);
++    cv_blit((uint32_t)CARD_X(c), Y_LABEL);
++    ui.col[c][0] = 0;
++}
++#endif
+ /* an action's column (act_cols): picked, the OCT+ keycap (accent while it would do something); else "--" */
+ static void draw_act_column(uint32_t c, const char *label, uint32_t vr, uint32_t icon)   /* icon: ICON_AUTO = by label */
+ {
+@@ -438,6 +464,10 @@
+     if (AC_DESIGN == 5 && !picked)
+         o[0] = 0, u = "";
+     draw_column(c, label, o, u, picked ? (act_ready() ? VR_ARMED : VR_ARMED_OFF) : has ? VR_MID : VR_DIM, -1, icon);
++#elif AC_DESIGN == 3
++    (void)vr; (void)icon;
++    ac_button(c, cur_page()->graph == GR_SLOTS && c == 2u && proj_k3() >= PK3_SONG ? (proj_k3() == PK3_SONG ?
++              "CLEAR SONG" : "CLEAR TRACKS") : label, picked ? (act_ready() ? 1u : 2u) : 0u);
+ #else
+     draw_column(c, label, picked ? "[OCT+]" : "--", "", picked ? (act_ready() ? VR_ACCENT : VR_DIM) : vr, -1, icon);
+ #endif
+@@ -998,7 +1028,9 @@
+         d = track_desc(t, id);
+         param_format(d, v, val, &unit);
+         if (r < n && ui.ev_del) {                     /* ((Skiff U2) past the lowest value: DELETE, was EDIT) */
+-#if AC_DESIGN == 1 || AC_DESIGN == 5
++#if AC_DESIGN == 3
++            ac_button(3, "DELETE", 1u);
++#elif AC_DESIGN == 1 || AC_DESIGN == 5
+             { char o[24]; (void)ac_obj(3, o); draw_column(3, "DELETE", o, "", VR_ARMED, -1, ICON_AUTO); }
+ #else
+             draw_column(3, "DELETE", "[OCT+]", "", VR_ACCENT, -1, ICON_AUTO);
+@@ -1136,7 +1168,9 @@
+             draw_column(1, "LENGTH", "--", "", VR_DIM, -1, ICON_AUTO);
+             draw_column(2, "USED", "--", "", VR_DIM, -1, ICON_AUTO);
+         }
+-#if AC_DESIGN == 1 || AC_DESIGN == 5
++#if AC_DESIGN == 3
++        ac_button(3, ui.bact == BA_EMPTY ? "CLEAR" : ui.bact == BA_UNUSED ? "DELETE UNUSED" : "DELETE", act_ready() ? 1u : 2u);
++#elif AC_DESIGN == 1 || AC_DESIGN == 5
+         draw_act_column(3, ui.bact == BA_EMPTY ? "CLEAR" : "DELETE", VR_THEME, ICON_AUTO);   /* (A) verb over object */
+ #else
+         draw_column(3, "ACTION", BA_NAME[ui.bact % BA_N], "", act_ready() ? VR_THEME : VR_DIM, -1, ICON_AUTO);
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -1033,6 +1033,21 @@
+         if (p >= a && p <= b)
+             cv_rect(SPX(p) > 226 ? 226 : SPX(p), 2, 2, 88, T_ACCENT);
+     }
++#if AC_DESIGN == 3
++    if (ui.act == 3u && j < n) {                     /* (C) SPLIT: where the new marker will be, dashed */
++        uint32_t p = (slice_mark(j) + slice_mark(j + 1u)) / 2u, y;
++        for (y = 2; y < 90u; y += 6u)
++            cv_rect(SPX(p), (int32_t)y, 2, 3, T_ACCENT);
++        cv_text_on(SPX(p) + 4, 4, &AF_S, "NEW", T_ACCENT, T_SURF);
++    }
++    if (ui.act == 4u && j > 0u && j < n) {           /* (C) JOIN: the marker that goes, crossed out in REC's red */
++        uint32_t p = slice_mark(j), y;
++        for (y = 2; y < 90u; y += 6u)
++            cv_rect(SPX(p), (int32_t)y, 2, 3, T_REC);
++        cv_line_t(SPX(p) - 5, 40, SPX(p) + 5, 50, T_REC, 2);
++        cv_line_t(SPX(p) - 5, 50, SPX(p) + 5, 40, T_REC, 2);
++    }
++#endif
+ #undef SPX
+     cv_rrect(12, 96, (int32_t)SP_COLS, 3, 1, T_RAISE, T_SURF);   /* the whole: every marker, the view */
+     for (i = 0; i <= n; i++)
+@@ -1601,6 +1616,15 @@
+     }
+     (void)total;
+ }
++#if AC_DESIGN == 3
++/* (C) a list row's preview: what OCT+ will do to it, a tag at its right end (REC's red for what goes) */
++static void ac_tag(int32_t y, int32_t h, const char *w, int gone)
++{
++    int32_t tw = text_w(&AF_S, w) + 8, x = 226 - tw;
++    cv_rrect(x, y + 1, tw, h - 2, 2, gone ? T_REC : T_ACCENT, T_THEME);
++    cv_text_in(x, y + CAP_IN(S, h), tw, &AF_S, w, T_INK, gone ? T_REC : T_ACCENT);
++}
++#endif
+ /* user preset slots around the selected one: "U07  NAME" / EMPTY */
+ static void graph_user(void)
+ {
+@@ -1616,6 +1640,11 @@
+             str_cpy(nm, "--", sizeof nm);            /* ((2.0) an OLD FORMAT one too: up_name's label in here grew
+                                                       * draw_graph by about 300 B; LOAD and SAVE's question name it) */
+         list_row(LIST_Y(row), k == ui.uslot, tag, T_MID, nm, used ? T_TEXT : T_DIM, 226);
++#if AC_DESIGN == 3
++        if (k == ui.uslot && ui.act >= 2u)
++            ac_tag(LIST_Y(row), LIST_H, ui.act == 2u ? "LOAD ONTO T1" : ui.act == 4u ? (used ? "SAVE OVER" : "SAVE HERE") :
++                   ui.act2 ? "NAME" : "DELETE", ui.act == 3u && !ui.act2);
++#endif
+     }
+     list_mark(ui.uslot, UP_SLOTS);
+ }
+@@ -1644,6 +1673,12 @@
+         }
+         n = pool_refs(id);
+         cv_rrect(x, y, PV_W, th, 0, fill, T_BG);
++#if AC_DESIGN == 3                                   /* (C) what goes: outlined in REC's red, 2 px */
++        if ((ui.bact == BA_UNUSED && !n) || (pick && ui.bact != BA_UNUSED && (ui.bact == BA_EMPTY || !n))) {
++            cv_frame(x - 2, y - 2, PV_W + 4, th + 4, T_REC);
++            cv_frame(x - 1, y - 1, PV_W + 2, th + 2, T_REC);
++        }
++#endif
+         if (!n)                                      /* nothing uses it: it can be cleared ((2.0, #46) lit while KNOB 4 */
+             cv_frame(x, y, PV_W, th, pick || ui.bact == BA_UNUSED ? T_TEXT : T_DIM);   /* is CLEAR UNUSED) */
+         pat_num(s, id);
+@@ -2168,6 +2203,10 @@
+                 GFX_HOOK_ALIGN(0, y, 0, y + LIST_H, AL_V, "list row text centred up/down");
+                 cv_text_r(224, y + CAP_IN(S, LIST_H), &AF_S, b, sel ? T_INK : T_TEXT, bg);
+             }
++#if AC_DESIGN == 3
++            if ((ui.ev_top && ui.act == 4u) || (sel && ui.ev_del))   /* (C) what goes: struck through in REC's red */
++                cv_rect(10, y + LIST_H / 2, 216, 2, T_REC);
++#endif
+         }
+     }
+     list_mark((uint32_t)(cur + 1), n + 2u);
+@@ -2191,6 +2230,13 @@
+         GFX_HOOK_ALIGN(0, y, 0, y + 28, AL_V, "project slot name centred up/down");
+         cv_free_text(46, y + CAP_IN(S, 28), &AF_S, !used ? "--" : n[0] ? n : "USED", sel ? T_INK : used ? T_TEXT : T_DIM,
+                      bg, 226 - 46);
++#if AC_DESIGN == 3
++        if (sel && ui.act >= 2u) {
++            static const char *const K3[4] = {"LOAD", "NEW", "CLEAR SONG", "CLEAR TRACKS"};
++            ac_tag(y + 6, 16, ui.act == 2u ? (ui.act2 ? "NAME" : "DELETE") : ui.act == 4u ? (used ? "SAVE OVER" : "SAVE HERE") :
++                   K3[proj_k3()], (ui.act == 2u && !ui.act2) || (ui.act == 3u && proj_k3() >= PK3_SONG));
++        }
++#endif
+     }
+ }
+ /* MIXER page: four SURF columns, one under each card: the track number on its cushion (in the accent:
