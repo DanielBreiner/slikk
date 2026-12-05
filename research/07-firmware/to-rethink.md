@@ -68,3 +68,12 @@ Design document (first version, 2026-12-05): [design/engine-graphics/README.md](
 ANALOG, WHEEL, FM6 and VOICE have graphics of their own. PHASE, LOFI, TRIO, GRAIN, PHYS, DRUM, NOISE, SLICE and
 DRUM-X show the SKIFF sea, which says nothing about the knob turned. Each needs a drawing of what its knobs do (9
 engines): a design task of its own, not a fix.
+
+## The keys as buttons (the owner, 2026-12-05)
+
+Design document (first version, 2026-12-05): [design/key-actions/README.md](design/key-actions/README.md).
+
+Where the piano keys act as buttons (NAME, the layers, the DRUM grid), the screen names them by a letter ("C", "F") or
+not at all, and the player has to find the key. NAME's keyboard is the worst case. A new pattern draws the keys as
+keys (black over white, in place), with fixed home positions; the SHIFT map is likely to be built on it (D2's panel
+plus the keys).
