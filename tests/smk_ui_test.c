@@ -824,12 +824,14 @@ static int test_shift(void)
     fm1_in.buttons |= 1u << SMK_BTN_KNOB_BANK;
     frames(400);
     bad += check("SMK KNOB BANK held: SHIFT's map, its LED lit", ui.shift && host_led[SMK_BTN_KNOB_BANK]);
-    {
-        smap_t m[12];
-        shift_map(m);
-        for (ok = 0, i = 0; i < 12; i++)
-            ok += str_eq(m[i].key, "K4") + str_eq(m[i].key, "K3") + str_eq(m[i].key, "+ BT") + str_eq(m[i].key, "PLAY");
-        bad += check("SMK SHIFT's map: the SMK's printed names (K4, K3, + BT; PLAY as PLAY: the SMK prints a play sign)", ok == 4);
+    {   /* (design/key-actions R2: the map as the FM-1's panel, D2; the SMK's printed names on its cells) */
+        smap_t m;
+        shift_map(&m);
+        ok = str_eq(SM_NAME[C_PRESETS], "K4") && str_eq(SM_NAME[C_ALGO], "K3") && str_eq(SM_NAME[C_SAVE], "BT") &&
+             str_eq(SM_NAME[C_PLAY], "PLAY") && str_eq(SM_NAME[C_EDIT], "PARA") && str_eq(m.job[C_SAVE], "FREE TAKE");
+        for (i = 0; i < C_N; i++)
+            ok &= text_w(&AF_S, SM_NAME[i]) <= 52;
+        bad += check("SMK SHIFT's map: the SMK's printed names (K4, K3, BT, PARA; PLAY as PLAY: the SMK prints a play sign)", ok);
     }
     {   /* ((2.5) the hints too: GLO > DELAY's corner and footer, PATTERN's, MENU's, [ARP] PERFORM's (gfx.c kc_name) */
         char b[32];

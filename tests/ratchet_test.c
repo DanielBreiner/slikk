@@ -363,9 +363,9 @@ static int screens(void)
     ui.lane = 1;
     go_page(GR_ROLL); ui.cursor = 8; ui.bank = 0;   /* ((2.0) NOTES: a drum track's grid) */
     memset(host_screen, 0, sizeof host_screen); ui.force = 1; ui_draw();
-    y = Y_GRAPH + 16u;      /* lane 0's hits: y 18 .. 21 of the grid, the grid the panel's pad
-                                                       * down ((1.2.1, #10) on STEP as on CHANCE and PLAY) */
-    x = 40u + 12u;
+    y = Y_GRAPH + 8u;       /* lane 0's hits: y 4 .. 13 of the grid ((design/key-actions R2) rows 12 apart, the
+                                                       * steps 14 apart from x 16, a hit 2 px in, 10 wide) */
+    x = 16u + 14u + 2u;
     bad += check("  the DRUM grid draws an x3 hit in three parts", pr_is_bar(x, y) && !pr_is_bar(x + 2u, y) &&
                  pr_is_bar(x + 3u, y) && !pr_is_bar(x + 5u, y) && pr_is_bar(x + 6u, y));
     return bad;

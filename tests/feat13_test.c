@@ -3,8 +3,8 @@
 /* Skiff 1.3: the features taken from Felucca 1.2 .. 1.6.1, on the real sources (with the stubs of tests/ui_test.c):
  *   LFO 2 (#16)  SYNC: a cycle per note value of the tempo; TRIG FREE: a note leaves the phase; POLARITY UNI: one
  *                side; PLAY puts a FREE + SYNC LFO on the bar; the page, RATE dim while SYNC is on
- *   SEQ TOOLS    F4 EUCLID (hits / steps / rotation, DRUM lane or notes, OCT+ applies, OCT- cancels, one undo),
- *                D5 DOUBLE, E5 HALF (LEN x2 / half, ties, locks and the steps' own fields with them, one undo)
+ *   SEQ TOOLS    C4 EUCLID (hits / steps / rotation, DRUM lane or notes, OCT+ applies, OCT- cancels, one undo),
+ *                D4 DOUBLE, E4 HALF (LEN x2 / half, ties, locks and the steps' own fields with them, one undo)
  *   FOLLOW       the step pages show the playhead's bank on a melodic pattern over 16 steps while it plays; held on
  *                the cursor's by a cursor move or an edit, again after 3 s (from Felucca 1.6's tests)
  *   MOMENTARY    LFO held: KNOB 1..4 on HOME, the sound / FX pages and MIXER change their values, LFO let go puts them
@@ -167,7 +167,13 @@ static track_t *melody(uint32_t on)                     /* T1, LEN 16 at 1/16, 1
             t->step[i] = (step_t){.note = {(uint8_t)(60u + i)}, .n = 1, .time = ST_NOTE};
     return t;
 }
-static void tkey(uint32_t w) { key_down(white(w)); frame(); key_up(white(w)); frame(); }
+static void tl_key(uint32_t q)                     /* SEQ TOOLS' key for tool q (ui_tools.c tool_of_key), tapped */
+{
+    uint32_t k;
+    for (k = 0; k < 27u && tool_of_key(k) != q; k++)
+        ;
+    key_down(k); frame(); key_up(k); frame();
+}
 static void kt(uint32_t role, int32_t s) { memset(ui.enc_t, 0, sizeof ui.enc_t); turn(role, s); }
 static int tl_lock_at5(void) { int16_t v; return motion_lock_get(TSEL, 5, P_REV, &v) && v == 50; }
 static void oct_fwd(void) { btn_down(B_OCTUP); frame(); btn_up(B_OCTUP); frame(); }
@@ -195,12 +201,12 @@ static int euclid(void)
     go_page(GR_ROLL); frame();
     eu.steps = 0;                                      /* (the first EUCLID since the power came: 4 / 16) */
     btn_down(B_SEQ); frames(500);
-    tkey(7);                                         /* F4: EUCLID */
+    tl_key(TL_EUCLID);                               /* C4: EUCLID */
     ok = eu.on && eu.hits == 4u && eu.steps == 16u && !eu.rot && msg_is("EUCLID 4/16") && eu_rest_but(t, 16, 4, 16, 0);
     ok &= t->step[0].note[0] == 60 && (t->step[0].flags & SF_ACCENT) && t->step[1].time == ST_TIE &&   /* C4 kept, its tie */
           t->step[4].note[0] == 60 && t->step[8].note[0] == 60 && t->step[4].n == 1u && !t->step[4].flags &&   /* the root */
           t->step[5].time == ST_REST && t->step[30].note[0] == 90;
-    bad += check("SEQ TOOLS EUCLID (F4): 4 / 16 at once: a NOTE step kept (C4, its accent and tie), the root on the new "
+    bad += check("SEQ TOOLS EUCLID (C4): 4 / 16 at once: a NOTE step kept (C4, its accent and tie), the root on the new "
                  "hits, the rest emptied; past LEN untouched", ok);
     kt(EN_K1, 1);
     ok = eu.hits == 5u && eu_rest_but(t, 16, 5, 16, 0) && msg_is("EUCLID 5/16");
@@ -222,7 +228,7 @@ static int euclid(void)
     oct_back();
     ok = !eu.on && !memcmp(t->step, ref, sizeof ref) && tl_lock_at5() && msg_is("EUCLID CANCELLED") && ui.layer == LAYER_SEQ;
     bad += check("  OCT-: cancelled, the steps as they were (the layer stays open)", ok);
-    tkey(7);
+    tl_key(TL_EUCLID);
     kt(EN_K1, 4);                                      /* (0 -> 4 hits) */
     ok = eu.hits == 4u && eu.on;
     oct_fwd();
@@ -233,7 +239,7 @@ static int euclid(void)
     bad += check("  SAVE held: one undo for all of it (the steps and the lock back)",
                  !memcmp(t->step, ref, sizeof ref) && tl_lock_at5());
     btn_down(B_SEQ); frames(500);
-    tkey(7);
+    tl_key(TL_EUCLID);
     ok = eu.on;
     btn_up(B_SEQ); frame();
     ok &= !eu.on && eu_rest_but(t, 16, 4, 16, 2) && !ui.layer;
@@ -253,7 +259,7 @@ static int euclid(void)
     eu.steps = 0;
     btn_down(B_SEQ); frames(500);
     key_down(black(3)); frame(); key_up(black(3)); frame();   /* the closed hat */
-    tkey(7);
+    tl_key(TL_EUCLID);
     kt(EN_K1, 1);                                      /* 5 / 16 */
     for (m = 0, i = 0; i < 16u; i++)
         m |= ((step_lanes(&TSEL->step[i]) >> 3) & 1u) << i;
@@ -295,14 +301,14 @@ static int double_half(void)
     mc = motion_count(t);
     go_page(GR_ROLL); frame();
     btn_down(B_SEQ); frames(500);
-    tkey(12);                                        /* D5: DOUBLE */
+    tl_key(TL_DOUBLE);                               /* D4: DOUBLE */
     ok = t->p[P_SLEN] == 16 && msg_is("DOUBLED: 16 STEPS") && !memcmp(t->step, ref, 8u * sizeof ref[0]) &&
          !memcmp(t->step + 8, ref, 8u * sizeof ref[0]) && !memcmp(t->step + 16, ref + 16, 48u * sizeof ref[0]);
     ok &= motion_lock_get(t, 10, P_REV, &v) && v == 50 && !motion_lock_get(t, 10, P_DIST, &v) &&
           motion_find(t, 15, P_CHOR) >= 0 && motion_find(t, 7, P_CHOR) >= 0 && motion_count(t) == 4u;
     ok &= t->step[10].cond == 1u && step_ratchet(&t->step[10]) == 2u && t->step[10].nudge == 3 &&
           t->step[10].vel == 80u && step_chance(&t->step[15]) == 40u && t->step[8].time == ST_TIE;
-    bad += check("SEQ TOOLS DOUBLE (D5): LEN 8 -> 16, steps 9..16 a copy (ties, condition, RATCH, NUDGE, VEL, CHANCE), "
+    bad += check("SEQ TOOLS DOUBLE (D4): LEN 8 -> 16, steps 9..16 a copy (ties, condition, RATCH, NUDGE, VEL, CHANCE), "
                  "the locks and automation copied, what was stored there replaced", ok);
     btn_up(B_SEQ); frame();
     hold(B_SAVE);
@@ -319,15 +325,15 @@ static int double_half(void)
     memcpy(ref, t->step, sizeof ref);
     go_page(GR_ROLL); frame();
     btn_down(B_SEQ); frames(500);
-    tkey(13);                                        /* E5: HALF */
+    tl_key(TL_HALF);                                 /* E4: HALF */
     ok = t->p[P_SLEN] == 4 && msg_is("HALVED: 4 STEPS") && !memcmp(t->step, ref, 4u * sizeof ref[0]) &&
          t->step[4].time == ST_REST && t->step[7].time == ST_REST && t->step[9].note[0] == 90 &&
          motion_lock_get(t, 2, P_REV, &v) && !motion_lock_get(t, 7, P_REV, &v);
-    bad += check("SEQ TOOLS HALF (E5): LEN 8 -> 4, the first half kept, the second cleared with its locks, past the old "
+    bad += check("SEQ TOOLS HALF (E4): LEN 8 -> 4, the first half kept, the second cleared with its locks, past the old "
                  "LEN untouched", ok);
-    tkey(13); tkey(13);
+    tl_key(TL_HALF); tl_key(TL_HALF);
     ok = t->p[P_SLEN] == 1;
-    tkey(13);
+    tl_key(TL_HALF);
     ok &= t->p[P_SLEN] == 1 && msg_is("1 STEP: NO HALF");
     bad += check("  HALF down to 1 step; there: 1 STEP: NO HALF", ok);
     btn_up(B_SEQ); frame();
@@ -340,10 +346,10 @@ static int double_half(void)
     memcpy(ref, t->step, sizeof ref);
     go_page(GR_ROLL); frame();
     btn_down(B_SEQ); frames(500);
-    tkey(12);
+    tl_key(TL_DOUBLE);
     ok = t->p[P_SLEN] == 64 && !memcmp(t->step, ref, 40u * sizeof ref[0]) && !memcmp(t->step + 40, ref, 24u * sizeof ref[0]);
     memcpy(ref, t->step, sizeof ref);
-    tkey(12);
+    tl_key(TL_DOUBLE);
     ok &= t->p[P_SLEN] == 64 && msg_is("64 STEPS: NO ROOM") && !memcmp(t->step, ref, sizeof ref);
     bad += check("  DOUBLE from LEN 40: 64 (steps 1..24 copied); at 64: NO ROOM, nothing done", ok);
     t->p[P_SLEN] = 8;
@@ -352,7 +358,7 @@ static int double_half(void)
     for (i = 0; i < 4u; i++)
         motion_set_lock(t, i, P_REV, 40);               /* (the 64 used: no room for 4 copies) */
     memcpy(ref, t->step, sizeof ref);
-    tkey(12);
+    tl_key(TL_DOUBLE);
     ok = t->p[P_SLEN] == 8 && msg_is("AUTOMATION FULL") && !memcmp(t->step, ref, sizeof ref) && motion_count(t) == 4u;
     btn_up(B_SEQ); frame();
     bad += check("  the 64 records with no room for the copies: AUTOMATION FULL, nothing done", ok);
@@ -942,7 +948,7 @@ static int midi_learn_channels(void)
     memset(favorites.factory[ENGI_DIGITAL], 0, sizeof favorites.factory[ENGI_DIGITAL]);
     song.g[G_ROUTE] = 0;
     sel_set(0);
-    hold(B_HOME);                                       /* MENU > MIDI > MIDI LEARN: OCT+, the MENU closes */
+    menu_key();                                         /* MENU > MIDI > MIDI LEARN: OCT+, the MENU closes */
     ui.menu_sel = MI_LEARN;
     press(B_OCTUP);
     ok = !ui.menu && ui.ml.on && !ui.ml.pick && ml_count() == 0u;
@@ -1031,7 +1037,7 @@ static int midi_learn_channels(void)
 #endif
         favorites.factory[ENGI_FM6][FM4_TO_FM6[0] / 8u] &= (uint8_t)~(1u << (FM4_TO_FM6[0] % 8u));
     }
-    hold(B_HOME);                                       /* LEARN CLEAR */
+    menu_key();                                         /* LEARN CLEAR */
     ui.menu_sel = MI_LCLEAR;
     frame();
     ok &= str_eq(menu_vname(MI_LCLEAR, 0), "10 CC");

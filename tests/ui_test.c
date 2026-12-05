@@ -123,6 +123,7 @@ static struct { uint32_t stage; } felucca_dbg;
 #define BK_RAM 1                                  /* (Skiff: the pattern bank's sectors in RAM: no flash here) */
 #include "../firmware/src/bank.c"
 #include "phrases.h"                              /* (test material: the phrases the firmware no longer ships) */
+static uint32_t t_mid, t_glow;                    /* (a map's other LED levels: layer_leds, name_leds) */
 
 static int check(const char *what, int ok)
 {
@@ -1032,6 +1033,8 @@ static void tap_key(uint32_t k)                   /* a key down for a frame, the
     fm1_in.notes &= ~(1u << k);
     frame();
 }
+/* (design/key-actions R2) the MENU: SHIFT (HOME held) + the unlabelled F#5 (key 25); letting go of HOME opens nothing */
+static void menu_key(void) { btn_down(B_HOME); frame(); tap_key(25); btn_up(B_HOME); frame(); }
 static uint32_t lane_steps(const track_t *t, uint32_t l)   /* bit i: lane l strikes at step i (0..31) */
 {
     uint32_t i, m = 0;
@@ -1241,7 +1244,7 @@ static int test_grid(void)
                  grid_on());
     /* pages: LEN 32, the page keys */
     t->p[P_SLEN] = 32;
-    leds = grid_leds();
+    leds = grid_beats();                             /* (R2.5: the page keys at the mid level) */
     tap_key(key_at(1, GK_PGUP));
     ok = ui.bank == 1u && ui.cursor == 19u && (leds >> key_at(1, GK_PGUP) & 1u) && (leds >> key_at(1, GK_PGDN) & 1u);
     tap_key(key_at(0, 15));
@@ -1252,7 +1255,7 @@ static int test_grid(void)
     frame();
     tap_key(key_at(0, 13));
     ok &= !t->step[13].hit && !t->step[13].n;
-    bad += check("pages: black keys 11 / 10 up / down (the cursor along); past LEN a key does nothing", ok);
+    bad += check("pages: POLY / MONO (D#5 C#5) up / down (the cursor along); past LEN a key does nothing", ok);
     t->p[P_SLEN] = 16;
     /* a step's GM notes on their lanes */
     t->step[8] = (step_t){{41, 49, 36, 0}, 3, ST_NOTE, SF_ACCENT, 96, 0, 0};
@@ -1347,7 +1350,7 @@ static int test_grid(void)
     go_page(GR_ROLL);
     frame();
     k = song.grid;
-    hold(B_HOME);
+    menu_key();
     frame();
     bad += check("HOME held (the menu): the keys are no longer the grid's", k == 1u && ui.menu && !song.grid);
     menu_close();
@@ -1505,7 +1508,7 @@ static int test_display_preferences(void)
     uint16_t before[240 * 240];
     ui_power_on();
     memcpy(sounds, trk, sizeof sounds);
-    hold(B_HOME);
+    menu_key();
     ui.force = 1; ui_draw();
     memcpy(before, host_screen, sizeof before);
     press(B_OCTDN);
@@ -1584,7 +1587,7 @@ static int test_menu_tabs(void)
                                                          * MIDI: CLOCK OUT, AUTO CHANNEL, NOTES OUT, CC OUT, THRU, REMOTE) */
 
     ui_power_on();
-    hold(B_HOME);
+    menu_key();
     ok = ui.menu == 1 && ui.menu_sel == MI_ANIM && menu_tab() == MTAB_DISPLAY;
     for (i = 0; i < 3u; i++) turn(EN_PRESET, 1);       /* ((the relayout) THEME, LARGE, PLAYHEAD gone) */
     ok &= ui.menu_sel == MI_HINTS;
@@ -1777,7 +1780,7 @@ static int test_menu_tabs(void)
     ui.menu_sel = MI_USB;
     press(B_HOME);
     ok = !ui.menu;
-    hold(B_HOME);
+    menu_key();
     ok &= ui.menu == 1 && ui.menu_sel == MI_USB && menu_tab() == MTAB_AUDIO;
     frames(500);
     ok &= ui.menu == 1;                                 /* (the hold's release: no tap, the menu stays) */
@@ -1785,8 +1788,8 @@ static int test_menu_tabs(void)
     ok &= !ui.menu;
     frames(1000);
     ok &= !ui.menu;                                     /* (the hold that closed it: no reopen) */
-    hold(B_HOME);
-    bad += check("MENU: HOME pressed closes it, held too (no reopen); held opens it again at the same tab and row",
+    menu_key();
+    bad += check("MENU: HOME pressed closes it, held too (no reopen); SHIFT + F#5 opens it again at the same tab and row",
                  ok && ui.menu == 1 && ui.menu_sel == MI_USB);
     turn(EN_ALGO, 1); turn(EN_PRESET, -1);            /* SYSTEM: ABOUT */
     ok = ui.menu_sel == MI_ABOUT;
@@ -1821,7 +1824,7 @@ static int test_menu_tabs(void)
     ok = ui.menu == 2;
     press(B_HOME);
     ok &= !ui.menu && ui.home;
-    hold(B_HOME); ok &= ui.menu == 1 && ui.menu_sel == MI_ABOUT;   /* (opened at the tabs, ABOUT's row) */
+    menu_key(); ok &= ui.menu == 1 && ui.menu_sel == MI_ABOUT;   /* (opened at the tabs, ABOUT's row) */
     turn(EN_ALGO, -1); frame();
     {   /* a value row: OCT- and OCT+ both breathe, each while that way has a value to go to; none lit */
         uint32_t r = ui.menu_sel, want = (menu_step(r, -1) != menu_get(r) ? OCT_BREATH_DN : 0u) |
@@ -1837,7 +1840,7 @@ static int test_menu_tabs(void)
 
     /* the slide: ANIM ON, a few frames from DISPLAY to CONTROL drawing only the tab strip; ANIM OFF, at once */
     ui_power_on();
-    hold(B_HOME);
+    menu_key();
     frame();
     turn(EN_ALGO, 1);
     ok = mt.pos > 0 && mt.pos < MT_ONE;                 /* (a step on the way) */
@@ -1864,7 +1867,7 @@ static int test_information(void)
     uint32_t x, y;
     ui_power_on();
     memcpy(sounds, trk, sizeof sounds);
-    hold(B_HOME);
+    menu_key();
     ui.menu_sel = MI_ABOUT;
     press(B_OCTUP);
     ui_draw();
@@ -2158,7 +2161,7 @@ static int test_presets_knob(void)
     grid_ok &= ui.cursor == 31u;
     bad += check("#92 the DRUM grid: PRESETS moves the cursor (and the page), as KNOB 1; wraps", grid_ok);
     ui_power_on();
-    hold(B_HOME);
+    menu_key();
     i = ui.menu_sel;
     turn(EN_PRESET, 1);
     bad += check("#94 the menu: PRESETS still moves the selection", ui.menu == 1 && ui.menu_sel == i + 1u);
@@ -2180,7 +2183,7 @@ static int test_product_ux(void)
         else ok &= song.rec == 1 && transport_req == 1 && ui.page == i && !ui.home;
     }
     bad += check("REC stays on every page (STEP: step recording, stopped)", ok);
-    ui_power_on(); hold(B_HOME); press(B_REC);
+    ui_power_on(); menu_key(); press(B_REC);
     bad += check("REC in the MENU does nothing (the menu stays, no arm, no transport start)",
                  ui.menu == 1 && song.rec == 0 && !transport_req);
     ui.menu_sel = MI_ABOUT; press(B_OCTUP); press(B_REC);
@@ -2380,7 +2383,7 @@ static uint32_t leds_at(uint32_t ms)
 {
     uint32_t br, m;
     fm1_ms = ms;
-    m = layer_leds(&br);
+    m = layer_leds(&br, &t_mid, &t_glow);
     return m | (((ms / 250u) & 1u) ? 0u : br);
 }
 
@@ -2414,7 +2417,7 @@ static int test_layer(void)
                  ok && ui.home && !ui.layer);
     /* the HOLD setting: 0.6 s */
     ui_power_on();
-    hold(B_HOME); ui.menu_sel = MI_HOLD; turn(EN_K1, 1); turn(EN_K1, 1); ok = settings_hold == 3u; hold(B_HOME);
+    menu_key(); ui.menu_sel = MI_HOLD; turn(EN_K1, 1); turn(EN_K1, 1); ok = settings_hold == 3u; hold(B_HOME);
     btn_down(B_FX); frames(512); flash = ui.layer; btn_up(B_FX); frame();
     bad += check("menu HOLD 0.6 s (KNOB 1): FX held 0.5 s is a tap, no map", ok && !flash && !ui.home && !ui.menu);
     {
@@ -2425,7 +2428,7 @@ static int test_layer(void)
     }
     /* the LEDS setting: KNOB 1 / OCT+ up to INV, left / OCT- down to OFF; saved in the retired zoom field */
     ui_power_on();
-    hold(B_HOME); ui.menu_sel = MI_LEDS;
+    menu_key(); ui.menu_sel = MI_LEDS;
     ok = settings_leds == LEDS_DIM;
     turn(EN_K1, 1); ok &= settings_leds == LEDS_INV;
     turn(EN_K1, 1); ok &= settings_leds == LEDS_INV;
@@ -2618,12 +2621,20 @@ static int test_layer(void)
     btn_up(B_EDIT); frame();
     bad += check("EDIT on STEP, armed, clears the step when let go (not on press)", ok && !step_on(&TSEL->step[0]) && ui.cursor == 1);
     song.rec = 0;
-    ui_power_on(); hold(B_HOME);
+    ui_power_on(); menu_key();
     ok = ui.menu == 1; hold(B_HOME); ok &= !ui.menu;
     go_home(); hold(B_SEQ); ok &= ui.home;
-    bad += check("HOME held: the MENU; (U2) SEQ held: its TOOLS (no page)", ok);
+    bad += check("SHIFT + F#5: the MENU; (U2) SEQ held: its TOOLS (no page)", ok);
+    ui_power_on(); go_title("ENV"); frame();       /* (design/key-actions R2) HOME held, let go: nothing opens */
+    btn_down(B_HOME); frames(400);
+    ok = ui.shift;
+    frames(1000);
+    ok &= ui.shift && !ui.menu;
+    btn_up(B_HOME); frame(); frames(200);
+    ok &= !ui.shift && !ui.menu && !ui.home && str_eq(cur_page()->title, "ENV");
+    bad += check("HOME held past its hold, let go: no MENU, no HOME (SHIFT's map only while held)", ok);
     /* no layer in the menu or a dialog: FX + a key is a note */
-    ui_power_on(); hold(B_HOME);
+    ui_power_on(); menu_key();
     btn_down(B_FX); frame(); key_down(white(3)); frame();
     ok = !ui.layer && !perf_mask && gates() > 0 && !kb_layer;
     key_up(white(3)); btn_up(B_FX); frame();
@@ -2648,26 +2659,30 @@ static int test_layer(void)
     /* the LEDs of the map */
     ui_power_on();
     btn_down(B_FX); key_down(white(1)); frame();
-    {
-        uint32_t a, b2;
+    {   /* (design/key-actions R2.5: the LED says what the cell does) */
+        uint32_t a;
         song.g[G_BPM] = 120;
-        a = leds_at(0); b2 = leds_at(250);
+        a = layer_leds(0, &t_mid, &t_glow);
         k = white(1);
-        ok = ((a >> k) & 1u) && ((b2 >> k) & 1u);                    /* held: lit */
-        for (i = 0; i < 14u; i++)                                     /* the other effects (F3 .. E5): breathe */
-            ok &= i == 1u || ((a ^ b2) >> white(i)) & 1u;
+        ok = (a >> k) & 1u;                                           /* held: lit */
+        for (i = 0; i < 14u; i++)                                     /* the other effects (F3 .. E5): mid */
+            ok &= i == 1u || (t_mid >> white(i)) & 1u;
         for (i = 14; i < 16u; i++)                                    /* F5, G5: no effect, dark */
-            ok &= !((a | b2) >> white(i) & 1u);
-        ok &= ((a & b2) >> key_at(1, 0)) & 1u && !((a | b2) >> key_at(1, NTRK) & 1u);   /* ((2.0, D 1A) a black key as GLO's: its
-                                                                                        * track sounding lit), a spare dark */
+            ok &= !((a | t_mid | t_glow) >> white(i) & 1u);
+        ok &= (t_mid >> key_at(1, 0)) & 1u && !((a | t_mid | t_glow) >> key_at(1, NTRK) & 1u);   /* (a track's MUTE: mid,
+                                                                                        * muted lit), a spare dark */
+        trk[0].p[P_MUTE] = 1;
+        a = layer_leds(0, &t_mid, &t_glow);
+        ok &= (a >> key_at(1, 0)) & 1u;
+        trk[0].p[P_MUTE] = 0;
         song.g[G_BPM] = 72;
-        a = leds_at(0); b2 = leds_at(250);
-        ok &= !((a | b2) >> white(0) & 1u) && !((a | b2) >> white(3) & 1u);   /* 1/8, REVERSE: too long at 72 */
-        ok &= ((a ^ b2) >> white(2)) & 1u;                            /* 1/32 still blinks */
+        a = layer_leds(0, &t_mid, &t_glow);
+        ok &= (t_glow >> white(0) & 1u) && (t_glow >> white(3) & 1u);   /* 1/8, REVERSE: too long at 72, glowing */
+        ok &= (t_mid >> white(2)) & 1u;                               /* 1/32 still mid */
         song.g[G_BPM] = 120;
     }
     key_up(white(1)); btn_up(B_FX); frame();
-    bad += check("map LEDs: held lit, the 14 effects breathe, the black keys GLO's, F5 G5 and a too-long REPEAT dark", ok);
+    bad += check("map LEDs: held lit, the 14 effects mid, the MUTEs mid (muted lit), F5 G5 dark, a too-long REPEAT glows", ok);
     usb.config = 0;
     return bad;
 }
@@ -2678,10 +2693,12 @@ static void nm_tap(uint32_t k)                    /* a key tapped in NAME: down 
     fm1_in.notes |= 1u << k; host_notes |= 1u << k; frame();
     fm1_in.notes &= ~(1u << k); frame();
 }
-static uint32_t nm_black_key(uint32_t f, uint32_t octave)   /* the black key of function f (NB_*: F# G# A# C# D#), octave 0 / 1 */
-{
-    return key_at(1, f + 5u * octave);
-}
+/* (design/key-actions R5) the keypad's keys: phone key 1 .. 9 (F#3 G#3 A#3, F3 G3 A3, F#4 G#4 A#4), the bottom row
+ * ABC/123 F4, SPACE G4, DELETE A4; the arrows MONO POLY */
+static uint32_t np_key(uint32_t n) { return NP_KEY[n - 1u]; }
+#define NMK_MODE 12u
+#define NMK_SPACE 14u
+#define NMK_DEL 16u
 static int test_name(void)
 {
     int bad = 0, ok;
@@ -2694,92 +2711,104 @@ static int test_name(void)
     up_auto_name(b, TSEL->eng_req, 2);
     bad += check("NAME: USER SAVE into an empty slot opens NAME, prefilled with the automatic name",
                  name_on() && nm.kind == NK_USER_SAVE && nm.slot == 2u && str_eq(nm.s, b) && nm.cur == nm.len);
-    for (i = 0; i < 12u; i++) nm_tap(nm_black_key(NB_DEL, 0));
-    bad += check("  DELETE removes the character before the cursor, down to empty", nm.len == 0u && nm.cur == 0u && !nm.s[0]);
-    /* multi-tap: the same key cycles, another key commits, 0.8 s commits */
-    nm_tap(white(0));
-    ok = nm.len == 1u && nm.s[0] == 'A' && nm.key == 1u && nm.cur == 0u;
-    nm_tap(white(0));
+    for (i = 0; i < 12u; i++) nm_tap(NMK_DEL);
+    bad += check("  DELETE (A4) removes the character before the cursor, down to empty", nm.len == 0u && nm.cur == 0u && !nm.s[0]);
+    /* tap again: the same key cycles, another key commits, 0.8 s commits */
+    nm_tap(np_key(2));
+    ok = nm.len == 1u && nm.s[0] == 'A' && nm.key == 2u && nm.cur == 0u;
+    nm_tap(np_key(2));
     ok &= nm.s[0] == 'B' && nm.len == 1u;
-    nm_tap(white(0));
-    bad += check("  a white key types its first letter; tapped again within 0.8 s: the next one, cycling (A B A)",
+    nm_tap(np_key(2));
+    ok &= nm.s[0] == 'C' && nm.len == 1u;
+    nm_tap(np_key(2));
+    bad += check("  phone key 2 (G#3) types A; tapped again within 0.8 s: the next one, cycling (A B C A)",
                  ok && nm.s[0] == 'A' && nm.len == 1u && nm.cur == 0u);
-    nm_tap(white(1));
-    bad += check("  another key keeps the letter and types its own (A, C)", nm.len == 2u && str_eq(nm.s, "AC") && nm.cur == 1u &&
-                 nm.key == 2u);
+    nm_tap(np_key(3));
+    bad += check("  another key keeps the letter and types its own (A, D)", nm.len == 2u && str_eq(nm.s, "AD") && nm.cur == 1u &&
+                 nm.key == 3u);
     frames(800);
-    bad += check("  0.8 s without a tap keeps it: the cursor moves on", nm.key == 0u && nm.cur == 2u && str_eq(nm.s, "AC"));
-    nm_tap(white(1));
+    bad += check("  0.8 s without a tap keeps it: the cursor moves on", nm.key == 0u && nm.cur == 2u && str_eq(nm.s, "AD"));
+    nm_tap(np_key(3));
     frames(400);
-    nm_tap(white(1));
-    bad += check("  a second tap within 0.8 s (0.43 s later) still cycles (C -> D)", str_eq(nm.s, "ACD") && nm.key == 2u);
+    nm_tap(np_key(3));
+    bad += check("  a second tap within 0.8 s (0.43 s later) still cycles (D -> E)", str_eq(nm.s, "ADE") && nm.key == 3u);
     frames(800);
-    nm_tap(white(4)); nm_tap(white(4)); nm_tap(white(4));   /* IJK: K */
-    nm_tap(nm_black_key(NB_SPACE, 1));                       /* SPACE (the upper octave's G#) keeps K first */
-    bad += check("  a three-letter key (IJK) cycles to K; SPACE keeps it and adds a space", str_eq(nm.s, "ACDK ") && nm.cur == 5u &&
+    nm_tap(np_key(5)); nm_tap(np_key(5)); nm_tap(np_key(5));   /* JKL: L */
+    nm_tap(NMK_SPACE);                                        /* SPACE (G4) keeps L first */
+    bad += check("  phone key 5 (G3) cycles to L; SPACE keeps it and adds a space", str_eq(nm.s, "ADEL ") && nm.cur == 5u &&
                  !nm.key);
-    nm_tap(nm_black_key(NB_DEL, 1));
-    nm_tap(nm_black_key(NB_LEFT, 0));
-    nm_tap(nm_black_key(NB_LEFT, 0));
-    nm_tap(white(2));                             /* E inserted before D */
+    nm_tap(NMK_DEL);
+    nm_tap(NM_LEFT);
+    nm_tap(NM_LEFT);
+    nm_tap(np_key(4));                            /* G inserted before E */
     frames(800);
-    bad += check("  DELETE, cursor left twice, a letter inserted at the cursor", str_eq(nm.s, "ACEDK") && nm.cur == 3u);
-    nm_tap(nm_black_key(NB_RIGHT, 1));
-    nm_tap(nm_black_key(NB_RIGHT, 0));
-    nm_tap(nm_black_key(NB_RIGHT, 0));
-    bad += check("  cursor right stops at the end", nm.cur == 5u);
+    bad += check("  DELETE, MONO (the cursor left) twice, a letter inserted at the cursor", str_eq(nm.s, "ADGEL") && nm.cur == 3u);
+    nm_tap(NM_RIGHT);
+    nm_tap(NM_RIGHT);
+    nm_tap(NM_RIGHT);
+    bad += check("  POLY (the cursor right) stops at the end", nm.cur == 5u);
+    nm_tap(np_key(2));
+    nm_tap(NM_RIGHT);
+    bad += check("  POLY while a letter cycles: it is kept, the cursor just past it", str_eq(nm.s, "ADGELA") && nm.cur == 6u &&
+                 !nm.key);
     /* 123 */
-    nm_tap(nm_black_key(NB_MODE, 0));
-    nm_tap(white(1)); nm_tap(white(9)); nm_tap(white(15));
-    bad += check("  D# switches to 123: one tap, one character (2, 0, +), no cycling", nm.num && str_eq(nm.s, "ACEDK20+") &&
-                 nm.cur == 8u && !nm.key);
-    nm_tap(nm_black_key(NB_MODE, 1));
-    nm_tap(white(15)); nm_tap(white(15)); nm_tap(white(15));
+    nm_tap(NMK_MODE);
+    nm_tap(np_key(2)); nm_tap(NMK_SPACE); nm_tap(np_key(9));
+    bad += check("  F4 switches to 123: one tap, one digit (2, SPACE's key 0, 9), no cycling", nm.num && str_eq(nm.s, "ADGELA209") &&
+                 nm.cur == 9u && !nm.key);
+    nm_tap(NMK_MODE);
+    nm_tap(np_key(1)); nm_tap(np_key(1)); nm_tap(np_key(1));
     frames(800);
-    bad += check("  back to ABC: the last key (0-.) gives 0, then -, then .", !nm.num && str_eq(nm.s, "ACEDK20+.") && nm.cur == 9u);
+    bad += check("  back to ABC: phone key 1 (F#3) gives -, then ., then _", !nm.num && str_eq(nm.s, "ADGELA209_") && nm.cur == 10u);
     /* the knobs */
     turn(EN_K1, -2);
     turn(EN_K2, 1);
-    bad += check("  KNOB 1 moves the cursor, KNOB 2 changes the character there (+ -> SPACE, wrapping)",
-                 nm.cur == 7u && str_eq(nm.s, "ACEDK20 ."));
+    bad += check("  KNOB 1 moves the cursor, KNOB 2 changes the character there (9 -> -)",
+                 nm.cur == 8u && str_eq(nm.s, "ADGELA20-_"));
     turn(EN_K2, 5);
-    bad += check("  KNOB 2 on: SPACE + 5 = E", nm.s[7] == 'E');
+    bad += check("  KNOB 2 on: - + 5 = +", nm.s[8] == '+');
     turn(EN_K1, 9);
     turn(EN_K2, 1);
-    bad += check("  KNOB 1 to the end, KNOB 2 adds a character there (A)", str_eq(nm.s, "ACEDK20E.A") && nm.cur == 9u && nm.len == 10u);
+    bad += check("  KNOB 1 to the end, KNOB 2 adds a character there (A)", str_eq(nm.s, "ADGELA20+_A") && nm.cur == 10u && nm.len == 11u);
     turn(EN_K2, -2);
-    bad += check("  .. and turns it back past SPACE to the last symbol (+)", nm.s[9] == '+');
+    bad += check("  .. and turns it back past SPACE to the last symbol (+)", nm.s[10] == '+');
     /* full */
-    nm_tap(nm_black_key(NB_RIGHT, 0));
-    nm_tap(white(7)); frames(800); nm_tap(white(7)); frames(800);
+    nm_tap(NM_RIGHT);
+    nm_tap(np_key(7)); frames(800);
     ui.msg_t = 0;
-    nm_tap(white(7));
-    bad += check("  12 characters at most: NAME FULL, nothing typed", nm.len == 12u && msg_is("NAME FULL") && str_eq(nm.s, "ACEDK20E.+PP"));
+    nm_tap(np_key(7));
+    bad += check("  12 characters at most: NAME FULL, nothing typed", nm.len == 12u && msg_is("NAME FULL") && str_eq(nm.s, "ADGELA20+_+P"));
     /* held DELETE repeats */
-    fm1_in.notes |= 1u << nm_black_key(NB_DEL, 0); host_notes |= 1u << nm_black_key(NB_DEL, 0);
+    fm1_in.notes |= 1u << NMK_DEL; host_notes |= 1u << NMK_DEL;
     frames(16 * 40);
-    fm1_in.notes &= ~(1u << nm_black_key(NB_DEL, 0)); frame();
+    fm1_in.notes &= ~(1u << NMK_DEL); frame();
     bad += check("  DELETE held 0.64 s: one, then it repeats after 0.45 s, every 0.09 s (3 in all)", nm.len == 9u);
+    /* a key with no job: nothing */
+    nm_tap(white(15)); nm_tap(25u); nm_tap(6u);
+    bad += check("  B3, F#5, G5 (no job): nothing typed", nm.len == 9u && !nm.key && str_eq(nm.s, "ADGELA20+"));
     /* the keys never sound, record or send MIDI */
     usb.config = 1; mo = mo_w; MIDI_BYTE = NO_KEYS | MO_CLOCK_OFF; song.rec = 1;   /* ((2.2) the keys as pressed, no clock: as written) */
     {
         step_t before[NSTEP];
         memcpy(before, TSEL->step, sizeof before);
-        key_down(white(3)); key_down(nm_black_key(NB_SPACE, 0)); frame();
+        key_down(white(3)); key_down(NMK_SPACE); frame();
         for (i = 0; i < 8u; i++) events_block(CTL);
         ok = !gates() && mo_w == mo && !memcmp(before, TSEL->step, sizeof before) && song.grid == 2u;
-        key_up(white(3)); key_up(nm_black_key(NB_SPACE, 0)); frame();
+        key_up(white(3)); key_up(NMK_SPACE); frame();
         bad += check("  keys in NAME: no voice, no MIDI, nothing recorded (seq.c: song.grid 2)", ok && mo_w == mo);
     }
     song.rec = 0; usb.config = 0;
-    {   /* LEDs: all 27 keys do something; the cycling key breathes (U6: never a blink) */
-        uint32_t a, c, br = 0, br2 = 0;
-        nm_tap(nm_black_key(NB_DEL, 0)); nm_tap(nm_black_key(NB_DEL, 0));
-        nm_tap(white(5));
-        a = name_leds(&br); fm1_ms += 250u; c = name_leds(&br2);
+    {   /* LEDs (R2.5): the keypad and the arrows mid, the cycling key breathes (U6: never a blink), the rest dark */
+        uint32_t a, c, br = 0, br2 = 0, pad = 0;
+        for (i = 1; i <= 9u; i++)
+            pad |= 1u << np_key(i);
+        pad |= 1u << NMK_MODE | 1u << NMK_SPACE | 1u << NMK_DEL | 1u << NM_LEFT | 1u << NM_RIGHT;
+        nm_tap(NMK_DEL); nm_tap(NMK_DEL);
+        nm_tap(np_key(6));
+        a = name_leds(&br, &t_mid, &t_glow); fm1_ms += 250u; c = name_leds(&br2, &t_mid, &t_glow);
         nm.t = fm1_ms;                            /* (the letter still cycling) */
-        bad += check("  LEDs: every key lit, the cycling key (LM) breathes, steady", a == c && br == br2 &&
-                     br == (1u << white(5)) && (a | br) == 0x7FFFFFFu);
+        bad += check("  LEDs: the keypad and MONO POLY mid, the cycling key (MNO, A3) breathes, steady; the rest dark",
+                     a == c && !a && br == br2 && br == (1u << np_key(6)) && (t_mid | br) == pad && !(t_mid & br) && !t_glow);
     }
     /* cancel */
     {
@@ -2790,10 +2819,11 @@ static int test_name(void)
     /* typing a name and saving it */
     ui.act = 4;
     press(B_OCTUP);
-    for (i = 0; i < 12u; i++) nm_tap(nm_black_key(NB_DEL, 0));
-    nm_tap(white(1)); nm_tap(white(0)); nm_tap(white(0)); nm_tap(nm_black_key(NB_RIGHT, 0));    /* C B */
-    nm_tap(nm_black_key(NB_SPACE, 0)); nm_tap(nm_black_key(NB_MODE, 0)); nm_tap(white(1));        /* " 2" */
-    nm_tap(nm_black_key(NB_SPACE, 0));                                                           /* a trailing space */
+    for (i = 0; i < 12u; i++) nm_tap(NMK_DEL);
+    nm_tap(np_key(2)); nm_tap(np_key(2)); nm_tap(np_key(2)); nm_tap(NM_RIGHT);                    /* C */
+    nm_tap(np_key(2)); nm_tap(np_key(2)); nm_tap(NM_RIGHT);                                       /* B */
+    nm_tap(NMK_SPACE); nm_tap(NMK_MODE); nm_tap(np_key(2));                                       /* " 2" */
+    nm_tap(NMK_MODE); nm_tap(NMK_SPACE);                                                          /* a trailing space */
     song.playing = 1;
     press(B_OCTUP);
     bad += check("  OCT+ while playing: STOP TO SAVE, NAME stays", name_on() && msg_is("STOP TO SAVE") && !up_used(2));
@@ -2820,14 +2850,14 @@ static int test_name(void)
     trk[0].p[P_E0] = 33;                          /* an edit: a rename must not store it */
     user_rename();
     bad += check("  NAME on a used slot: NAME (rename) with its name", name_on() && nm.kind == NK_USER_RENAME && str_eq(nm.s, "CB 2"));
-    nm_tap(nm_black_key(NB_DEL, 0));
-    nm_tap(white(10)); nm_tap(white(10));          /* VW: W */
+    nm_tap(NMK_DEL);
+    nm_tap(np_key(9));                            /* WXYZ: W */
     press(B_OCTUP);
     up_name(2, b);
     bad += check("  OCT+: renamed (CB W), the sound stored there unchanged", !name_on() && str_eq(b, "CB W") &&
                  up_value(up_rec(2), p_sid(P_E0)) != 33 && (msg_is("RENAMED") && str_eq(ui.msg2, "UNTIL POWER OFF") && ui.msg_k == MSG_WARN));
     user_rename();
-    for (i = 0; i < 12u; i++) nm_tap(nm_black_key(NB_DEL, 0));
+    for (i = 0; i < 12u; i++) nm_tap(NMK_DEL);
     press(B_OCTUP);
     {
         char au[16];
@@ -2847,7 +2877,7 @@ static int test_name(void)
     song.g[G_SLOT] = 2;
     turn(EN_K4, 1);
     press(B_OCTUP);
-    for (i = 0; i < 4u; i++) { nm_tap(white(7)); nm_tap(white(6)); frames(800); }   /* P N P N .. */
+    for (i = 0; i < 4u; i++) { nm_tap(np_key(7)); nm_tap(np_key(6)); nm_tap(np_key(6)); frames(800); }   /* P N P N .. */
     press(B_OCTUP);
     {
         char pn[16];
@@ -2860,7 +2890,7 @@ static int test_name(void)
     bad += check("  loading it brings its name back (the next save's prefill)", str_eq(proj_name, "PNPNPNPN"));
     trk[0].p[P_LEVEL] = 7;
     proj_rename();
-    for (i = 0; i < 4u; i++) nm_tap(nm_black_key(NB_DEL, 1));
+    for (i = 0; i < 4u; i++) nm_tap(NMK_DEL);
     press(B_OCTUP);
     {
         char pn[16];
@@ -3503,6 +3533,20 @@ static int test_samples_page(void)
 
 /* ------------------------------------------------ the GLO SCL EDIT layers --- */
 static uint32_t black(uint32_t b) { return key_at(1, b); }
+/* (design/key-actions R5) EDIT held: the engine of rank r (engines.c eng_vis) by its group's key, tapped round to it */
+static void edit_pick(uint32_t r)
+{
+    uint32_t k = white(LY_GKEY[r / 3u]), n;
+    for (n = 0; n < 4u && TSEL->eng_req != eng_vis(r); n++) {
+        key_down(k); key_up(k); frame();
+    }
+}
+/* (design/key-actions R5) GLO's white keys: each track's SOLO left of its MUTE (F3 G3 A3, C4 D4, F4), then G4 ALL
+ * (UNMUTE ALL), A4 FILL, B4 TAP */
+static uint32_t glo_solo(uint32_t t) { static const uint8_t W[6] = {0, 1, 2, 4, 5, 7}; return white(W[t]); }
+#define GLO_ALLK white(8)
+#define GLO_FILLK white(9)
+#define GLO_TAPK white(10)
 static void lay_combo(uint32_t btn, uint32_t k) { btn_down(btn); key_down(k); frame(); }
 static void oct_back(void) { btn_down(B_OCTDN); frame(); btn_up(B_OCTDN); frame(); }
 
@@ -3556,24 +3600,20 @@ static int test_quick_layers(void)
     usb.config = 1; mo = mo_w; MIDI_BYTE = NO_KEYS | MO_CLOCK_OFF;   /* ((2.2) the keys as pressed, no clock: as written) */
     lay_combo(B_GLO, black(1));
     ok = !trk[1].p[P_MUTE] && trk_cut(1) && ui.layer == LAYER_GLO && !gates() && mo_w == mo;   /* ((2.0, D 1A) down: cut */
-    {
-        uint32_t t0 = fm1_ms;                                         /* (leds_at sets the clock: the press's put back) */
-        a = leds_at(0); b2 = leds_at(250);
-        fm1_ms = t0;
-    }
-    ok &= ((a & b2) >> black(0)) & 1u && !(((a | b2) >> black(1)) & 1u);           /* T1 sounding lit, T2 muted dark */
-    ok &= ((a ^ b2) >> white(0)) & 1u && ((a ^ b2) >> white(8)) & 1u && ((a ^ b2) >> white(7)) & 1u &&
-          ((a ^ b2) >> white(4)) & 1u;          /* (Skiff: (#11) F4 is FILL, C4 SOLO T5, G4 TAP: they breathe) */
+    a = layer_leds(0, &t_mid, &t_glow);                 /* (R2.5: a MUTE's cell ON while muted: lit; the jobs mid) */
+    ok &= (t_mid >> black(0)) & 1u && (a >> black(1)) & 1u && !(t_mid >> black(1) & 1u);
+    ok &= (t_mid >> glo_solo(0)) & 1u && (t_mid >> GLO_ALLK) & 1u && (t_mid >> GLO_FILLK) & 1u && (t_mid >> GLO_TAPK) & 1u &&
+          (t_mid >> glo_solo(4)) & 1u && !((t_mid | a | t_glow) >> white(3) & 1u);   /* (B3: no job) */
     key_up(black(1)); btn_up(B_GLO); frame();
-    bad += check("GLO + black key 2: cut while down, a tap: T2 MUTE latched (SET), silent, no MIDI; LEDs: sounding lit, "
-                 "muted dark", ok && trk[1].p[P_MUTE] == 1 && !trk_cut(1) && !ui.layer);
+    bad += check("GLO + black key 2: cut while down, a tap: T2 MUTE latched (SET), silent, no MIDI; LEDs: muted lit, "
+                 "the others mid", ok && trk[1].p[P_MUTE] == 1 && !trk_cut(1) && !ui.layer);
     lay_combo(B_GLO, black(1)); key_up(black(1)); frame();
-    key_down(white(6)); key_up(white(6)); frame();
+    key_down(GLO_ALLK); key_up(GLO_ALLK); frame();
     lay_combo(B_GLO, black(2)); key_up(black(2)); frame();
     ok = trk[1].p[P_MUTE] == 0 && trk[2].p[P_MUTE] == 1;
-    key_down(white(6)); frame(); key_up(white(6)); frame();
+    key_down(GLO_ALLK); frame(); key_up(GLO_ALLK); frame();
     btn_up(B_GLO); frame();
-    bad += check("  again: unmuted; (#11) E4: UNMUTE ALL", ok && !trk[2].p[P_MUTE] && !trk[1].p[P_MUTE]);
+    bad += check("  again: unmuted; (#11) G4: UNMUTE ALL", ok && !trk[2].p[P_MUTE] && !trk[1].p[P_MUTE]);
     lay_combo(B_GLO, white(2));
     perf_begin(CTL);
     ok = perf_solo == 4u && ((perf_act >> PF_M1) & 15u) == 0xBu;   /* T3 solo: T1 T2 T4 muted */
@@ -3586,14 +3626,14 @@ static int test_quick_layers(void)
                  ok && !perf_solo && !((perf_act >> PF_M1) & 15u) && !trk[0].p[P_MUTE] && !ui.layer);
     song.g[G_BPM] = 100;
     btn_down(B_GLO); frame();
-    for (i = 0; i < 3u; i++) { key_down(white(8)); frame(); key_up(white(8)); frames(480); }
+    for (i = 0; i < 3u; i++) { key_down(GLO_TAPK); frame(); key_up(GLO_TAPK); frames(480); }
     ok = song.g[G_BPM] == 120;
     btn_up(B_GLO); frame();
     song.g[G_CLOCK] = 1;
-    lay_combo(B_GLO, white(8)); key_up(white(8)); frame();
+    lay_combo(B_GLO, GLO_TAPK); key_up(GLO_TAPK); frame();
     ok &= msg_is("TAP: CLOCK IS EXTERNAL") && song.g[G_BPM] == 120;
     btn_up(B_GLO); frame(); song.g[G_CLOCK] = 0;
-    bad += check("GLO + G4 x3 at 0.5 s: TAP 120 BPM; with CLK EXT: dimmed, it says why", ok);
+    bad += check("GLO + B4 x3 at 0.5 s: TAP 120 BPM; with CLK EXT: dimmed, it says why", ok);
     {
         int16_t l2 = trk[2].p[P_LEVEL], atk = TSEL->p[P_ATK];
         go_title("ENV");
@@ -3659,13 +3699,29 @@ static int test_quick_layers(void)
     ok &= TSEL->p[P_ROOT] == 7;
     turn(EN_K2, 1);
     ok &= TSEL->p[P_SCALE] == 2;
-    a = leds_at(0); b2 = leds_at(250);
-    ok &= ((a & b2) >> white(1)) & 1u && ((a & b2) >> white(8)) & 1u;   /* G3 G4: the root, lit */
-    ok &= ((a ^ b2) >> white(2)) & 1u && ((a ^ b2) >> black(4)) & 1u;   /* A, A# (G minor): blink */
-    ok &= !(((a | b2) >> black(0)) & 1u);                               /* F#: not in G minor, dark */
+    a = layer_leds(0, &t_mid, &t_glow);                 /* (R5-2: the root on the first octave only) */
+    ok &= a == (1u << white(1) | 1u << white(7));                      /* G3: the root, lit (not G4); F4: MIN's key */
+    ok &= (t_mid >> white(2)) & 1u && (t_mid >> black(4)) & 1u;         /* A, A# (G minor): mid */
+    ok &= (t_glow >> black(0)) & 1u && !(t_mid >> black(0) & 1u);       /* F#: not in G minor, glowing */
+    ok &= (t_mid >> white(8)) & 1u && !((a | t_mid | t_glow) >> white(10) & 1u);   /* G4: a scale key, B4: none */
     btn_up(B_SCL); frame();
-    bad += check("SCL + D#4, then G3: ROOT D#, G (latched); KNOB 2: SCL; LEDs: root lit, the scale breathes", ok &&
+    bad += check("SCL + D#4, then G3: ROOT D#, G (latched); KNOB 2: SCL; LEDs: root lit, the scale mid, the rest glow", ok &&
                  TSEL->p[P_ROOT] == 7 && TSEL->p[P_SCALE] == 2 && ui.home);
+    btn_down(B_SCL); frame();                           /* (design/key-actions R5: a key three scales, tapped round) */
+    key_down(white(7)); key_up(white(7)); frame();      /* F4 (MIN, the 3rd of CHR MAJ MIN): round to CHR */
+    ok = TSEL->p[P_SCALE] == 0;
+    key_down(white(7)); key_up(white(7)); frame();
+    ok &= TSEL->p[P_SCALE] == 1;
+    key_down(white(8)); key_up(white(8)); frame();      /* G4: another group, its first */
+    ok &= TSEL->p[P_SCALE] == 3;
+    key_down(white(8)); key_up(white(8)); frame();
+    ok &= TSEL->p[P_SCALE] == 4 && TSEL->p[P_ROOT] == 7;
+    key_down(white(10)); key_up(white(10)); frame();    /* B4: no job */
+    ok &= TSEL->p[P_SCALE] == 4;
+    oct_back();
+    btn_up(B_SCL); frame();
+    bad += check("  SCL's scale keys: F4 G4 A4 C5 D5 E5 three each, a tap the next in the key (round), another key its "
+                 "first; B4 nothing", ok && TSEL->p[P_SCALE] == 2);
     btn_down(B_SCL); frame(); key_down(white(4)); key_up(white(4)); frame(); turn(EN_K2, 3);
     ok = TSEL->p[P_ROOT] == 0 && TSEL->p[P_SCALE] == 5;
     oct_back();
@@ -3678,35 +3734,46 @@ static int test_quick_layers(void)
     my_steps(TSEL); TSEL->p[P_SLCR] = SL_STUT; song.playing = 1;
     before = *TSEL;
     sync_reload = 0;
-    lay_combo(B_EDIT, white(eng_rank(2)));             /* (the keys: the engines one can pick, engines.c eng_vis) */
+    btn_down(B_EDIT); frame();
+    edit_pick(eng_rank(2));                             /* (the keys: the engines one can pick, engines.c eng_vis) */
     ok = TSEL->eng_req == 2u && TSEL->preset == 0u && ui.layer == LAYER_EDIT && sync_reload && !gates();
-    key_up(white(eng_rank(2))); frame();
-    key_down(white(1)); key_up(white(1)); frame();
-    ok &= TSEL->eng_req == ENGI_FM6;                    /* (G3: FM6, second in ENGINE_ORDER) */
-    key_down(white(NENG_SHOWN - 2u)); key_up(white(NENG_SHOWN - 2u)); frame();
-    ok &= TSEL->eng_req == ENGI_DRUM;                   /* (the key before the last: DRUM) */
-    key_down(white(NENG_SHOWN - 1u)); key_up(white(NENG_SHOWN - 1u)); frame();
-    ok &= TSEL->eng_req == ENGI_DRUMX;                  /* (the last key: (Skiff) DRUM-X) */
+    key_down(white(0)); key_up(white(0)); frame();      /* (F3: its first engine; again: FM6, second in ENGINE_ORDER) */
+    ok &= TSEL->eng_req == eng_vis(0);
+    key_down(white(0)); key_up(white(0)); frame();
+    ok &= TSEL->eng_req == ENGI_FM6;
+    edit_pick(NENG_SHOWN - 2u);
+    ok &= TSEL->eng_req == ENGI_DRUM;                   /* (the one before the last: DRUM) */
+    edit_pick(NENG_SHOWN - 1u);
+    ok &= TSEL->eng_req == ENGI_DRUMX;                  /* (the last: (Skiff) DRUM-X) */
     ok &= !memcmp(TSEL->step, before.step, sizeof before.step) && TSEL->p[P_SLEN] == before.p[P_SLEN] &&
           TSEL->p[P_SLCR] == SL_STUT;
     btn_up(B_EDIT); frame();
-    bad += check("EDIT + white key n: the n-th engine shown (FM6 2nd, DRUM, DRUM-X last), while playing; steps, LEN, SLICER stay", ok);
+    bad += check("EDIT + a group's key: its engines in turn (F3 twice FM6, DRUM, DRUM-X last), while playing; steps, LEN, SLICER stay", ok);
     hold(B_SAVE);
     bad += check("  SAVE held: UNDO back to before the layer's loads, the steps untouched",
                  TSEL->eng_req == 0u && TSEL->preset == before.preset && !memcmp(TSEL->step, before.step, sizeof before.step));
     a = 0;
     ok = 1;
     btn_down(B_EDIT); frames(480);
-    for (i = 0; i < LY_INIT; i++) {
-        key_down(white(i)); key_up(white(i)); frame();
-        a += i < NENG_SHOWN ? TSEL->eng_req == eng_vis(i) : 0u;
-        ok &= eng_ok(TSEL->eng_req);
+    for (i = 0; i < LY_GROUPS; i++) {                   /* (each key tapped as often as it has engines: each once, in
+                                                         * turn from the one after the track's, if it is the key's) */
+        uint32_t j, seen = 0, want = 0;
+        for (j = 0; j < edit_n(i); j++) {
+            key_down(white(LY_GKEY[i])); key_up(white(LY_GKEY[i])); frame();
+            seen |= 1u << TSEL->eng_req;
+            want |= 1u << eng_vis(3u * i + j);
+            ok &= eng_ok(TSEL->eng_req);
+        }
+        a += seen == want ? edit_n(i) : 0u;
     }
+    i = TSEL->eng_req;
+    key_down(white(3)); key_up(white(3)); frame();     /* (B3, between the groups: nothing) */
+    ok &= TSEL->eng_req == i;
     btn_up(B_EDIT); frame();
-    bad += check("  every engine one can pick has its white key from F3 (NENG_SHOWN, not a fixed count; never DIGITAL)",
+    bad += check("  every engine one can pick on its group's key, three a key from F3 (NENG_SHOWN; never DIGITAL); B3 nothing",
                  ok && a == NENG_SHOWN);
     set_engine_of(TSEL, 0);
-    lay_combo(B_EDIT, white(eng_rank(3))); key_up(white(eng_rank(3))); frame();
+    btn_down(B_EDIT); frame(); edit_pick(eng_rank(3));
     turn(EN_K2, 1);
     ok = TSEL->eng_req == 3u && TSEL->preset == 1u;
     turn(EN_K3, 1);
@@ -3758,11 +3825,11 @@ static int test_quick_layers(void)
     ok &= ui.home && ui.confirm == CF_INIT_SOUND;
     TSEL->p[P_E0] = (int16_t)(TSEL->p[P_E0] + 5);
     press(B_OCTUP);
-    bad += check("EDIT + the key after the engines: INITIALIZE SOUND? dialog (closes the layer, no tap); OCT+ inits", ok && !ui.confirm &&
+    bad += check("EDIT + G5 (INIT): INITIALIZE SOUND? dialog (closes the layer, no tap); OCT+ inits", ok && !ui.confirm &&
                  msg_is("SOUND RESET") && TSEL->p[P_E0] == ENGINES[eng_step(0, 1)]->presets[0].e[0]);
 
     /* no layer in the menu or a dialog: GLO + a key plays */
-    ui_power_on(); hold(B_HOME);
+    ui_power_on(); menu_key();
     btn_down(B_GLO); frame(); key_down(white(3)); frame();
     ok = !ui.layer && gates() > 0 && !kb_layer;
     key_up(white(3)); btn_up(B_GLO); frame();
@@ -3795,7 +3862,7 @@ static int test_bughunt_ui(void)
     press(B_REC);
     bad += check("REC in NAME does nothing (no arm, no transport start); NAME stays",
                  name_on() && !song.rec && !transport_req && !song.playing);
-    ui_power_on(); hold(B_HOME); press(B_REC);
+    ui_power_on(); menu_key(); press(B_REC);
     bad += check("REC in the menu does nothing", ui.menu && !song.rec && !transport_req);
     press(B_PLAY);                                      /* (Skiff U1) PLAY works over the menu */
     bad += check("..PLAY there starts the music (U1), the menu stays", ui.menu && transport_req == 1u);
@@ -4295,7 +4362,7 @@ static int test_bughunt_ui2(void)
         ok &= str_eq(proj_name, "OLD");                               /* another slot: the music's name stays */
         proj_rename();                                                /* rename B on the slot list (U2: KNOB 2 NAME) */
         while (nm.len) { nm_do(NB_DEL); }
-        nm_white(13); frames(900);
+        nm_type(0); frames(900);
         str_cpy(nm.s, "NEW", sizeof nm.s); nm.len = nm.cur = 3; nm.key = 0;
         press(B_OCTUP);
         project_name(1, pn);
@@ -4343,15 +4410,17 @@ static int test_bughunt_ui2(void)
         }
         bad += check("piano roll: the C-1 label stays inside the panel", !out);
     }
-    {   /* 7. EDIT: INIT is drawn in the cell after the engines, and that cell's white key is the one that inits */
-        uint32_t p, ok = LY_INIT == NENG_SHOWN && LY_INIT < 16u;      /* (layer_edit: INIT in cell NENG_SHOWN) */
-        for (p = NENG_SHOWN; p < 16u; p++) {
+    {   /* 7. EDIT (design/key-actions R5): INIT its own button on G5, and only G5 inits; the map's cells as the keys */
+        uint32_t p, ok = LY_INIT == 15u;
+        for (p = 0; p < 16u; p++) {
             ui_power_on(); go_home(); frame();
             btn_down(B_EDIT); key_down(white(p)); frame(); frames(50);
             ok &= (ui.confirm == CF_INIT_SOUND) == (p == LY_INIT);
+            map_edit();
+            ok &= (ka[white(p)].st != KS_DEAD) == (p == LY_INIT || edit_group(p) < LY_GROUPS);
             key_up(white(p)); btn_up(B_EDIT); frame();
         }
-        bad += check("EDIT: INIT's map cell (after the engines) and its key agree", ok);
+        bad += check("EDIT: INIT's map cell (G5) and its key agree; the engine groups' keys alone besides it", ok);
     }
     return bad;
 }
@@ -4683,7 +4752,7 @@ static int test_play_leds(void)
     seq_start();
     events_block(CTL);
     ui.layer = 1;
-    ok = key_leds(0) == layer_leds(0);
+    ok = key_leds(0) == layer_leds(0, &t_mid, &t_glow);
     ui.layer = 0;
     set_engine_of(t, ENGI_DRUM);
     t->engine = t->eng_req;
@@ -4847,7 +4916,7 @@ static int test_midi_leds(void)
     ui.layer = LAYER_SCL;
     {
         uint32_t b1, b2;
-        ok = key_leds(&b1) == layer_leds(&b2) && b1 == b2 && b1;
+        ok = key_leds(&b1) == layer_leds(&b2, &t_mid, &t_glow) && b1 == b2 && key_mid == t_mid && t_mid;   /* (R2.5: the scale mid) */
     }
     ui.layer = 0;
     open_family(FAM_SEQ);                              /* STEP on a melodic track: the keys as elsewhere */
@@ -4918,7 +4987,7 @@ static int test_breath(void)
                 }
                 key_down(hk); frame();
                 okl &= ui.layer == LL[i];
-                want_lit = layer_leds(&want_br);
+                want_lit = layer_leds(&want_br, &t_mid, &t_glow);
                 held = LL[i] == LAYER_FX || LL[i] == LAYER_GLO;  /* (HOLD keys: lit while held) */
                 for (t = 0; t < 8u; t++) {                  /* 0 .. 1.75 s: the same picture */
                     fm1_ms += 250u;
@@ -4927,12 +4996,14 @@ static int test_breath(void)
                         br0 = breath_keys();
                         lit0 = lit_keys(fm1_led);
                     }
-                    ok &= breath_keys() == br0 && lit_keys(fm1_led) == lit0 && !lit_keys(fm1_led_dim) &&
+                    ok &= breath_keys() == br0 && lit_keys(fm1_led) == lit0 &&
+                          lit_keys(fm1_led_mid) == (t_mid & ~want_lit) &&
+                          lit_keys(fm1_led_dim) == (MODES[m] == LEDS_DIM || MODES[m] == LEDS_DIM_LO ? t_glow : 0u) &&
                           led_of(fm1_led_breath, panel.btn[LB[i]]) && !led_of(fm1_led, panel.btn[LB[i]]) &&
                           !led_of(fm1_led_dim, panel.btn[LB[i]]);
                 }
-                ok &= br0 == want_br && lit0 == want_lit && br0 && !(br0 & lit0);
-                ok &= !held || (((lit0 >> hk) & 1u) && !((br0 >> hk) & 1u));   /* held: lit, not breathing */
+                ok &= !br0 && !want_br && lit0 == want_lit && t_mid && !(t_mid & lit0);
+                ok &= !held || ((lit0 >> hk) & 1u);         /* held: lit */
                 okm &= host_dim_lo == (MODES[m] == LEDS_DIM_LO);
                 key_up(hk); frame();
                 if (lk)
@@ -4945,8 +5016,8 @@ static int test_breath(void)
                     okl &= !ui.layer && !fm1_led_breath[t];
             }
     settings_leds = LEDS_DIM;
-    bad += check("#119 FX GLO SCL EDIT, held and locked, every LEDS mode: the keys that can be pressed breathe", ok);
-    bad += check("  ..held / in effect lit, never the glow, the layer's button breathes, steady over time", ok);
+    bad += check("#119 FX GLO SCL EDIT, held and locked, every LEDS mode (R2.5): the keys with a job mid, none breathes", ok);
+    bad += check("  ..held / in effect lit, the ones that can't now glow (DIM modes), the layer's button breathes, steady", ok);
     bad += check("  ..closed: nothing breathes", okl);
     bad += check("  ..the breath's peak follows LEDS (DIM LO ~30 % of lit, else ~60 %)", okm);
     /* OCT+ in a dialog: breathing, OCT- lit, in every mode */
@@ -5035,7 +5106,7 @@ static int test_idle_glow(void)
             seen |= ((fm1_led[0] >> 4) & 1u ? 1u : 2u) | ((fm1_led_dim[0] >> 4) & 1u ? 4u : 0u) |
                     ((fm1_led_breath[0] >> 4) & 1u ? 8u : 0u);
         }
-        ok = seen == 10u && fm1_led_dim[1] == 0u && fm1_led[1] == (uint8_t)((layer_leds(0) & 3u) << 1);
+        ok = seen == 10u && fm1_led_dim[1] == 0u && fm1_led[1] == (uint8_t)((layer_leds(0, &t_mid, &t_glow) & 3u) << 1);
     }
     ui.layer = 0;
     fm1_ms = 0;
@@ -5135,7 +5206,7 @@ static int test_step_leds(void)
                 bad += check(what, !btn_bad && host_dim_lo == (m == LEDS_DIM_LO) &&
                                        grid_on() == (int)drum && (!run || kc) &&
                                        keys_dim == want_dim && keys_lit == (m == LEDS_INV && !drum ? 27u - kc : kc) &&
-                                       (!glow || keys_lit + keys_dim >= 25u) &&
+                                       (!glow || keys_lit + keys_dim + (uint32_t)__builtin_popcount(lit_keys(fm1_led_mid)) >= 25u) &&
                                        ((fm1_led[LED_PLAY_GREEN >> 3] >> (LED_PLAY_GREEN & 7u)) & 1u) == run);
                 bad += check("  the mid level: the grid's beats in DIM HI / LO only, never a lit key",
                              lit_keys(fm1_led_mid) == (glow && drum ? grid_beats() & ~keys : 0u) &&
@@ -5149,6 +5220,8 @@ static int test_step_leds(void)
          * where no hit shows, the hits lit and the playhead as before; LEN cuts them, a page shows its own; groups of
          * four whatever LEN / DIV; DIM HI / LO: fm1_led_mid over the glow, OFF / INV: the glow alone */
         uint32_t want, beats, keys, kick = 1u << DV_KICK, ok = 1, mi;
+        uint32_t acc = 1u << key_at(1, GK_ACC), pgs = 1u << key_at(1, GK_PGDN) | 1u << key_at(1, GK_PGUP);   /* (R2.5: ACC
+                                                         * not held, the page keys with more than one page: mid too) */
         for (mi = 0; mi < LEDS_COUNT; mi++) {
             uint32_t m = MODES[mi], glow = m == LEDS_DIM || m == LEDS_DIM_LO;
             char what[128];
@@ -5171,9 +5244,9 @@ static int test_step_leds(void)
             ui_leds();
             keys = key_leds(0);
             beats = grid_beats();
-            want = step_keys(1u << 0 | 1u << 8 | 1u << 12);   /* steps 1, 9, 13 (5 holds a hit: lit) */
+            want = step_keys(1u << 0 | 1u << 8 | 1u << 12) | acc;   /* steps 1, 9, 13 (5 holds a hit: lit), ACC */
             ok = beats == want && (keys & step_keys(1u << 4 | 1u << 2)) == step_keys(1u << 4 | 1u << 2) &&
-                 lit_keys(fm1_led_mid) == (glow ? want : 0u) && (lit_keys(fm1_led_dim) & want) == want &&
+                 lit_keys(fm1_led_mid) == (glow ? want : 0u) && (lit_keys(fm1_led_dim) & want & ~acc) == (want & ~acc) &&
                  (glow || !(lit_keys(fm1_led_dim) & ~want)) && host_dim_lo == (m == LEDS_DIM_LO);
             snprintf(what, sizeof what, "DRUM grid beats, LEDS %s: steps 1 9 13 %s, the hits 3 5 lit", LEDS_NAME[m],
                      glow ? "at the mid level over the glow" : "glow (nothing else does)");
@@ -5181,22 +5254,22 @@ static int test_step_leds(void)
             if (m != LEDS_DIM)
                 continue;
             ui.lane = 1;                                /* another lane: none of its hits there, 1 5 9 13 */
-            ok = grid_beats() == step_keys(0x1111u);
+            ok = grid_beats() == (step_keys(0x1111u) | acc);
             ui.lane = 0;
             TSEL->p[P_SLEN] = 12;                       /* LEN 12 (3/4): 1 5 9; 13 is past it */
-            ok &= grid_beats() == step_keys(1u << 0 | 1u << 8);
+            ok &= grid_beats() == (step_keys(1u << 0 | 1u << 8) | acc);
             TSEL->p[P_SLEN] = 16; TSEL->p[P_SDIV] = 4;  /* (DIV changes nothing: steps are counted) */
             ok &= grid_beats() == want;
             song.playing = 1; TSEL->seq_idx = 8;        /* the playhead on step 9: it lights it, no mid there */
             ui_leds();
-            ok &= grid_beats() == step_keys(1u << 0 | 1u << 12) && (lit_keys(fm1_led) & step_keys(1u << 8)) &&
+            ok &= grid_beats() == (step_keys(1u << 0 | 1u << 12) | acc) && (lit_keys(fm1_led) & step_keys(1u << 8)) &&
                   !(lit_keys(fm1_led_mid) & step_keys(1u << 8));
             song.playing = 0;
             TSEL->p[P_SLEN] = 32;                       /* page 2: its own steps 17 21 25 29 */
             TSEL->step[20] = (step_t){.hit = kick, .time = ST_NOTE};
             ui.bank = 1; ui.cursor = 16;
-            ok &= grid_beats() == step_keys(1u << 0 | 1u << 8 | 1u << 12);
-            bad += check("  another lane, LEN 12, DIV, the playhead, page 2: the beats as the steps show", ok);
+            ok &= grid_beats() == (step_keys(1u << 0 | 1u << 8 | 1u << 12) | acc | pgs);
+            bad += check("  another lane, LEN 12, DIV, the playhead, page 2: the beats as the steps show (ACC, the pages)", ok);
         }
     }
     settings_leds = LEDS_DIM;
@@ -5409,7 +5482,7 @@ static int test_screen_off(void)
     }
 
     ui_power_on();                                    /* in the MENU: OCT+ / a knob step it */
-    hold(B_HOME);
+    menu_key();
     for (i = 0; i < 2u; i++) turn(EN_PRESET, 1);       /* ((the relayout) THEME, LARGE, PLAYHEAD gone) */
     ok = ui.menu == 1 && ui.menu_sel == MI_SCROFF;
     press(B_OCTUP); ok &= scr_get() == 4u;
@@ -5522,9 +5595,10 @@ static int test_scale_leds(void)
     ok &= sc == ALL && root == C_KEYS;
     bad += check("#127 QNT SNAP: the keys of the scale; QNT WHITE: all the white keys, its roots; CHR: every key", ok);
     t->p[P_SCALE] = 1;
-    ui.layer = LAYER_SCL;                               /* a layer: its own map, no scale glow under it */
+    ui.layer = LAYER_SCL;                               /* a layer: its own map (R2.5), no scale LEDS under it */
     ui_leds();
-    ok = !lit_keys(fm1_led_mid) && !lit_keys(fm1_led_dim);
+    k = layer_leds(0, &t_mid, &t_glow);
+    ok = lit_keys(fm1_led_mid) == (t_mid & ~k) && lit_keys(fm1_led_dim) == t_glow && lit_keys(fm1_led) == k;
     ui.layer = 0;
     set_engine_of(t, ENGI_DRUM);
     t->engine = t->eng_req;
@@ -5780,7 +5854,7 @@ static int test_layer_knob_race(void)
                         continue;
                     if (mode == 2u && LB[l] == B_EDIT && pg < NPAGES &&   /* (EDIT's tap acts there: no lock; */
                         (PAGES[pg].graph == GR_USER || PAGES[pg].graph == GR_SLOTS || step_page(PAGES[pg].graph) ||
-                         PAGES[pg].graph == GR_FEEL ||      /* (2.0) FEEL: SHIFT + EDIT deletes) */
+                         PAGES[pg].graph == GR_FEEL ||      /* (2.0) FEEL: SHIFT + G5 deletes) */
                          PAGES[pg].graph == GR_EVENTS || PAGES[pg].graph == GR_SONG))
                         continue;
                     rc_run(LB[l], mode, k, pg, 0, &a0, &b0);
@@ -5880,7 +5954,15 @@ static void tl_melody(void)
     motion_set_lock(TSEL, 3, P_REV, 50);
 }
 static int tl_lock_at(uint32_t step) { int16_t v; return motion_lock_get(TSEL, step, P_REV, &v) && v == 50; }
-static void tl_key(uint32_t w) { key_down(white(w)); frame(); key_up(white(w)); frame(); }
+/* SEQ TOOLS' tool q (TL_*) tapped on its key (design/key-actions R5: ui_tools.c tool_of_key) */
+static uint32_t tool_key(uint32_t q)
+{
+    uint32_t k;
+    for (k = 0; k < 27u && tool_of_key(k) != q; k++)
+        ;
+    return k;
+}
+static void tl_key(uint32_t q) { key_down(tool_key(q)); frame(); key_up(tool_key(q)); frame(); }
 static uint32_t tl_count(const track_t *t, uint32_t l)
 {
     uint32_t i, c = 0;
@@ -5977,37 +6059,37 @@ static int test_seq_tools(void)
     {
         uint32_t mo = (MIDI_BYTE = NO_KEYS | MO_CLOCK_OFF, mo_w);   /* ((2.2) the keys as pressed, no clock: as written) */
         btn_down(B_SEQ); frame();
-        tl_key(1);                                      /* G3: REVERSE */
+        tl_key(TL_REV);                                      /* F3: REVERSE */
         ok = ui.layer == LAYER_SEQ && !gates() && mo_w == mo && msg_is("REVERSED");
     }
     usb.config = 0;
     ok &= TSEL->step[6].time == ST_NOTE && TSEL->step[6].note[0] == 60 && TSEL->step[7].time == ST_TIE &&
           TSEL->step[4].note[0] == 64 && TSEL->step[2].note[0] == 67 && TSEL->step[0].time == ST_REST &&
           TSEL->step[20].note[0] == 72 && tl_lock_at(4) && !tl_lock_at(3);
-    bad += check("  G3 REVERSE: steps 1..LEN mirrored, C4 + its tie as C4 then the tie, the lock moves with E4", ok);
+    bad += check("  F3 REVERSE: steps 1..LEN mirrored, C4 + its tie as C4 then the tie, the lock moves with E4", ok);
     btn_up(B_SEQ); frame();
     hold(B_SAVE);
     bad += check("  SAVE held: the reverse undone (steps and the lock)", !memcmp(TSEL->step, ref, sizeof ref) && tl_lock_at(3));
     btn_down(B_SEQ); frame();
-    tl_key(3);                                          /* B3: SHIFT > */
+    tl_key(TL_RIGHT);                                          /* POLY: SHIFT > */
     ok = TSEL->step[1].note[0] == 60 && TSEL->step[2].time == ST_TIE && TSEL->step[4].note[0] == 64 && tl_lock_at(4) &&
          msg_is("SHIFTED RIGHT");
-    tl_key(3);
-    tl_key(2); tl_key(2);                               /* A3: SHIFT < twice */
+    tl_key(TL_RIGHT);
+    tl_key(TL_LEFT); tl_key(TL_LEFT);                               /* MONO: SHIFT < twice */
     ok &= !memcmp(TSEL->step, ref, sizeof ref) && tl_lock_at(3);
     TSEL->p[P_SLEN] = 6;
-    tl_key(2);
+    tl_key(TL_LEFT);
     ok &= TSEL->step[5].note[0] == 60 && TSEL->step[2].note[0] == 64 && TSEL->step[6].time == ST_REST &&
           TSEL->step[20].note[0] == 72;                 /* (inside LEN 6: step 7 and 21 stay) */
-    tl_key(3);
+    tl_key(TL_RIGHT);
     TSEL->p[P_SLEN] = 8;
     ok &= !memcmp(TSEL->step, ref, sizeof ref);
-    bad += check("  B3 / A3 SHIFT > <: one step round inside LEN (the lock with it); back again: as it was", ok);
-    tl_key(0);                                          /* F3: CLEAR */
+    bad += check("  POLY / MONO SHIFT > <: one step round inside LEN (the lock with it); back again: as it was", ok);
+    tl_key(TL_CLEAR);                                          /* G5: CLEAR */
     for (ok = msg_is("SEQUENCE CLEARED"), i = 0; i < 8u; i++)
         ok &= TSEL->step[i].time == ST_REST && !TSEL->step[i].n;
     ok &= TSEL->step[20].note[0] == 72 && !motion_lock_count(TSEL);
-    bad += check("  F3 CLEAR: steps 1..LEN empty (no dialog), past LEN kept, the locks of the steps cleared go", ok);
+    bad += check("  G5 CLEAR: steps 1..LEN empty (no dialog), past LEN kept, the locks of the steps cleared go", ok);
     oct_back();
     ok = !memcmp(TSEL->step, ref, sizeof ref) && tl_lock_at(3) && TSEL->p[P_SLEN] == 8 && msg_is("UNDONE: SEQUENCE") &&
          ui.layer == LAYER_SEQ && song.octave == 0;
@@ -6027,7 +6109,7 @@ static int test_seq_tools(void)
     go_page(GR_ROLL); frame();
     btn_down(B_SEQ); frame();
     for (i = 0; i < UNDO_N + 4u; i++)
-        tl_key(3);                                      /* B3: SHIFT > UNDO_N + 4 times (LEN 8) */
+        tl_key(TL_RIGHT);                                      /* POLY: SHIFT > UNDO_N + 4 times (LEN 8) */
     ok = memcmp(TSEL->step, ref, sizeof ref) != 0 && undo_n == UNDO_N;
     oct_back();
     ok &= !memcmp(TSEL->step, ref, sizeof ref) && tl_lock_at(3) && msg_is("UNDONE: SEQUENCE");
@@ -6047,22 +6129,22 @@ static int test_seq_tools(void)
         go_page(GR_ROLL); frame();
         rng_state = 0x9E3779B9u * seed;
         btn_down(B_SEQ); frame();
-        tl_key(4);                                      /* C4: RANDOM */
+        tl_key(TL_RANDOM);                                      /* G3: RANDOM */
         ok &= msg_is("RANDOM NOTES") && tl_times_are(TSEL, ref, NSTEP) && tl_in_key(TSEL) && TSEL->step[20].note[0] == 72;
         for (i = 0; i < 8u; i++)
             if (TSEL->step[i].n)
                 ok &= TSEL->step[i].note[0] >= 54 && TSEL->step[i].note[0] <= 72;
         for (k = 0; k < 12u; k++) {                     /* D4: COOK, again and again */
             memcpy(mid, TSEL->step, sizeof mid);
-            tl_key(5);
+            tl_key(TL_COOK);
             okc &= tl_times_are(TSEL, ref, NSTEP) && tl_in_key(TSEL) && TSEL->step[20].note[0] == 72 &&
                    memcmp(mid, TSEL->step, sizeof mid) != 0;
         }
         okc &= msg_is("COOKED 12");
         btn_up(B_SEQ); frame();
     }
-    bad += check("  C4 RANDOM (melodic): the rhythm kept, new notes in the scale near the middle (40 seeds)", ok);
-    bad += check("  D4 COOK x12: each press changes it, the rhythm and the scale kept, \"COOKED 12\"", okc);
+    bad += check("  G3 RANDOM (melodic): the rhythm kept, new notes in the scale near the middle (40 seeds)", ok);
+    bad += check("  A3 COOK x12: each press changes it, the rhythm and the scale kept, \"COOKED 12\"", okc);
     hold(B_SAVE);
     bad += check("  SAVE held after COOKs: the last one undone only", !memcmp(TSEL->step, mid, sizeof mid));
     ui_power_on();                                      /* ((1.4.1, a YouTube report) a 16-step line, LEN turned up to 64 */
@@ -6073,20 +6155,20 @@ static int test_seq_tools(void)
     TSEL->p[P_SLEN] = 64;
     go_page(GR_ROLL); frame();
     btn_down(B_SEQ); frame();
-    tl_key(4);
+    tl_key(TL_RANDOM);
     for (ok = msg_is("RANDOM NOTES"), i = 0; i < NSTEP; i++)
         ok &= (TSEL->step[i].time == ST_NOTE && TSEL->step[i].n) == (i % 2u == 0u);
     btn_up(B_SEQ); frame();
-    bad += check("  C4 RANDOM on a 16-step line with LEN 64: every bar gets the line's rhythm and new notes", ok);
+    bad += check("  G3 RANDOM on a 16-step line with LEN 64: every bar gets the line's rhythm and new notes", ok);
     ui_power_on();
     track_defaults_steps(TSEL);
     TSEL->p[P_SLEN] = 16;
     go_page(GR_ROLL); frame();
     rng_state = 12345u;
     btn_down(B_SEQ); frame();
-    tl_key(5);
+    tl_key(TL_COOK);
     ok = msg_is("NOTHING TO COOK") && !undo.trk;
-    tl_key(4);
+    tl_key(TL_RANDOM);
     for (k = 0, i = 0; i < 16u; i++) {
         ok &= i % 2u ? TSEL->step[i].time == ST_REST : 1;
         k += (uint32_t)tl_gate(&TSEL->step[i]);
@@ -6103,14 +6185,14 @@ static int test_seq_tools(void)
         go_page(GR_ROLL); frame();
         rng_state = 0x2545F491u * seed;
         btn_down(B_SEQ); frame();
-        tl_key(4);
+        tl_key(TL_RANDOM);
         a = tl_count(TSEL, DV_KICK); b2 = tl_count(TSEL, DV_SNARE);
         ok &= msg_is("RANDOM BEAT") && a >= 3u && a <= 5u && (tl_lanes_of(TSEL, DV_KICK) & 1u) && b2 >= 2u && b2 <= 3u &&
               (tl_lanes_of(TSEL, DV_SNARE) & 0x1010u) == 0x1010u && tl_count(TSEL, DV_HATC) >= 8u &&
               tl_count(TSEL, DV_HATC) <= 12u;
         for (k = 0; k < 10u; k++) {
             memcpy(mid, TSEL->step, sizeof mid);
-            tl_key(5);
+            tl_key(TL_COOK);
             okc &= (tl_lanes_of(TSEL, DV_KICK) & 1u) && memcmp(mid, TSEL->step, sizeof mid) != 0 && tl_count(TSEL, DV_HATC);
         }
         btn_up(B_SEQ); frame();
@@ -6121,51 +6203,52 @@ static int test_seq_tools(void)
     tl_drum();
     go_page(GR_ROLL); frame();
     btn_down(B_SEQ); frame();
-    tl_key(6);                                          /* E4: BEAT */
+    tl_key(TL_BEAT);                                          /* B3: BEAT */
     ok = msg_is("BASIC BEAT") && tl_lanes_of(TSEL, DV_KICK) == 0x1111u && tl_lanes_of(TSEL, DV_SNARE) == 0x1010u &&
          tl_lanes_of(TSEL, DV_HATC) == 0x5555u;
     key_down(black(2)); frame(); key_up(black(2)); frame();   /* black key 3: the CLAP lane */
     ok &= ui.lane == DV_CLAP && !gates();
-    tl_key(10);                                         /* B4: FILL, four times round */
+    tl_key(TL_LFILL);                                         /* A4: FILL, four times round */
     ok &= tl_lanes_of(TSEL, DV_CLAP) == 0xFFFFu && msg_is("CLAP EVERY STEP");
-    tl_key(10);
+    tl_key(TL_LFILL);
     ok &= tl_lanes_of(TSEL, DV_CLAP) == 0x5555u;
-    tl_key(10);
+    tl_key(TL_LFILL);
     ok &= tl_lanes_of(TSEL, DV_CLAP) == 0x1111u;
-    tl_key(10);
+    tl_key(TL_LFILL);
     ok &= !tl_lanes_of(TSEL, DV_CLAP) && msg_is("CLAP CLEARED") && tl_lanes_of(TSEL, DV_KICK) == 0x1111u;
-    bad += check("  E4 BEAT: four on the floor, 2 and 4, 8th hats; black key 3 the lane, B4 FILL 1 / 2 / 4 / none", ok);
+    bad += check("  B3 BEAT: four on the floor, 2 and 4, 8th hats; black key 3 the lane, A4 FILL 1 / 2 / 4 / none", ok);
     ui.lane = DV_SNARE;
     grid_acc(TSEL, 4, DV_SNARE, 1);
-    tl_key(9);                                          /* A4: REVERSE the lane */
+    tl_key(TL_LREV);                                          /* G4: REVERSE the lane */
     ok = tl_lanes_of(TSEL, DV_SNARE) == 0x0808u && ((step_accents(&TSEL->step[11]) >> DV_SNARE) & 1u) &&
          !((step_accents(&TSEL->step[3]) >> DV_SNARE) & 1u) && tl_lanes_of(TSEL, DV_KICK) == 0x1111u;
-    tl_key(8);                                          /* G4: CLEAR the lane */
+    tl_key(TL_LCLR);                                          /* F4: CLEAR the lane */
     ok &= !tl_lanes_of(TSEL, DV_SNARE) && tl_lanes_of(TSEL, DV_HATC) == 0x5555u && msg_is("SNARE CLEARED");
     ui.lane = DV_TOM;
     rng_state = 77u;
-    tl_key(11);                                         /* C5: RANDOM the lane: at least one hit */
+    tl_key(TL_LRND);                                         /* B4: RANDOM the lane: at least one hit */
     ok &= tl_count(TSEL, DV_TOM) >= 1u && tl_lanes_of(TSEL, DV_KICK) == 0x1111u;
-    bad += check("  A4 / G4 / C5: the lane reversed (its accents with it), cleared, at random; the others stay", ok);
-    a = leds_at(0); b2 = leds_at(250);
-    ok = ((a ^ b2) >> white(0)) & 1u && ((a ^ b2) >> white(11)) & 1u && ((a ^ b2) >> white(7)) & 1u &&   /* ((1.3)
-                                                         * F4 EUCLID, D5 DOUBLE, E5 HALF too) */
-         ((a ^ b2) >> white(12)) & 1u && ((a ^ b2) >> white(13)) & 1u &&
-         ((a & b2) >> black(DV_TOM)) & 1u && ((a ^ b2) >> black(0)) & 1u && !(((a | b2) >> black(8)) & 1u);
+    bad += check("  G4 / F4 / B4: the lane reversed (its accents with it), cleared, at random; the others stay", ok);
+    a = layer_leds(0, &t_mid, &t_glow);                 /* (R2.5: the tools mid, the lane lit, the keys with no job dark) */
+    for (i = 0, b2 = 0; i < TL_N; i++)
+        b2 |= 1u << tool_key(i);
+    ok = a == 1u << black(DV_TOM) && (t_mid & b2) == b2 && (t_mid >> black(0)) & 1u && !(t_mid >> black(DV_TOM) & 1u) &&
+         !((t_mid | a | t_glow) >> white(11) & 1u) && !((t_mid | a | t_glow) >> black(10) & 1u);
     btn_up(B_SEQ); frame();
     ui_power_on();
     tl_melody();
     go_page(GR_ROLL); frame();
     btn_down(B_SEQ); frames(500);                       /* (the map: a peek) */
     memcpy(ref, TSEL->step, sizeof ref);
-    a = leds_at(0); b2 = leds_at(250);
-    ok &= ((a ^ b2) >> white(5)) & 1u && !(((a | b2) >> white(6)) & 1u) && !(((a | b2) >> black(0)) & 1u) &&
-          ((a ^ b2) >> white(7)) & 1u;                 /* ((1.3) EUCLID: melodic too) */
-    tl_key(6); tl_key(10);
+    a = layer_leds(0, &t_mid, &t_glow);
+    ok &= !a && (t_mid >> tool_key(TL_COOK) & 1u) && !(t_mid >> tool_key(TL_BEAT) & 1u) && !(t_mid >> black(0) & 1u) &&
+          !(t_mid >> tool_key(TL_LFILL) & 1u) && (t_mid >> tool_key(TL_EUCLID) & 1u) && (t_mid >> tool_key(TL_CLEAR) & 1u);
+                                                        /* ((1.3) EUCLID: melodic too) */
+    tl_key(TL_BEAT); tl_key(TL_LFILL);
     key_down(black(2)); frame(); key_up(black(2)); frame();
     ok &= !memcmp(TSEL->step, ref, sizeof ref) && ui.lane == 0u && !gates();
     btn_up(B_SEQ); frame();
-    bad += check("  LEDs: the tools breathe, the lane lit (DRUM); a melodic track: no BEAT, no lane keys", ok);
+    bad += check("  LEDs: the tools mid, the lane lit (DRUM); a melodic track: no BEAT, no lane keys", ok);
 
     /* the lock (a double tap), a song playing */
     ui_power_on();
@@ -6174,7 +6257,7 @@ static int test_seq_tools(void)
     pg = ui.page;
     shift_lock(B_SEQ); frames(500);
     ok = ui.lock == LAYER_SEQ && ui.layer == LAYER_SEQ && ui.page == pg;
-    tl_key(1);
+    tl_key(TL_REV);
     ok &= TSEL->step[6].note[0] == 60;
     press(B_SEQ); frames(16);
     ok &= !ui.lock && !ui.layer && ui.page == pg;
@@ -6285,7 +6368,7 @@ static int test_layer_lock(void)
     press(B_SCL); frames(400);
     ok &= !ui.lock && !ui.layer && cur_page()->fam == FAM_SCL;
     shift_lock(B_FX); frames(100);
-    hold(B_HOME);
+    menu_key();
     ok &= ui.menu && !ui.lock && !ui.layer;
     hold(B_HOME);
     bad += check("  LFO, HOME, another layer's button, the menu close it (and act as always)", ok);
@@ -6609,7 +6692,7 @@ static int test_fx_latch(void)
     key_down(lpf); frame(); key_up(lpf); frame();
     turn(EN_K2, 30);
     ok = perf_latch_on && perf_latched == PF_BIT(PF_LPF) && !perf_held && ui.layer == LAYER_FX &&
-         str_eq(layer_head(), "[FX] LATCH") && (layer_leds(0) >> lpf) & 1u && perf_k[1] == 30;
+         str_eq(layer_head(), "[FX] LATCH") && (layer_leds(0, &t_mid, &t_glow) >> lpf) & 1u && perf_k[1] == 30;
     ok &= perf_begin(CTL) && (perf_act & PF_BIT(PF_LPF));                 /* it runs with nothing held */
     bad += check("(U2) SHIFT + FX: locked, it latches: C4 latches LPF, CRUSH stays at 30, nothing held", ok);
     key_down(m1); frame(); key_up(m1); frame();                   /* ((2.0, D 1A) a black key's tap: T1's MUTE, */
@@ -6630,7 +6713,7 @@ static int test_fx_latch(void)
     ok &= !perf_k[1];
     shift_lock(B_FX);
     key_down(lpf); frame(); key_up(lpf); frame();
-    hold(B_HOME);
+    menu_key();
     ok &= ui.menu && !perf_latched && !ui.lock;
     press(B_HOME);
     bad += check("  its tap closes it and turns them off; so does the menu", ok && !ui.menu);
@@ -7110,7 +7193,7 @@ static int test_usb_level(void)
     ui_power_on();
     frame();
     ok = !fx_usb_fixed && str_eq(MI_NAME[MI_USB], "USB LEVEL") && str_eq(menu_flag(MI_USB)->name[0], "MASTER");
-    hold(B_HOME);
+    menu_key();
     ui.menu_sel = MI_USB;
     ui.force = 1; ui_draw();
     turn(EN_K1, 1); ok &= (ui_prefs & PREF_USB_FIXED) && fx_usb_fixed;      /* right: FIXED */
@@ -7165,7 +7248,7 @@ static int test_click_menu(void)
               str_eq(menu_vname(MI_CLKLVL, i), (const char *[]){"LOW", "MID", "HIGH"}[i]) &&
               str_eq(menu_vname(MI_COUNTIN, i), (const char *[]){"OFF", "1 BAR", "2 BARS"}[i]);
     bad += check("MENU > AUDIO: CLICK OFF / REC / ON, CLICK LEVEL LOW / MID / HIGH, COUNT-IN OFF / 1 BAR / 2 BARS; OFF MID OFF by default", ok);
-    hold(B_HOME);
+    menu_key();
     ui.menu_sel = MI_LOWCUT; ui.force = 1; ui_draw();
     turn(EN_PRESET, 1); turn(EN_PRESET, 1);
     ok = ui.menu_sel == MI_CLICK;
@@ -7323,7 +7406,7 @@ static int test_usb_serial(void)
          str_eq(menu_flag(MI_SERIAL)->name[0], "ON") && str_eq(menu_flag(MI_SERIAL)->name[1], "OFF");
     ok &= dev_is(DEV_DESC);
     bad += check("#67 MENU > USB SERIAL: ON by default, the console presented (misc / IAD, as before)", ok);
-    hold(B_HOME);
+    menu_key();
     ui.menu_sel = MI_SERIAL;
     ui.force = 1; ui_draw();
     turn(EN_K1, -1);
@@ -7393,7 +7476,8 @@ static int test_bpm_lock(void)
     ok = song.g[G_BPM] == b0 + 2 && !msg_is("BPM LOCKED") && str_eq(menu_flag(MI_BPMLOCK)->name[0], "OFF");
     bad += check("#58 BPM LOCK OFF (the default): SELECT sets the tempo as before", ok);
 
-    hold(B_HOME);
+    frames(800);                                      /* (the header's BPM lit by the turn: out again) */
+    menu_key();
     ui.menu_sel = MI_BPMLOCK;
     ui.force = 1; ui_draw();
     b0 = song.g[G_BPM];
@@ -7461,10 +7545,10 @@ static int test_bpm_lock(void)
                  ok && ui.page == page);
     song.g[G_BPM] = 100;
     btn_down(B_GLO); frame();
-    for (i = 0; i < 3u; i++) { key_down(white(8)); frame(); key_up(white(8)); frames(480); }
+    for (i = 0; i < 3u; i++) { key_down(GLO_TAPK); frame(); key_up(GLO_TAPK); frames(480); }
     ok = song.g[G_BPM] == 120;
     btn_up(B_GLO); frame();
-    bad += check("#58 BPM LOCK ON: GLO + G4 TAP still sets the tempo", ok);
+    bad += check("#58 BPM LOCK ON: GLO + B4 TAP still sets the tempo", ok);
 
     {   /* saved with the settings; settings from before it: OFF (and so again: idempotent) */
         sks_t p, t;
@@ -7492,7 +7576,7 @@ static int test_bpm_lock(void)
 /* (Skiff 2.0, D: design/mockups/v2_notes.png, the user's step editing) NOTES' selection: SHIFT + PRESETS a range (a SHIFT
  * combo: no HOME, no MENU), a key (REC off) picks its note; PITCH along the scale, VELOCITY by the same amount, START
  * with the ties (refused onto a note), LENGTH a GATE then ties; a picked note out of its chord; FEEL sets every step;
- * SHIFT + OCT- / OCT+ copy and paste (into a chord; refused past 4 notes); (#31) REC on, a chord held: PRESETS its
+ * SHIFT + E5 / F5 copy and paste (into a chord; refused past 4 notes); (#31) REC on, a chord held: PRESETS its
  * LENGTH, let go: past it */
 static uint32_t key_of(uint32_t note)              /* the key that plays note now (27: none) */
 {
@@ -7510,6 +7594,8 @@ static int notes_are(const step_t *s, uint32_t n, const uint8_t *want)
 }
 static void shift_turn(int32_t s) { btn_down(B_HOME); turn(EN_PRESET, s); btn_up(B_HOME); frame(); }
 static void shift_press(uint32_t label) { btn_down(B_HOME); press(label); btn_up(B_HOME); frame(); }
+/* (design/key-actions R2) SHIFT + a key: E5 (23) COPY, F5 (24) PASTE, G5 (26) DELETE (SONG: CUT, of before: CLEAR) */
+static void shift_key(uint32_t k) { btn_down(B_HOME); frame(); tap_key(k); btn_up(B_HOME); frame(); }
 static int test_notes_sel(void)
 {
     static const uint8_t AM7[4] = {57, 60, 64, 67}, BM[4] = {59, 62, 65, 69}, FM7[4] = {53, 57, 60, 64},
@@ -7570,20 +7656,20 @@ static int test_notes_sel(void)
           t->step[5].vel == 80u;
     bad += check("  a key picks its note: PITCH moves C4 alone (D4), START takes it out of the chord (its values along)", ok);
     turn(EN_PRESET, -1);                               /* (the picks go with the cursor) */
-    shift_press(B_OCTDN);
+    shift_key(23);
     ok = clip.n == 1u && msg_is("COPIED 1 STEP") && !ui.menu && !ui.home;
     turn(EN_PRESET, 4);
-    shift_press(B_OCTUP);
+    shift_key(24);
     ok &= notes_are(&t->step[8], 3u, F3) && sel_lo() == 8u && sel_hi() == 8u;
     turn(EN_PRESET, -3);
-    shift_press(B_OCTUP);
+    shift_key(24);
     ok &= notes_are(&t->step[5], 4u, D4F);             /* (into D4's step) */
     turn(EN_PRESET, -5);
-    shift_press(B_OCTUP);
+    shift_key(24);
     ok &= msg_is("STEP 1 TAKEN") && notes_are(&t->step[0], 4u, AM7);
     hold(B_SAVE);
     ok &= notes_are(&t->step[5], 1u, D4);              /* (SAVE held: the last paste back) */
-    bad += check("  SHIFT + OCT- copies, SHIFT + OCT+ pastes (an empty step, into a chord; past 4 notes refused, said)", ok);
+    bad += check("  SHIFT + E5 copies, SHIFT + F5 pastes (an empty step, into a chord; past 4 notes refused, said)", ok);
     go_page(GR_FEEL); frame();
     cursor_set(0);
     shift_turn(4);
@@ -7614,7 +7700,7 @@ static int test_notes_sel(void)
 }
 
 /* (2.0, the user's step 1 of #25's plan) deleting on NOTES: EDIT (REC armed) clears the cursor step with its notes'
- * ties; PRESETS lands on a TIE that holds no note; SHIFT + EDIT deletes the picked notes, or the selection's, REC off,
+ * ties; PRESETS lands on a TIE that holds no note; SHIFT + G5 deletes the picked notes, or the selection's, REC off,
  * one undo, and locks no layer there (elsewhere it still locks EDIT's) */
 static int test_notes_delete(void)
 {
@@ -7648,35 +7734,43 @@ static int test_notes_delete(void)
     bad += check("  EDIT, REC armed: the cursor step cleared with its notes' ties; SAVE held puts them back", ok);
     cursor_set(0);
     tap_key(key_of(60));                               /* C4 picked in Am7 (REC off) */
-    shift_press(B_EDIT);
+    shift_key(26);
     ok = notes_are(&t->step[0], 3u, AM7_NO_C) && t->step[1].time == ST_TIE && msg_is("DELETED 1 NOTE") && !ui.lock &&
          !ui.home && cur_page()->graph == GR_ROLL;
     hold(B_SAVE);
     ok &= notes_are(&t->step[0], 4u, AM7);
-    bad += check("  SHIFT + EDIT, REC off: the picked C4 deleted (its chord and ties stay), no layer locked; undone", ok);
+    bad += check("  SHIFT + G5, REC off: the picked C4 deleted (its chord and ties stay), no layer locked; undone", ok);
     cursor_set(0);
     shift_turn(4);
-    shift_press(B_EDIT);
+    shift_key(26);
     ok = step_empty(&t->step[0]) && step_empty(&t->step[1]) && step_empty(&t->step[2]) && step_empty(&t->step[4]) &&
          t->step[6].time == ST_TIE && msg_is("DELETED 5 NOTES") && !nsel.a1;
     cursor_set(6);
-    shift_press(B_EDIT);
+    shift_key(26);
     ok &= step_empty(&t->step[6]) && msg_is("NO NOTES");
-    bad += check("  SHIFT + EDIT on steps 1-5: every note starting there with its ties; a TIE holding no note goes too",
+    bad += check("  SHIFT + G5 on steps 1-5: every note starting there with its ties; a TIE holding no note goes too",
                  ok);
-    go_home(); frame();
-    shift_press(B_EDIT);
-    ok = ui.lock == LAYER_EDIT;
+    {
+        static step_t sv[NSTEP];
+        memcpy(sv, t->step, sizeof sv);
+        shift_press(B_EDIT);                         /* (design/key-actions R2: SHIFT + EDIT locks, on NOTES too) */
+        ok = ui.lock == LAYER_EDIT && !memcmp(sv, t->step, sizeof sv);
+    }
     shift_press(B_EDIT);
     ok &= !ui.lock;
-    bad += check("  elsewhere (HOME) SHIFT + EDIT still locks EDIT's layer, and again closes it", ok);
+    go_home(); frame();
+    shift_press(B_EDIT);
+    ok &= ui.lock == LAYER_EDIT;
+    shift_press(B_EDIT);
+    ok &= !ui.lock;
+    bad += check("  SHIFT + EDIT locks EDIT's layer, on NOTES and elsewhere (HOME), and again closes it", ok);
     return bad;
 }
 
 /* (2.0, #25 plan step 3) NOTES on notes that overlap: C4 held four steps (TIEs on 2..4), E4 on step 5. START takes E4
  * back past C4's end (C4 keeps its length: step 4, then 3, hold both, C4 tied), and forward again leaves the steps as
  * they were, byte for byte; LENGTH gives a picked note of a chord its own; the 4-note limit, a pitch twice and lane
- * hits stop a note going on; PITCH takes a note's tied steps along; SHIFT + EDIT, copy and paste, step entry over a
+ * hits stop a note going on; PITCH takes a note's tied steps along; SHIFT + G5, copy and paste, step entry over a
  * long note; unfolded and folded back, a pattern is as it was */
 static int test_notes_overlap(void)
 {
@@ -7725,9 +7819,9 @@ static int test_notes_overlap(void)
     ok &= t->step[0].note[0] == 60u && note_at(&t->step[3], 60) >= 0;
     bad += check("  PITCH: C4 with the steps it goes on (through E4's), and back", ok);
     cursor_set(2);
-    shift_press(B_EDIT);
+    shift_key(26);
     ok = msg_is("DELETED 1 NOTE") && !memcmp(was, t->step, 4u * sizeof *was) && step_empty(&t->step[4]);
-    bad += check("  SHIFT + EDIT on E4's step: E4 gone, C4 as it was (its TIEs again)", ok);
+    bad += check("  SHIFT + G5 on E4's step: E4 gone, C4 as it was (its TIEs again)", ok);
 
     t->step[8] = (step_t){{57, 60, 64, 67}, 4, ST_NOTE, 0, 100};   /* Am7, its C4 picked: two steps of its own */
     cursor_set(8);
@@ -7764,9 +7858,9 @@ static int test_notes_overlap(void)
     turn(EN_K2, -1); turn(EN_K2, -1);                 /* (E4 on 3 in C4) */
     cursor_set(0);
     shift_turn(2);
-    shift_press(B_OCTDN);                              /* steps 1-3: C4 (four steps) and E4 */
+    shift_key(23);                              /* steps 1-3: C4 (four steps) and E4 */
     cursor_set(8);
-    shift_press(B_OCTUP);
+    shift_key(24);
     ok = msg_is("PASTED") && t->step[8].note[0] == 60u && note_span(t, 8, 0) == 4u && note_at(&t->step[10], 64) >= 0 &&
          !step_tied(&t->step[10], (uint32_t)note_at(&t->step[10], 64)) && note_at(&t->step[11], 60) >= 0;
     bad += check("  copy C4 with E4 in it, paste on step 9: the same notes, each as long as it was", ok);
@@ -7814,8 +7908,8 @@ static int test_notes_overlap(void)
     return bad;
 }
 
-/* (2.0, the user's ask) NOTES' DRUM grid: SHIFT + OCT- copies the LANE card's lane, SHIFT + OCT+ pastes it onto the
- * LANE shown then (a KICK figure onto the CLAP); SHIFT + OCT- again on the same steps and lane copies every lane, pasted
+/* (2.0, the user's ask) NOTES' DRUM grid: SHIFT + E5 copies the LANE card's lane, SHIFT + F5 pastes it onto the
+ * LANE shown then (a KICK figure onto the CLAP); SHIFT + E5 again on the same steps and lane copies every lane, pasted
  * as it was; FEEL (no LANE card) copies every lane */
 static int test_drum_lane_copy(void)
 {
@@ -7835,40 +7929,40 @@ static int test_drum_lane_copy(void)
     ui.lane = DV_KICK;
     cursor_set(0);
     shift_turn(15);
-    shift_press(B_OCTDN);
+    shift_key(23);
     ok = grid_on() && clip.lane == DV_KICK && clip.n == 13u && msg_is("COPIED KICK 13 STEPS") &&
          clip.step[0].hit == 1u << DV_KICK && clip.step[0].acc == 1u << DV_KICK && clip.step[4].hit == 1u << DV_KICK &&
          !clip.step[2].hit;
-    bad += check("  DRUM grid: SHIFT + OCT- copies the LANE's hits alone (KICK, its accent), from its first", ok);
+    bad += check("  DRUM grid: SHIFT + E5 copies the LANE's hits alone (KICK, its accent), from its first", ok);
     ui.lane = DV_CLAP;
     cursor_set(0);
-    shift_press(B_OCTUP);
+    shift_key(24);
     ok = msg_is("PASTED ON CLAP") && ((t->step[0].acc >> DV_CLAP) & 1u) && !((t->step[4].acc >> DV_CLAP) & 1u);
     for (i = 0; i < 16u; i++)
         ok &= ((t->step[i].hit >> DV_CLAP) & 1u) == (i % 4u == 0u && i <= 12u) &&
               (t->step[i].hit & (1u << DV_KICK | 1u << DV_HATC)) == ((i % 4u ? 0u : 1u << DV_KICK) | (i % 2u ? 0u : 1u << DV_HATC));
-    bad += check("  SHIFT + OCT+ pastes them onto the LANE shown (CLAP, the accent too); KICK and CL HAT as they were", ok);
+    bad += check("  SHIFT + F5 pastes them onto the LANE shown (CLAP, the accent too); KICK and CL HAT as they were", ok);
     ui.lane = DV_KICK;
     cursor_set(0);
     shift_turn(15);
-    shift_press(B_OCTDN);
-    shift_press(B_OCTDN);
+    shift_key(23);
+    shift_key(23);
     ok = clip.lane == CLIP_ALL && msg_is("COPIED ALL LANES") && clip.n == 15u && clip.step[2].hit == 1u << DV_HATC;
     ui.lane = DV_TOM;
     cursor_set(16);
-    shift_press(B_OCTUP);
+    shift_key(24);
     ok &= msg_is("PASTED") && t->step[16].hit == t->step[0].hit && t->step[16].acc == t->step[0].acc &&
           t->step[18].hit == t->step[2].hit && !t->step[17].hit && !((t->step[16].hit >> DV_TOM) & 1u);
-    bad += check("  SHIFT + OCT- again on the same steps and lane: every lane (COPIED ALL LANES), pasted as it was", ok);
+    bad += check("  SHIFT + E5 again on the same steps and lane: every lane (COPIED ALL LANES), pasted as it was", ok);
     ui.lane = DV_BELL;
     cursor_set(0);
     shift_turn(15);
-    shift_press(B_OCTDN);
+    shift_key(23);
     ok = msg_is("NO BELL TO COPY") && clip.lane == CLIP_ALL;
-    shift_press(B_OCTDN);
+    shift_key(23);
     ok &= msg_is("COPIED ALL LANES");
     go_page(GR_FEEL); frame();
-    shift_press(B_OCTDN);
+    shift_key(23);
     ok &= clip.lane == CLIP_ALL && msg_is("COPIED 15 STEPS");   /* (the same steps 1-16 selected) */
     bad += check("  a lane with nothing there: NO BELL TO COPY, again every lane; FEEL (no LANE card) every lane", ok);
     return bad;
@@ -7896,7 +7990,7 @@ static int test_tools_overlap(void)
     motion_set_lock(t, 0, P_REV, 50);                        /* (C4's step's lock) */
     go_page(GR_ROLL); frame();
     btn_down(B_SEQ); frame();
-    tl_key(1);                                               /* G3: REVERSE */
+    tl_key(TL_REV);                                               /* F3: REVERSE */
     x = note_at(&t->step[5], 64);
     ok = msg_is("REVERSED") && note_at(&t->step[1], 67) == 0 && t->step[1].vel == 100u && note_span(t, 1, 0) == 2u &&
          t->step[4].n == 1u && t->step[4].note[0] == 60u && t->step[4].vel == 90u && note_span(t, 4, 0) == 4u &&
@@ -7906,7 +8000,7 @@ static int test_tools_overlap(void)
     bad += check("  REVERSE, notes overlapping: each from where it ended (C4 5-8, E4 6 beside it, G4 2-3), velocity and lock along",
                  ok);
     for (ok = 1, moved = 0, i = 0; i < 8u; i++) {
-        tl_key(i % 2u ? 5u : 4u);                            /* C4 RANDOM, D4 COOK */
+        tl_key(i % 2u ? TL_COOK : TL_RANDOM);                /* G3 RANDOM, A3 COOK */
         moved |= (p = t->step[4].note[0]) != 60u;
         x = note_at(&t->step[5], p);
         ok &= t->step[4].n == 1u && note_span(t, 4, 0) == 4u && x >= 0 && step_tied(&t->step[5], (uint32_t)x) &&
@@ -8414,7 +8508,7 @@ static int test_u4(void)
     btn_down(B_GLO); frames(800);
     press(B_FX);
     ok &= msg_is("ONE LAYER AT A TIME") && ui.layer == LAYER_GLO;
-    key_down(white(8)); frame(); key_up(white(8)); frame();   /* (G4: TAP) */
+    key_down(GLO_TAPK); frame(); key_up(GLO_TAPK); frame();   /* (B4: TAP) */
     ok &= msg_is("TAP 2 MORE");
     btn_up(B_GLO); frame();
     ui_prefs = 0;
@@ -8429,7 +8523,7 @@ static int test_u4(void)
     menu_put(MI_LEDS, 0);
     menu_put(MI_CLK, !CPU2_DEFAULT);                   /* (the clock that isn't the default) */
     ok &= CLK320_SET == !CPU2_DEFAULT;
-    hold(B_HOME);
+    menu_key();
     for (i = 0; i < 12u && ui.menu_sel != MI_RESET; i++) {
         turn(EN_ALGO, 1);
         if (menu_tab() == MTAB_SYSTEM)
@@ -8454,8 +8548,8 @@ static int test_u5(void)
     static const char *const T[] = {"MOD", "VOICE", "VOICE 2", "EDIT 1", "EDIT 2", "DELAY", "REVERB",
                                     "CHORUS", "GLOBAL", "ARP", "ARP 2", "MOD ENV", "DRIVE"};
     int bad = 0, ok = 1;
-    uint32_t i, h;
-    smap_t m[12];
+    uint32_t i, h, mid, glow, lit;
+    smap_t m;
     ui_power_on();
     for (i = 0; i < sizeof T / sizeof T[0]; i++) {
         go_title(T[i]); frame();
@@ -8502,18 +8596,20 @@ static int test_u5(void)
     ui_power_on();
     go_title("ENV"); frame();
     btn_down(B_HOME); frames(400);
-    shift_map(m);
-    ok = ui.shift && !msg_is("LET GO: MENU") && str_eq(m[0].job, "SOUND") && !m[0].kind && m[9].kind == 2u && str_eq(m[9].job, "TAKE");
+    shift_map(&m);
+    ok = ui.shift && !m.job[C_PRESETS] && str_eq(m.job[C_SAVE], "FREE TAKE") && str_eq(m.job[C_EDIT], "LOCK") &&
+         str_eq(m.job[C_FX], "LOCK") && !m.job[C_OCTM] && !m.job[C_OCTP] && !m.own[C_EDIT];
     frames(600);
-    ok &= ui.shift && !msg_is("LET GO: MENU");          /* (held on past the hold: still the map, which says it) */
+    ok &= ui.shift && !ui.msg_t;                        /* (held on past the hold: still the map, nothing said) */
     btn_up(B_HOME); frame();
-    ok &= !ui.shift && ui.menu;                         /* let go: the MENU, as before */
-    press(B_HOME); frame();
+    ok &= !ui.shift && !ui.menu && !ui.home;            /* (design/key-actions R2) let go: nothing opens */
     go_page(GR_ROLL); frame();
     btn_down(B_HOME); frames(400);
-    shift_map(m);
-    ok &= ui.shift && str_eq(m[0].job, "STEP") && m[0].kind == 1u && str_eq(m[3].job, "PICK") &&
-          str_eq(m[6].job, "RANGE") && m[6].kind == 2u && str_eq(m[7].job, "COPY") && str_eq(m[8].job, "PASTE");
+    shift_map(&m);
+    ok &= ui.shift && str_eq(m.job[C_PRESETS], "RANGE") && m.own[C_PRESETS];
+    lit = shift_leds(&mid, &glow);                      /* (R2.5: the track lit, the jobs mid, the rest dark) */
+    ok &= lit == 1u << ka_black(song.sel) && ((mid >> 23) & 15u) == 15u && !((mid | glow | lit) >> white(0) & 1u) &&
+          (mid >> ka_black(5) & 1u) && !(mid >> ka_black(6) & 1u);
     press(B_SAVE);                                      /* SHIFT + SAVE: TAKE; the map goes */
     ok &= !ui.shift;
     btn_up(B_HOME); frame();
@@ -8522,8 +8618,27 @@ static int test_u5(void)
     btn_down(B_HOME); frames(400);
     ok &= !ui.shift;
     btn_up(B_HOME); frame();
-    bad += check("U5 A1: HOME held shows SHIFT's map (ENV: PRESETS SOUND; STEP: PRESETS STEP, KEYS STEPS; + SAVE TAKE lit), "
-                 "held on it stays, let go the MENU, a combo ends it; HINTS OFF: none", ok);
+    bad += check("U5 A1: HOME held shows SHIFT's map (ENV: LOCKs, FREE TAKE, OCT nothing; NOTES: PRESETS RANGE own; LEDs "
+                 "its keys), held on it stays, let go nothing opens, a combo ends it; HINTS OFF: none", ok);
+    ui_hints_off = 0;
+    ui_power_on();
+    go_title("ENV"); frame();
+    btn_down(B_HOME); frames(400);
+    tap_key(ka_black(2));
+    ok = song.sel == 2u && !ui.shift;                   /* (a combo: the map goes) */
+    key_down(white(3)); frame(); events_block(CTL);
+    ok &= !gates() && song.grid == 2u;
+    key_up(white(3)); frame();
+    tap_key(white(15));                                 /* (G5: no job on ENV) */
+    ok &= !ui.menu && song.sel == 2u;
+    tap_key(25u);
+    ok &= ui.menu == 1;
+    btn_up(B_HOME); frame(); frames(100);
+    ok &= ui.menu == 1;                                 /* (HOME let go after a combo: no tap, the MENU stays) */
+    hold(B_HOME);
+    ok &= !ui.menu;
+    bad += check("R2: SHIFT + OP3 selects T3; a key under SHIFT sounds nothing; G5 with no job nothing; SHIFT + F#5 "
+                 "the MENU, HOME let go: it stays", ok);
     ui_hints_off = 0;
     ui_power_on();
     return bad;
@@ -8556,7 +8671,7 @@ static int test_u3(void)
     bad += check("U3 N3: ENV on a track now FM6 (its operators the envelope): HOME, NO ENV ON FM6", ui.home && msg_is("NO ENV ON FM6"));
     ui_power_on();                                      /* N3: the MENU back onto its page */
     go_title("LFO"); frame();
-    hold(B_HOME);
+    menu_key();
     ok = ui.menu == 1;
     press(B_HOME);
     bad += check("U3 N3: the MENU closes back onto the page it was opened over (LFO)", ok && !ui.menu && !ui.home &&
@@ -8862,7 +8977,7 @@ static int test_menu_prefs(void)
     _Static_assert(MI_COUNT < 64, "test_menu_prefs: a bit per MENU row");
     ui_power_on();
     ui_prefs = 0;
-    hold(B_HOME);
+    menu_key();
     ui.menu_sel = 0;
     for (k = 0; k < MTAB_COUNT; k++) {              /* ALGORITHM right through the tabs, PRESETS through each one's rows */
         ok &= menu_tab() == k && ui.menu_sel == mtab_first(k);
@@ -9161,24 +9276,24 @@ static int test_perform(void)
     ok = ui.layer == LAYER_PERF;
     ly_tap(white(0));
     ok &= t->step[0].note[0] == 50 && msg_is("LOADED T1 A") && !ui.confirm && bank_cur(song.sel) == 0u;
-    m = layer_leds(&br);
+    m = layer_leds(&br, &t_mid, &t_glow);
     ok &= m == (1u << white(0) | blacks) && br == 1u << white(2);
     bad += check("PERFORM (ARP held): entries on the white keys; stopped, A at once; A lit, C breathes", ok);
     ly_tap(key_at(1, 1));
-    m = layer_leds(&br);
+    m = layer_leds(&br, &t_mid, &t_glow);
     ok = trk[1].p[P_MUTE] == 1 && !mute_arm[1] && !(m & 1u << key_at(1, 1)) && (br & 1u << key_at(1, 1));
     ly_tap(key_at(1, 1));
     bad += check("  stopped, black key 2: T2 muted at once (its key breathes), again: back", ok && !trk[1].p[P_MUTE]);
     song.playing = 1;
     ly_tap(white(2));
     ok = t->step[0].note[0] == 50 && bank_next(song.sel) == 2u && msg_is("T1 C AT LOOP END");
-    m = layer_leds(&br);
+    m = layer_leds(&br, &t_mid, &t_glow);
     ok &= m == (1u << white(0) | 1u << white(2) | blacks) && !br;
     ly_tap(white(5));
     ok &= msg_is("T1 F EMPTY") && bank_next(song.sel) == 2u;
     bad += check("  playing: C staged, AT LOOP END, its key lit too; an empty entry says so, C stays staged", ok);
     ly_tap(key_at(1, 3));
-    ok = !trk[3].p[P_MUTE] && mute_arm[3] == 2u && msg_is("T4 MUTE AT LOOP END") && !(layer_leds(&br) & 1u << key_at(1, 3));
+    ok = !trk[3].p[P_MUTE] && mute_arm[3] == 2u && msg_is("T4 MUTE AT LOOP END") && !(layer_leds(&br, &t_mid, &t_glow) & 1u << key_at(1, 3));
     ly_tap(key_at(1, 3));
     ok &= !mute_arm[3] && msg_is("T4 MUTE CANCELLED");
     ly_tap(key_at(1, 3));
@@ -9246,7 +9361,7 @@ static int test_scenes(void)
     btn_up(B_SAVE);
     frame();
     ok &= msg_is("SCENE 5 SAVED") && scene_used(4) && scene_slot(4, 0) == 0u && !ui.undo_w && ui.layer == LAYER_PERF;
-    m = layer_leds(&br);
+    m = layer_leds(&br, &t_mid, &t_glow);
     ok &= (m >> white(4)) & 1u;
     bad += check("SCENES (PERFORM, PRESETS: KEYS SCENE): SAVE held + a key stores (T1's A), its key lit; no undo", ok);
     fresh_pattern(song.sel, 60);                     /* the track on new steps (kept as B when it leaves them) */
@@ -9596,7 +9711,7 @@ static int test_song_shift(void)
     int bad = 0, ok;
     static uint8_t r[BK_REC];
     uint8_t l0[sizeof lists];
-    smap_t m[12];
+    smap_t m;
     ui_power_on();
     song.playing = 0;
     lists_clear();
@@ -9608,10 +9723,11 @@ static int test_song_shift(void)
     lists.ent[1][0][0] = 3; lists.ent[1][1][0] = 2;  /* T2: 03 (two bars), 02 */
     lists.song = 1;
     go_page(GR_SONG); frame();
-    shift_map(m);
-    ok &= str_eq(m[6].key, "+ PLAY") && str_eq(m[6].job, "FROM HERE") && str_eq(m[11].key, "+ EDIT") &&
-          str_eq(m[11].job, "CLEAR");
-    bad += check("(2.5) SONG's SHIFT map: + PLAY FROM HERE, + EDIT CLEAR", ok);
+    shift_map(&m);
+    sm_keys(&m);
+    ok &= str_eq(m.job[C_PLAY], "FROM HERE") && m.own[C_PLAY] && str_eq(m.job[C_EDIT], "LOCK") &&
+          ka[26].st == KS_IDLE && ka[26].ic == ICON_CLEAR && ka[23].st == KS_DIM;
+    bad += check("(2.5) SONG's SHIFT map: + PLAY FROM HERE, + G5 CLEAR (R2: + EDIT LOCK)", ok);
     sg.entry = 1;                                    /* T1's B: a bar in, T2 half way through 03 */
     shift_press(B_PLAY); events_block(CTL);
     ok = song.playing && lists.cur[0] == 1u && lists.cur[1] == 0u && trk[0].seq_idx == 0u && trk[1].seq_idx == 16u &&
@@ -9634,15 +9750,15 @@ static int test_song_shift(void)
     song.g[G_CLOCK] = 0;
     bad += check("  .. playing: from T1's C at once; an empty entry, an external clock: said, nothing moves", ok);
     memcpy(l0, &lists, sizeof l0);
-    shift_press(B_EDIT);                             /* (playing, on T1's B) */
+    shift_key(26);                             /* (playing, on T1's B) */
     ok = !lists.ent[0][1][0] && lists.ent[0][0][0] == 1u && pool_used(1) && msg_is("T1 B CLEARED") && !ui.confirm &&
          ui.lock != LAYER_EDIT;
     hold(B_SAVE);
     ok &= !memcmp(&lists, l0, sizeof l0);
     sg.entry = 5;
-    shift_press(B_EDIT);
+    shift_key(26);
     ok &= msg_is("T1 F EMPTY") && !memcmp(&lists, l0, sizeof l0);
-    bad += check("  SHIFT + EDIT, playing: T1's B emptied, no dialog, 02 kept in the pool; SAVE held: back; empty: said",
+    bad += check("  SHIFT + G5, playing: T1's B emptied, no dialog, 02 kept in the pool; SAVE held: back; empty: said",
                  ok);
     song.playing = 0;
     return bad;
@@ -9760,7 +9876,7 @@ static int test_sel_note(void)
     t->step[5] = (step_t){{0}, 0, ST_NOTE, 0, 100};
     t->step[5].hit = 4u;                              /* (a drum's hit counts too) */
     ok &= sel_note(t);
-    bad += check("(2.5, 4A) NOTES: a note or a hit in the selection (SHIFT + EDIT's to delete): the footer's hint", ok);
+    bad += check("(2.5, 4A) NOTES: a note or a hit in the selection (SHIFT + G5's to delete): the footer's hint", ok);
     return bad;
 }
 static int test_fx_bus_pages(void)
@@ -9938,25 +10054,25 @@ static int test_undo_levels(void)
     return bad;
 }
 
-/* (Skiff phase 6) six tracks on the layers: GLO's SOLO T5 and T6 on C4 and D4 (#11) and their MUTEs on D#4 and F#4; T5
+/* (Skiff phase 6) six tracks on the layers: GLO's SOLO T5 and T6 on D4 and F4 (#11; design/key-actions R5) and their MUTEs on D#4 and F#4; T5
  * selected, KNOB 4 its LEVEL (the four shown: T2 .. T5), OCT- every track's mute and level back; PERFORM's black keys 5
- * and 6; EDIT on T5: PHYS's key says why, KNOB 1 never lands on PHYS or GRAIN */
+ * and 6; EDIT on T5: PHYS's key passes it over, KNOB 1 never lands on PHYS or GRAIN */
 static int test_six_tracks(void)
 {
     int bad = 0, ok;
     uint32_t i, p, n = 0, e0;
     int16_t lv[NTRK];
     ui_power_on();
-    lay_combo(B_GLO, white(4));                       /* C4 held */
+    lay_combo(B_GLO, glo_solo(4));                    /* D4 held */
     perf_begin(CTL);
     ok = perf_solo == 1u << 4 && ((perf_act >> PF_M1) & 63u) == 0x2Fu;
-    key_up(white(4)); frame();
-    key_down(white(5)); frame();                      /* D4 */
+    key_up(glo_solo(4)); frame();
+    key_down(glo_solo(5)); frame();                   /* F4 */
     perf_begin(CTL);
     ok &= perf_solo == 1u << 5;
-    key_up(white(5)); btn_up(B_GLO); frame();
+    key_up(glo_solo(5)); btn_up(B_GLO); frame();
     perf_begin(CTL);
-    bad += check("(#11) GLO + C4 held: SOLO T5 (the five others muted); D4: SOLO T6", ok && !perf_solo);
+    bad += check("(#11) GLO + D4 held: SOLO T5 (the five others muted); F4: SOLO T6", ok && !perf_solo);
     lay_combo(B_GLO, black(5)); key_up(black(5)); frame();
     ok = trk[5].p[P_MUTE] == 1 && !trk[4].p[P_MUTE];
     key_down(black(4)); frame(); key_up(black(4)); frame();
@@ -9997,15 +10113,18 @@ static int test_six_tracks(void)
     for (p = 0; p < NENG_SHOWN && eng_vis(p) != ENGI_PHYS; p++)
         ;
     btn_down(B_EDIT); frame();
-    ly_tap(white(p));                                 /* PHYS's key */
-    ok = p < NENG_SHOWN && TSEL->eng_req == e0 && msg_is("PHYS: T1-T4 ONLY");
+    for (i = 0, ok = p < NENG_SHOWN; i < 3u; i++) {   /* PHYS's key (design/key-actions R5: its group's), round: PHYS
+                                                       * passed over */
+        ly_tap(white(LY_GKEY[p / 3u]));
+        ok &= TSEL->eng_req != ENGI_PHYS && eng_allowed(4, TSEL->eng_req);
+    }
     for (i = 0; i < 2u * NENG_SHOWN; i++) {           /* KNOB 1 up through every engine, then down */
         turn(EN_K1, i < NENG_SHOWN ? 1 : -1);
         ok &= eng_allowed(4, TSEL->eng_req);
         n += TSEL->eng_req != e0;
     }
     btn_up(B_EDIT); frame();
-    bad += check("  EDIT on T5: PHYS's key says why (the engine stays); KNOB 1 never lands on PHYS or GRAIN", ok && n);
+    bad += check("  EDIT on T5: PHYS's key passes PHYS over; KNOB 1 never lands on PHYS or GRAIN", ok && n);
     return bad;
 }
 
@@ -10089,7 +10208,7 @@ int main(void)
     bad += test_sel_note();                           /* (2.5) NOTES' delete hint */
     bad += test_proj_k3();                            /* (2.5) SAVE > PROJECT's KNOB 3 */
     bad += test_song_bars();                          /* (2.5) a song you can follow */
-    bad += test_song_shift();                         /* (2.5) SONG: SHIFT + EDIT, SHIFT + PLAY */
+    bad += test_song_shift();                         /* (2.5) SONG: SHIFT + G5, SHIFT + PLAY */
     bad += test_free_hint();                          /* (2.5) the stopped capture's hint */
     bad += test_p9_pages();                           /* (Skiff phase 9) FX > DRIVE, ENV 2 */
     bad += test_six_tracks();                         /* Skiff phase 6: six tracks on the layers */
