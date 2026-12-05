@@ -1281,18 +1281,22 @@ static void note_name(char *b, uint32_t n)
 }
 
 /* (Skiff U3, N5) a family with no page on this track's engine: its button says so ("NO SCALE ON DRUM"), the page stays */
-static void page_none(const char *title)
+static void page_none(const char *title, int refused)
 {
     char b[24];
     str_cpy(b, "NO ", sizeof b);
     str_cpy(b + 3, title, sizeof b - 3u);
     str_cpy(b + str_len(b), " ON ", sizeof b - str_len(b));
-    ui_say(b, ENGINES[TSEL->eng_req % NENGINES]->name);
+    str_cpy(b + str_len(b), ENGINES[TSEL->eng_req % NENGINES]->name, sizeof b - str_len(b));
+    if (refused)                                       /* ((the review's B3) a button refused: a refusal, not a note) */
+        ui_no(b, "");
+    else
+        ui_say(b, "");
 }
 static void open_family(uint32_t fam)
 {
     if (page_vis_first(fam) == NPAGES) {
-        page_none(PAGES[page_first(fam)].title);
+        page_none(PAGES[page_first(fam)].title, 1);
         return;
     }
     if (!ui.home && cur_page()->fam == fam) {          /* same button again: next page */
@@ -2105,7 +2109,13 @@ static void apply_preset_to(track_t *t, uint32_t pi)
 }
 
 /* (Skiff phase 6) an engine a light track may not play (engines.c eng_allowed), asked for: said, nothing changes */
-static void eng_refused(uint32_t e) { ui_say(ENGINES[e % NENGINES]->name, ": T1-T4 ONLY"); }
+static void eng_refused(uint32_t e)                    /* ((the review's B3) a refusal, not a note) */
+{
+    char b[24];
+    str_cpy(b, ENGINES[e % NENGINES]->name, sizeof b);
+    str_cpy(b + str_len(b), ": T1-T4 ONLY", sizeof b - str_len(b));
+    ui_no(b, "");
+}
 
 /* the engine's defaults and its first preset. With the audio IRQ off: the ISR sees the old engine with
  * its values or the new one with its own (voice.c engine_block), never one with the other's. 0 done; 1 refused (an

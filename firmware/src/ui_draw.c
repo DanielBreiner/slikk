@@ -1399,7 +1399,7 @@ static void ui_draw_page(uint32_t counting)
     if (!ui.home && !page_visible(ui.page)) {          /* a page the track no longer has (another track, another
                                                          * engine): (Skiff U3, N3) its family's first, or HOME, and why */
         uint32_t f = page_vis_first(PAGES[ui.page].fam);
-        page_none(PAGES[ui.page].title);
+        page_none(PAGES[ui.page].title, 0);           /* (a note: the page went, nothing was refused) */
         if (f < NPAGES) {
             ui.page = (uint8_t)f;
             page_entered();
