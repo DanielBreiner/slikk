@@ -1411,6 +1411,9 @@ static void ui_draw_page(uint32_t counting)
     if (ui.force)
         draw_frame();
     felucca_dbg.stage = 3;
+    if (!ui.home && cur_page()->graph == GR_DXSND)    /* ((the review's B4) a key struck picks the sound before the
+                                                       * header names it (ui_dx.c dx_cards follows it too late) */
+        lane_follow(&dx_ui_lane);
     draw_head();
     felucca_dbg.stage = 4;
     draw_columns();
