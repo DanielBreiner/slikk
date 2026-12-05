@@ -37,7 +37,7 @@ static uint32_t home_sig(void)
         const step_t *s = t->step;
         uint32_t first = hl_bar(t, &n);
         h = (h ^ (first + 977u * n + 7u * (uint32_t)t->p[P_MUTE] + 31u * t->eng_req + 257u * t->preset + 65537u * t->user +
-                  (uint32_t)midi_mark(k) * 0x40000000u + (snd_missing(t, &i) ? 0x20000000u : 0u))) * 16777619u;
+                  (uint32_t)midi_mark(k) * 0x40000000u + ((song.rec >> k) & 1u) * 0x10000000u + (snd_missing(t, &i) ? 0x20000000u : 0u))) * 16777619u;
         if (song.playing)
             h = (h ^ (t->seq_idx + 1u)) * 16777619u;
         for (i = 0; i < n; i++)
@@ -70,6 +70,9 @@ static void graph_tracks(void)
         char name[20], d[2] = {(char)('1' + k), 0};
         int nos;
         cv_rect(3, y, 234, h, lane);
+        if ((song.rec >> k) & 1u)                     /* ((the review's P5) armed: REC's red down the lane's left edge,
+                                                       * so an armed track shows which it is, selected or not */
+            cv_rect(3, y, 3, h, T_REC);
         text_ink(big ? &AF_V : &AF_M, d, b);             /* the number itself: the colour on SURF, INK on the band */
         GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V, "home lane number on its middle");
         cv_text_on(HL_NUM_X - b[0], y + (big ? CAP_IN(V, HL_H) : CAP_IN(M, HL_C_H)), big ? &AF_V : &AF_M, d,
