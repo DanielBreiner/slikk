@@ -288,6 +288,12 @@ static void draw_column_blocks(uint32_t c, const char *label, const char *val, c
     uint32_t tk = icon - ICON_TRK < NTRK ? icon - ICON_TRK : song.sel;   /* whose card: a cushion's track, else the selected */
     int32_t room = COL_W - BK_L - BK_R;
     cv_begin(COL_W, COL_H, T_BG);
+    if (!label[0] && !val[0] && kid < 0) {           /* ((the review's P14, the user's pick A) no knob here: the tile,
+                                                      * quieter (halfway to BG), so it reads as an empty slot */
+        cv_rect(0, 0, COL_W, COL_H, ux_mix(T_SURF, T_BG, 50));
+        cv_blit((uint32_t)CARD_X(c), Y_LABEL);
+        return;
+    }
     cv_rect(0, 0, COL_W, COL_H, fill);
     if (label[0]) {
         const aafont_t *lf = &AF_S;
