@@ -1,0 +1,158 @@
+diff --git a/firmware/src/ui_graph.c b/firmware/src/ui_graph.c
+index 6a13321..869a0ce 100644
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -1328,7 +1328,9 @@ static uint32_t graph_signature(void)
+                                                       * names): on a change */
+         return ui.home_scope ? h ^ (ui.frame / 2u) : home_sig();
+     h ^= (uint32_t)pg->graph * 131u + TSEL->eng_req + song.sel * 7777u + ui.page * 1291u;
+-    if ((pg->graph == GR_NONE && !analog_page(pg, t)) || pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope; (#21)
++    if ((pg->graph == GR_NONE && !analog_page(pg, t) &&
++         !(pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_FORMANT)) || pg->graph == GR_SMIX)
++        h ^= ui.frame / 2u;   /* the scope; (#21)
+                                                       * SAMPLES' waveform as EDIT's */
+     for (i = 0; i < P_COUNT; i++)
+         h = (h ^ (uint32_t)t->p[i]) * 16777619u;
+@@ -1425,7 +1427,7 @@ static uint32_t graph_signature(void)
+             h = (h ^ (tlv.zoom * 2246822519u + 7u)) * 16777619u;   /* (zoom) */
+         }
+     }
+-    if (pg->scope == SC_ENGINE && (ENGINES[t->eng_req % NENGINES] == &ENG_WHEEL || t->eng_req % NENGINES == ENGI_FM6 ||
++    if (pg->scope == SC_ENGINE && (ENGINES[t->eng_req % NENGINES] == &ENG_WHEEL || ENGINES[t->eng_req % NENGINES] == &ENG_FORMANT || t->eng_req % NENGINES == ENGI_FM6 ||
+                                    (FELUCCA_FM4 && t->eng_req % NENGINES == ENGI_DIGITAL)))
+         h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u;
+     if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6)   /* the patch (PAT's algorithm, levels, FB) */
+@@ -2690,6 +2692,7 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
+             else if ((pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE &&
+                      sample_wave.ready) graph_sample(c);   /* ((#21) SAMPLES: the sample's) */
+             else if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6) { cv_oy = 0; graph_fm6(t, c); }   /* EDIT 1 and 2 */
++            else if (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_FORMANT) { cv_oy = 0; graph_vowel(t, c); }   /* (prototype) */
+             else if (analog_page(pg, t)) {           /* (Skiff U5) ANALOG's OSC and FLT */
+                 cv_oy = 0;
+                 if (pg->id[0] == P_E0) graph_osc(t, c);
+diff --git a/firmware/src/ui_pgraph.c b/firmware/src/ui_pgraph.c
+index bd1d905..ca644fd 100644
+--- a/firmware/src/ui_pgraph.c
++++ b/firmware/src/ui_pgraph.c
+@@ -560,3 +560,121 @@ static void graph_arp(const track_t *t, uint16_t c)
+         }
+     }
+ }
++
++/* (design prototype) VOICE (eng_formant.c): the vowel's three formants as the cascade's response (the analog
++ * prototype of Klatt's resonators, unity at DC: |H| = F^2 / sqrt((F^2 - f^2)^2 + (f B)^2) each) on a log axis
++ * 100 Hz .. 5.6 kHz; vowel_at, PITCH's ratio and Q's bandwidth as formant_render takes them (key tracking: C4) */
++static int32_t vx_log2q8(uint64_t v)                 /* log2(v), Q8 (linear between powers of 2) */
++{
++    int32_t e = 63 - __builtin_clzll(v | 1u);
++    uint64_t m = e >= 8 ? v >> (e - 8) : v << (8 - e);
++    return e * 256 + (int32_t)(m & 255u);
++}
++static int32_t vx_db8(int32_t f16, const int32_t *fa, const int32_t *ba)   /* the response at f (Hz * 16), dB * 8 */
++{
++    int32_t j, l = 0;
++    for (j = 0; j < 3; j++) {
++        int64_t F = fa[j] >> 4, B = ba[j] >> 4, f = f16 >> 4, d = F * F - f * f, fb = f * B;
++        l += 2 * vx_log2q8((uint64_t)(F * F)) - vx_log2q8((uint64_t)(d * d) + (uint64_t)(fb * fb));
++    }
++    return l * 48 / 256;                             /* (log2 Q8 -> dB * 8: x 6.02) */
++}
++static void vx_formants(const track_t *t, int32_t pos, int32_t *fa, int32_t *ba)
++{
++    int32_t j, ratio = (int32_t)fmt_ratio(t->p[P_E3] * 16), bws = (int32_t)fmt_ratio((64 - t->p[P_E6]) * 4);
++    vowel_at(pos << 8, fa, ba);
++    for (j = 0; j < 3; j++) {
++        fa[j] = clamp((int32_t)(((int64_t)fa[j] * ratio) >> 16), 60 * 16, 7000 * 16);
++        ba[j] = clamp((int32_t)(((((int64_t)ba[j] * ratio) >> 16) * bws) >> 16), 20 * 16, 1500 * 16);
++    }
++}
++static int32_t vx_f16(int32_t x, int32_t w)          /* column x of w: 600 Hz x 2^(-31 .. +39 semitones / 12) */
++{
++    return (int32_t)((600u * 16u * (uint64_t)fmt_ratio(-31 * 16 + x * 70 * 16 / w)) >> 16);
++}
++/* the curve of vowel pos: filled (the one sounding) or thin; flo: BREATH's noise floor, px over the foot */
++static void vx_curve(const track_t *t, int32_t pos, int32_t x0, int32_t w, int32_t top, int32_t foot, uint16_t c, int fill,
++                     int32_t flo)
++{
++    int32_t fa[3], ba[3], x, py = 0;
++    vx_formants(t, pos, fa, ba);
++    for (x = 0; x <= w; x++) {
++        int32_t y = foot - (vx_db8(vx_f16(x, w), fa, ba) + 30 * 8) * (foot - top) / (72 * 8);   /* (-30 .. +42 dB) */
++        if (flo && y > foot - flo)
++            y = foot - flo;
++        y = clamp(y, top, foot);
++        if (fill)
++            pg_under(x0 + x, y, top, foot, ux_mix(c, T_SURF, 75));
++        if (x)
++            cv_line_t(x0 + x - 1, py, x0 + x, y, c, fill ? 3 : 1);
++        py = y;
++    }
++}
++/* the vowels A E I O U on a line, VOWEL's mark (bright), VOWEL2's (small), TALK's way between them */
++static void vx_strip(const track_t *t, int32_t x0, int32_t w, int32_t y, uint16_t c0, uint16_t c1, uint16_t ct, int two)
++{
++    static const char *const V[5] = {"A", "E", "I", "O", "U"};
++    int32_t i, a = x0 + t->p[P_E0] * w / 127, b = x0 + t->p[P_E1] * w / 127;
++    pg_hline(x0, x0 + w, y, T_LINE);
++    for (i = 0; i < 5; i++) {
++        int32_t x = x0 + i * w / 4;
++        cv_rect(x, y - 2, 1, 5, T_DIM);
++        pg_text(x - 3, y + 16, V[i], T_DIM);
++    }
++    if (two) {
++        if (t->p[P_E2])
++            cv_line_t(a, y, b, y, ct, 3);
++        cv_rect(b - 2, y - 4, 5, 9, c1);
++    }
++    cv_rect(a - 3, y - 5, 7, 11, c0);
++}
++static void graph_vowel(const track_t *t, uint16_t c)
++{
++    int32_t hot = ui.hot_t ? (int32_t)ui.hot_col : -1, talk = t->p[P_E2] > 0, x, py = 0;
++    char b[24], v[12];
++    const char *u;
++    if (cur_page()->id[0] == P_E0) {                 /* VOWEL VOWEL2 TALK PITCH */
++        vx_strip(t, 20, 112, 12, hot == 0 ? T_ACCENT : T_TEXT, hot == 1 ? T_ACCENT : T_MID, hot == 2 ? T_ACCENT : T_MID, 1);
++        if (talk) {
++            param_format(&ENG_FORMANT.edit[2], t->p[P_E2], v, &u);
++            str_cpy(b, "TALK ", 8);
++            str_cpy(b + 5, v, 10);
++            if (u && *u) { str_cpy(b + str_len(b), " ", 2); str_cpy(b + str_len(b), u, 5); }
++        } else
++            str_cpy(b, "NO TALK", 8);
++        pg_text_r(228, 18, b, hot == 2 ? T_ACCENT : talk ? T_MID : T_DIM);
++        if (talk)                                    /* (where TALK goes: VOWEL2's curve, thin) */
++            vx_curve(t, t->p[P_E1], 12, 216, 36, 124, hot == 1 ? T_ACCENT : T_MID, 0, 0);
++        vx_curve(t, t->p[P_E0], 12, 216, 36, 124, hot == 0 || hot == 3 ? T_ACCENT : c, 1, 0);
++        pg_text(12, 135, "100 HZ", T_DIM);
++        pg_text_r(228, 135, "5 KHZ", T_DIM);
++        return;
++    }
++    {                                                /* BUZZ BREATH Q RANDOM */
++        int32_t oq = 58982 - t->p[P_E4] * 284, te = 60 * oq >> 16, tp = te * 166 >> 8, fl = t->p[P_E5] * 36 / 127;
++        int32_t a = 92 + t->p[P_E0] * 136 / 127, r = t->p[P_E7] * 136 / 127;
++        for (x = 0; x <= 60; x++) {                  /* one cycle of the source as formant_render makes it: opening
++                                                      * (a half sine), closing (a quarter, down), closed */
++            int32_t e = x < tp ? (sine_i((uint32_t)x * (0x80000000u / (uint32_t)(tp | 1))) * 17644) >> 15
++                      : x < te ? -sine_i((uint32_t)(x - tp) * (0x40000000u / (uint32_t)((te - tp) | 1))) : 0;
++            int32_t y = 84 - e * 36 / 32768;
++            if (x)
++                cv_line_t(12 + x - 1, py, 12 + x, y, hot == 0 ? T_ACCENT : c, 2);
++            py = y;
++        }
++        pg_hline(12, 72, 84, T_LINE);
++        pg_text(12, 40, "BUZZ", hot == 0 ? T_ACCENT : T_MID);
++        pg_text(12, 135, "A CYCLE", T_DIM);
++        vx_curve(t, t->p[P_E0], 92, 136, 36, 124, hot == 2 ? T_ACCENT : c, 1, fl);
++        if (fl)                                      /* BREATH: the noise floor under the formants */
++            for (x = 92; x <= 228; x += 3)
++                cv_pset(x, 124 - fl, hot == 1 ? T_ACCENT : T_TEXT);
++        pg_text(92, 135, "100 HZ", T_DIM);
++        pg_text_r(228, 135, "5 KHZ", T_DIM);
++        vx_strip(t, 96, 128, 12, T_TEXT, T_MID, T_MID, 0);
++        if (r)                                       /* RANDOM: how far a note's vowel may stray */
++            cv_rect(a - r < 96 ? 96 : a - r, 10, (a + r > 224 ? 224 : a + r) - (a - r < 96 ? 96 : a - r), 5,
++                    hot == 3 ? T_ACCENT : ux_mix(c, T_SURF, 30));
++        pg_text(12, 18, t->p[P_E5] ? "BREATH" : "NO BREATH", hot == 1 ? T_ACCENT : t->p[P_E5] ? T_MID : T_DIM);
++    }
++}

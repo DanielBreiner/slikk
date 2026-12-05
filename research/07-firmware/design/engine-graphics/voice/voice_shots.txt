@@ -1,0 +1,13 @@
+# VOICE (engine 5): EDIT 1 VOWEL VOWEL2 TALK PITCH, EDIT 2 BUZZ BREATH Q RANDOM
+voice_e1_default 5 EDIT_1 -1
+voice_e1_vowel_a 5 EDIT_1 0 E0=0 E2=0
+voice_e1_vowel_i 5 EDIT_1 0 E0=64 E2=0
+voice_e1_pitch 5 EDIT_1 3 E0=64 E2=0 E3=-12
+voice_e1_talk 5 EDIT_1 2 E0=0 E1=95 E2=60
+voice_e1_vowel2 5 EDIT_1 1 E0=10 E1=127 E2=40
+voice_e2_default 5 EDIT_2 -1
+voice_e2_buzz_lo 5 EDIT_2 0 E4=0
+voice_e2_buzz_hi 5 EDIT_2 0 E4=127
+voice_e2_breath 5 EDIT_2 1 E5=90
+voice_e2_q_hi 5 EDIT_2 2 E6=127
+voice_e2_random 5 EDIT_2 3 E7=70
