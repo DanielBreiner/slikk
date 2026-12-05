@@ -8955,7 +8955,7 @@ static int test_style(void)
 }
 
 /* Skiff STYLE BLOCKS (ui_blocks.c, direction B): the knob just turned a whole accent tile (not its label row), a value
- * set in V, the gauge the track's colour along the tile's bottom; the header's transport left, bar.beat from the
+ * set in M (the review's P4: one face for every card's value), the gauge the track's colour along the tile's bottom; the header's transport left, bar.beat from the
  * selected track's step (stopped: 1.1 in MID), the track's cushion not there but in the footer; GLO's per-track cards;
  * the TAKE box (ui_take.c) and the dialog's buttons */
 static int px_in(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c)   /* c anywhere in x0..x1, y0..y1 */
@@ -8977,10 +8977,10 @@ static int test_blocks(void)
     ok = ui.home && ui.hot_t && ui.hot_col == 0u;
     ok &= lg_px(CARD_X(0) + 1, Y_LABEL + 30) == T_ACCENT && lg_px(CARD_X(1) + 1, Y_LABEL + 30) == T_SURF;
     ok &= lg_px(CARD_X(1), Y_LABEL + CARD_H - 1) == T_TRK(song.sel);   /* RES's gauge */
-    for (y = Y_LABEL + 14; y < Y_LABEL + 40; y++)      /* RES's value: V's capitals, not M's */
+    for (y = Y_LABEL + 14; y < Y_LABEL + 40; y++)      /* RES's value: M's capitals, not V's */
         rows += px_in(CARD_X(1), y, CARD_X(1) + CARD_W - 1, y, T_THEME);
-    ok &= rows >= AF_M_CAP_H + 3;
-    bad += check("BLOCKS cards: the knob just turned a whole accent tile, values in V, the gauge the track's colour", ok);
+    ok &= rows >= AF_M_CAP_H && rows < AF_V_CAP_H;
+    bad += check("BLOCKS cards: the knob just turned a whole accent tile, values in M, the gauge the track's colour", ok);
 
     ui.force = 1; draw_head(); ui.force = 0;           /* stopped: 1.1 in MID */
     ok = px_in(22, 0, 50, H_HEAD - 1, T_MID) && !px_in(22, 0, 50, H_HEAD - 1, T_TEXT);

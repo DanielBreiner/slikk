@@ -201,7 +201,7 @@ static void head_group(int32_t r, int32_t lim)
 }
 /* (Skiff 1.3, from Felucca 1.6.1 #251; MENU > LARGE's tall card used it, gone with it) a card can set its value in one
  * face over everything its knob can show, so turning it never changes the value's size.
- * BLOCKS' tiles keep a face per value (the user's pick: most of their knobs would lose the big V face). card_span (what the knob shows: fn's text and unit of each value lo..hi)
+ * BLOCKS' tiles set every value in M (ui_blocks.c), so need none. card_span (what the knob shows: fn's text and unit of each value lo..hi)
  * is set just before a draw_column (card_span_of / card_span_by) and taken by it; none: the value's own face. The face
  * is worked out when what the card is of changes (span_face's key), not every frame */
 typedef struct card_span {
@@ -224,11 +224,6 @@ static void span_names(const card_span_t *sp, int32_t v, char *val, const char *
 static void span_mod_dst(const card_span_t *sp, int32_t v, char *val, const char **unit)   /* MOD's DEST: the track's */
 {
     str_cpy(val, mod_dst_name((const track_t *)sp->p, v), 12);
-    *unit = "";
-}
-static void span_lane(const card_span_t *sp, int32_t v, char *val, const char **unit)   /* ((P4) a drum lane's name */
-{
-    str_cpy(val, drum_lane_name((const track_t *)sp->p, (uint32_t)v), 12);
     *unit = "";
 }
 static void card_span_by(void (*fn)(const card_span_t *, int32_t, char *, const char **), const void *p, int32_t lo,
@@ -312,7 +307,6 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
     const aafont_t *vf = &AF_M;
     uint32_t n, kn;
     int32_t kid = kc_tag(val, &kn);
-    card_span_t sp = card_span;                         /* ((the review's P4) this card's span, taken) */
     card_span.fn = 0;
     fmt_named = 0;                                      /* (params.c: a name, for this card only) */
     card_mot_next = 0;                                  /* (the same: MOTION, this card only) */
@@ -368,8 +362,7 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
             ui.roll[c].from[0] = 0;
         str_cpy(ui.col[c], key, sizeof ui.col[c]);
         if (blocks) {
-            blk_label = label;                              /* (a unit the label says is not drawn: not measured) */
-            draw_column_blocks(c, label, val, unit, vc, ratio, icon, hot, mot, kid, sp.fn ? span_face(c, &sp, blk_face) : 0u);
+            draw_column_blocks(c, label, val, unit, vc, ratio, icon, hot, mot, kid);
             return;
         }
         cv_begin(COL_W, COL_H, T_BG);
@@ -832,10 +825,7 @@ static void draw_columns(void)
         lane_follow(page_lane_p());                    /* keys and DRUM-X's sheet do (ui_dx.c) */
     if (cur_page()->graph == GR_LANES || cur_page()->graph == GR_LMIX)   /* ((Skiff U3, R6) LANES: KNOB 1 the lane, by its
                                                                          * name; (2.0) LANE MIX's) */
-    {
-        card_span_by(span_lane, TSEL, 0, NLANE - 1);
         draw_column(0, "LANE", drum_lane_name(TSEL, page_lane()), "", VR_LIVE, (int32_t)page_lane() * 1000 / 7, ICON_AUTO);
-    }
     if (cur_page()->scope == SC_TRK) {                 /* LEVEL PAN REV MUTE of the selected track */
         const track_t *t = TSEL;
         uint32_t lvl = trk_level(song.sel);
@@ -1018,7 +1008,6 @@ static void draw_columns(void)
         const step_t *st = &TSEL->step[ui.cursor];
         uint32_t b = 1u << ui.lane, on = (step_lanes(st) & b) != 0u, ac = (step_accents(st) & b) != 0u;
         uint32_t f = sel_first(TSEL);
-        card_span_by(span_lane, TSEL, 0, NLANE - 1);
         draw_column(0, "LANE", drum_lane_name(TSEL, ui.lane), "", VR_LIVE, -1, ICON_AUTO);
         draw_column(1, "HIT", on ? "ON" : "--", "", on ? VR_LIVE : VR_DIM, -1, ICON_AUTO);
         draw_column(2, "ACC", ac ? "ON" : "--", "", ac ? VR_LIVE : VR_DIM, -1, ICON_AUTO);

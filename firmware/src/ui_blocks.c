@@ -278,34 +278,11 @@ static const char *card_short(const char *label)
     return 0;
 }
 
-static int face_has(const aafont_t *f, const char *s)   /* every glyph of s in a sparse face (V, L) */
-{
-    for (; *s; s++)
-        if (glyph_at(f, fold(f, (uint8_t)*s)) < 0)
-            return 0;
-    return 1;
-}
-
-/* the face a tile sets val (and its unit) in: 0 V, 1 M, 2 S (as draw_column_blocks picks it) */
-static const char *blk_label;                         /* the card's label (draw_column): "BPM 124 BPM" draws no unit */
-static uint32_t blk_face(const char *val, const char *unit)
-{
-    int32_t ub[4] = {0, 0, 0, 0}, vr = COL_W - BK_L - BK_R;
-    if (blk_label && str_eq(unit, blk_label))
-        unit = "";
-    if (unit[0]) {
-        text_ink(&AF_S, unit, ub);
-        vr -= ub[2] - ub[0] + BK_GAP;
-    }
-    if (face_has(&AF_V, val) && ink_w(&AF_V, val) <= vr)
-        return 0u;
-    return ink_w(&AF_M, val) <= vr ? 1u : 2u;
-}
-
-/* minface: ((the review's P4) the face the knob's widest value needs (span_face over blk_face), so turning it never
- * changes the value's size; 0 when the card has no span (its value's own face) */
+/* ((the review's P4, as the user asked) one face for every card's value: M, as every value of every knob fits it (S
+ * only for one that would not: the lint reports a value cut). The big V face set a few values large, most in M, so
+ * a card's size said nothing and turning a knob could change it */
 static void draw_column_blocks(uint32_t c, const char *label, const char *val, const char *unit, uint16_t vc,
-                               int32_t ratio, uint32_t icon, int hot, int mot, int32_t kid, uint32_t minface)
+                               int32_t ratio, uint32_t icon, int hot, int mot, int32_t kid)
 {
     uint16_t fill = hot ? T_ACCENT : T_SURF;
     uint32_t tk = icon - ICON_TRK < NTRK ? icon - ICON_TRK : song.sel;   /* whose card: a cushion's track, else the selected */
@@ -347,17 +324,13 @@ static void draw_column_blocks(uint32_t c, const char *label, const char *val, c
         cv_text_on(BK_L - kb[0], BK_BASE - AF_M.asc, &AF_M, kl, hot ? T_INK : vc == T_ACCENT || vc == T_DIM ? vc : T_THEME,
                    fill);
     } else if (val[0]) {
-        const aafont_t *vf = &AF_V;
+        const aafont_t *vf = &AF_M;
         int32_t ub[4] = {0, 0, 0, 0}, vb[4], vr = room;
         if (unit[0]) {
             text_ink(&AF_S, unit, ub);
             vr -= ub[2] - ub[0] + BK_GAP;
         }
-        if (minface >= 1u || !face_has(vf, val) || ink_w(vf, val) > vr)
-            vf = &AF_M;
-        if (minface >= 2u)
-            vf = &AF_S;
-        if (vf == &AF_M && ink_w(vf, val) > vr)
+        if (ink_w(vf, val) > vr)
             vf = &AF_S;
         text_ink(vf, val, vb);
         if (vf == &AF_S && vb[2] - vb[0] > vr)        /* (a value always fits: the lint reports one cut) */
