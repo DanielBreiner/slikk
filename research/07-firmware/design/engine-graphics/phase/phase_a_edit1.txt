@@ -1,0 +1,9 @@
+# PHASE (2), EDIT 1 (WAVE WAVE2 DCW ENV), variant A: the bent phase + two cycles (WAVE, WAVE2)
+ph_a1_brass        2 EDIT_1 -1
+ph_a1_dcw0         2 EDIT_1  2  E2=0 E3=0
+ph_a1_dcw100       2 EDIT_1  2  E2=100 E3=0
+ph_a1_env          2 EDIT_1  3  E2=20 E3=80
+ph_a1_sqr_dsin     2 EDIT_1  1  E0=1 E1=4 E2=60 E3=30
+ph_a1_pls          2 EDIT_1  0  E0=2 E1=0 E2=70 E3=20
+ph_a1_reso         2 EDIT_1  0  E0=5 E1=0 E2=60 E3=40
+ph_a1_rtri_spls    2 EDIT_1  1  E0=6 E1=5 E2=80 E3=0

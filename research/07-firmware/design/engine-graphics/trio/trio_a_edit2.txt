@@ -1,0 +1,9 @@
+# TRIO (6), EDIT 2 (MODE CUTOFF RES PW), variant A: the filter's response (tsvf's g and k) + PW's pulse
+tr_a2_fat_bass     6 EDIT_2 -1
+tr_a2_cut_low      6 EDIT_2  1  E5=30 E6=45
+tr_a2_res_max      6 EDIT_2  2  E5=80 E6=127
+tr_a2_bp           6 EDIT_2  0  E4=1 E5=70 E6=90
+tr_a2_hp           6 EDIT_2  0  E4=2 E5=60 E6=60
+tr_a2_notch        6 EDIT_2  0  E4=3 E5=64 E6=20
+tr_a2_pw_pls       6 EDIT_2  3  E0=1 E7=20
+tr_a2_res0         6 EDIT_2  2  E5=100 E6=0

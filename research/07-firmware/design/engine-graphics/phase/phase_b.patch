@@ -1,0 +1,192 @@
+diff --git a/firmware/src/ui_graph.c b/firmware/src/ui_graph.c
+index 6a13321..339b569 100644
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -1319,6 +1319,12 @@ static int analog_page(const page_t *pg, const track_t *t)
+     return pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_ANALOG;
+ }
+ 
++/* (proto) an EDIT page of PHASE (ui_pgraph.c graph_phase1, graph_phase2) */
++static int phase_page(const page_t *pg, const track_t *t)
++{
++    return pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_PHASE;
++}
++
+ static uint32_t graph_signature(void)
+ {
+     const page_t *pg = cur_page();
+@@ -1328,7 +1334,7 @@ static uint32_t graph_signature(void)
+                                                       * names): on a change */
+         return ui.home_scope ? h ^ (ui.frame / 2u) : home_sig();
+     h ^= (uint32_t)pg->graph * 131u + TSEL->eng_req + song.sel * 7777u + ui.page * 1291u;
+-    if ((pg->graph == GR_NONE && !analog_page(pg, t)) || pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope; (#21)
++    if ((pg->graph == GR_NONE && !analog_page(pg, t) && !phase_page(pg, t)) || pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope; (#21)
+                                                       * SAMPLES' waveform as EDIT's */
+     for (i = 0; i < P_COUNT; i++)
+         h = (h ^ (uint32_t)t->p[i]) * 16777619u;
+@@ -1428,6 +1434,8 @@ static uint32_t graph_signature(void)
+     if (pg->scope == SC_ENGINE && (ENGINES[t->eng_req % NENGINES] == &ENG_WHEEL || t->eng_req % NENGINES == ENGI_FM6 ||
+                                    (FELUCCA_FM4 && t->eng_req % NENGINES == ENGI_DIGITAL)))
+         h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u;
++    if (phase_page(pg, t))                           /* (proto) the knob just turned's part lit */
++        h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u;
+     if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6)   /* the patch (PAT's algorithm, levels, FB) */
+         h ^= (fm6_pgen[(t - trk) % NTRK] + 1u) * 2246822519u;
+     if (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE) h ^= sample_wave.pos * 13u + sample_wave.key;
+@@ -2690,6 +2698,11 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
+             else if ((pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE &&
+                      sample_wave.ready) graph_sample(c);   /* ((#21) SAMPLES: the sample's) */
+             else if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6) { cv_oy = 0; graph_fm6(t, c); }   /* EDIT 1 and 2 */
++            else if (phase_page(pg, t)) {            /* (proto) PHASE's EDIT 1 and 2 */
++                cv_oy = 0;
++                if (pg->id[0] == P_E0) graph_phase1(t, c);
++                else graph_phase2(t, c);
++            }
+             else if (analog_page(pg, t)) {           /* (Skiff U5) ANALOG's OSC and FLT */
+                 cv_oy = 0;
+                 if (pg->id[0] == P_E0) graph_osc(t, c);
+diff --git a/firmware/src/ui_pgraph.c b/firmware/src/ui_pgraph.c
+index bd1d905..cac8a27 100644
+--- a/firmware/src/ui_pgraph.c
++++ b/firmware/src/ui_pgraph.c
+@@ -560,3 +560,140 @@ static void graph_arp(const track_t *t, uint16_t c)
+         }
+     }
+ }
++
++/* (proto, engine graphics, variant B) PHASE's EDIT 1: DCW over the note (pd_bends: DCW + ENV x the track's envelope,
++ * drawn on the ADSR page's time axis) and the wave at four moments of it; EDIT 2: the parts of the voice in rows
++ * (line 1, line 2, SUB) and what comes out (phase_loop: mixed or ringed, folded, SUB added). The waves from eng_phase.c
++ * (pd_setup, pd_one, pd_fold_gain); the knob just turned's part in T_ACCENT */
++static uint32_t ph_dcw(int32_t v)                    /* DCW (+ ENV's share) 0..127 as pd_bends makes it */
++{
++    uint32_t d = (uint32_t)clamp(v, 0, 127) << 8;
++    return ((d * 65535u / (127u << 8)) * 56000u) >> 16;
++}
++static void ph_cat(char *b, const char *s) { str_cpy(b + str_len(b), s, 24); }
++static void ph_val(char *b, uint32_t k, int32_t v)
++{
++    char u[16];
++    val_unit(u, &ENG_PHASE.edit[k], v);
++    ph_cat(b, u);
++}
++static uint32_t ph_hot(void) { return ui.hot_t ? (uint32_t)cur_page()->id[ui.hot_col & 3u] : 0u; }
++/* one cycle of b from x0, w px wide, centred on y, +-a; *py: the last point's y (-1: none) */
++static void ph_cycle(const pd_t *b, int32_t x0, int32_t w, int32_t y, int32_t a, uint16_t col, int32_t th, int32_t *py)
++{
++    int32_t i;
++    for (i = 0; i <= w; i++) {
++        int32_t v = y - pd_one(b, (uint32_t)i * 65535u / (uint32_t)w) * a / 32768;
++        if (*py >= 0)
++            cv_line_t(x0 + i - (i ? 1 : 0), *py, x0 + i, v, col, th);
++        *py = v;
++    }
++}
++/* the envelope's level (0..1000) at px x of the ADSR page's axis (graph_adsr: attack linear, decay and release
++ * exponential; the times by their knobs' values) */
++static int32_t ph_env_at(const track_t *t, int32_t x)
++{
++    int32_t a = 4 + t->p[P_ATK] * 50 / 127, d = 6 + t->p[P_DEC] * 50 / 127, r = 6 + t->p[P_REL] * 60 / 127;
++    int32_t sus = t->p[P_SUS] * 1000 / 127, x3 = 214 - r, e = 32768, i;
++    if (x < a)
++        return x * 1000 / a;
++    if (x < x3) {
++        for (i = 0; i < x - a && i < d; i++)
++            e = (e * (32768 - 150733 / d)) >> 15;
++        return sus + ((1000 - sus) * e >> 15);
++    }
++    for (i = 0; i < x - x3 && i < r; i++)
++        e = (e * (32768 - 150733 / r)) >> 15;
++    return sus * e >> 15;
++}
++static void graph_phase1(const track_t *t, uint16_t c)
++{
++    static const char *const AT[4] = {"ON", "PEAK", "HELD", "RELEASE"};
++    const int16_t *p = t->p;
++    uint32_t hot = ph_hot(), w1 = (uint32_t)p[P_E0] & 7u, w2 = p[P_E1] > 0 ? (uint32_t)p[P_E1] - 1u : w1, k;
++    int32_t a = 4 + t->p[P_ATK] * 50 / 127, r = 6 + t->p[P_REL] * 60 / 127, x, py = 0, mx[4];
++    int32_t y0 = 62 - p[P_E2] * 44 / 127;
++    char s[40];
++    mx[0] = 0;
++    mx[1] = a;
++    mx[2] = (a + 214 - r) / 2 + 20;
++    mx[3] = 214 - r / 2;
++    /* DCW over the note: a fill under it, the line DCW alone would hold */
++    for (x = 0; x <= 214; x++) {
++        int32_t lv = clamp(p[P_E2] + p[P_E3] * ph_env_at(t, x) / 1000, 0, 127), y = 62 - lv * 44 / 127;
++        pg_under(14 + x, y, 18, 62, ux_mix(hot == P_E3 ? T_ACCENT : c, T_SURF, 75));
++        if (x)
++            cv_line_t(14 + x - 1, py, 14 + x, y, hot == P_E3 ? T_ACCENT : c, 2);
++        py = y;
++    }
++    pg_hline(14, 228, y0, hot == P_E2 ? T_ACCENT : T_MID);
++    pg_hline(14, 228, 62, T_LINE);
++    /* the wave at four moments: WAVE's cycle then WAVE2's */
++    for (k = 0; k < 4u; k++) {
++        int32_t lv = clamp(p[P_E2] + p[P_E3] * ph_env_at(t, mx[k]) / 1000, 0, 127), bx = 14 + (int32_t)k * 55;
++        int32_t ly = 62 - lv * 44 / 127, pw = -1;
++        pd_t b1, b2;
++        pd_setup(&b1, w1, ph_dcw(lv));
++        pd_setup(&b2, w2, ph_dcw(lv));
++        cv_line(14 + mx[k], ly, bx + 24, 80, T_LINE);
++        cv_rect(14 + mx[k] - 2, ly - 2, 5, 5, T_TEXT);
++        ph_cycle(&b1, bx, 24, 102, 20, hot == P_E0 || (hot == P_E1 && !p[P_E1]) ? T_ACCENT : c, 2, &pw);
++        ph_cycle(&b2, bx + 24, 24, 102, 20, hot == P_E1 || (hot == P_E0 && !p[P_E1]) ? T_ACCENT : c, 2, &pw);
++        pg_text(bx, 135, AT[k], T_DIM);
++    }
++    s[0] = 0;
++    ph_cat(s, "DCW ");
++    ph_val(s, 2, p[P_E2]);
++    ph_cat(s, p[P_E3] ? " + ENV " : ", NO ENV");
++    if (p[P_E3])
++        ph_val(s, 3, p[P_E3]);
++    pg_text(14, 16, s, hot == P_E2 || hot == P_E3 ? T_ACCENT : T_MID);
++}
++
++static void graph_phase2(const track_t *t, uint16_t c)
++{
++    const int16_t *p = t->p;
++    uint32_t hot = ph_hot(), w1 = (uint32_t)p[P_E0] & 7u, fg = pd_fold_gain((uint32_t)p[P_E7], 0u), i, k;
++    uint32_t r2 = 65536u + (uint32_t)p[P_E4] * 38u;  /* (line 2's pitch: 2^(ct / 1200), near enough) */
++    int32_t two = p[P_E4] || p[P_E5], py[4] = {0, 0, 0, 0};
++    static const int16_t CY[4] = {24, 50, 76, 108}, AMP[4] = {10, 10, 10, 17};
++    pd_t b[2];
++    char s[32];
++    pd_setup(&b[0], w1, ph_dcw(p[P_E2]));
++    pd_setup(&b[1], p[P_E1] > 0 ? (uint32_t)p[P_E1] - 1u : w1, ph_dcw(p[P_E2]));
++    for (i = 0; i <= 168u; i++) {                    /* two cycles of line 1 */
++        uint32_t ph = i * (2u << 16) / 168u, ph2 = (uint32_t)(((uint64_t)ph * r2) >> 16);
++        int32_t v[4], x = 60 + (int32_t)i;
++        v[0] = pd_one(&b[(ph >> 16) & 1u], ph & 0xFFFFu);
++        v[1] = pd_one(&b[(ph2 >> 16) & 1u], ph2 & 0xFFFFu);
++        v[2] = mulq15(osc_sine(ph << 15), p[P_E6] * 200);
++        v[3] = two ? (p[P_E5] ? mulq15(v[0], v[1]) : (v[0] + v[1]) >> 1) : v[0];
++        if (p[P_E7] > 0)
++            v[3] = sine_i((uint32_t)(v[3] * (int32_t)fg) << 7);
++        v[3] = clamp(v[3] + v[2], -65535, 65535);
++        for (k = 0; k < 4u; k++) {
++            int32_t y = clamp(CY[k] - v[k] * AMP[k] / 32768, CY[k] - 22, CY[k] + 22);
++            uint16_t col = k == 3u ? (hot == P_E7 ? T_ACCENT : c) : k == 1u ? (!two ? T_RAISE : hot == P_E4 || hot == P_E5 ? T_ACCENT : T_MID)
++                         : k == 2u ? (!p[P_E6] ? T_RAISE : hot == P_E6 ? T_ACCENT : T_MID) : T_MID;
++            if (i)
++                cv_line_t(x - 1, py[k], x, y, col, k == 3u ? 2 : 1);
++            py[k] = y;
++        }
++    }
++    pg_text(12, 28, "LINE 1", T_DIM);
++    s[0] = 0;
++    if (two)
++        ph_val(s, 4, p[P_E4]);
++    pg_text(12, 50, "LINE 2", two ? (hot == P_E4 || hot == P_E5 ? T_ACCENT : T_DIM) : T_RAISE);
++    pg_text(12, 61, two ? s : "OFF", hot == P_E4 ? T_ACCENT : T_DIM);
++    pg_text(12, 80, "SUB", p[P_E6] ? (hot == P_E6 ? T_ACCENT : T_DIM) : T_RAISE);
++    pg_text(12, 106, two ? (p[P_E5] ? "1 X 2" : "1 + 2") : "OUT", hot == P_E5 ? T_ACCENT : T_MID);
++    s[0] = 0;
++    ph_cat(s, "FOLD ");
++    if (p[P_E7])
++        ph_val(s, 7, p[P_E7]);
++    else
++        ph_cat(s, "OFF");
++    pg_text(12, 118, s, hot == P_E7 ? T_ACCENT : T_DIM);
++    pg_hline(60, 228, 92, T_LINE);
++}

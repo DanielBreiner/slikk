@@ -1,0 +1,281 @@
+diff --git a/firmware/src/eng_phase.c b/firmware/src/eng_phase.c
+index f6813bc..f27146d 100644
+--- a/firmware/src/eng_phase.c
++++ b/firmware/src/eng_phase.c
+@@ -71,8 +71,8 @@ static void pd_setup(pd_t *b, uint32_t w, uint32_t dcw)
+     b->x = x;
+ }
+ 
+-/* one sample at phase ph (16 bit): bipolar Q15 */
+-static inline __attribute__((always_inline)) int32_t pd_one(const pd_t *b, uint32_t ph)
++/* the bent phase of WAVE 0..4 (SAW .. SAW-PULSE) at phase ph (16 bit): what pd_cos reads ((proto) graph_phase draws it) */
++static inline __attribute__((always_inline)) uint32_t pd_bent(const pd_t *b, uint32_t ph)
+ {
+     uint32_t pd, x = b->x;
+     switch (b->w) {
+@@ -95,7 +95,7 @@ static inline __attribute__((always_inline)) int32_t pd_one(const pd_t *b, uint3
+     case 3:                                                  /* DOUBLE SINE */
+         pd = ph < x ? (ph * b->k0) >> 16 : ((ph - x) * b->k1) >> 16;
+         break;
+-    case 4:                                                  /* SAW-PULSE */
++    default:                                                 /* SAW-PULSE */
+         if (ph >= x)
+             pd = 65535u;
+         else if (ph < b->peak)
+@@ -103,21 +103,32 @@ static inline __attribute__((always_inline)) int32_t pd_one(const pd_t *b, uint3
+         else
+             pd = 32768u + (((ph - b->peak) * b->k1) >> 16);
+         break;
+-    default: {                                               /* RESONANCE: windowed sine, rez = pitch of the core */
+-        uint32_t rp = (ph + ((ph * b->rez) >> 16) * 7u) & 0xFFFFu, win;
+-        int32_t core = (pd_cos(rp) * 5) >> 3;
+-        if (b->w == 5)
+-            win = 65535u - ph;                               /* saw window */
+-        else if (b->w == 6)
+-            win = ph < 32768u ? ph << 1 : (65535u - ph) << 1; /* triangle window */
+-        else
+-            win = ph < 16384u ? ph << 2 : ph > 49152u ? (65535u - ph) << 2 : 65535u;   /* trapezoid */
+-        if (win > 65535u)
+-            win = 65535u;
+-        return (core * (int32_t)win) >> 16;                  /* |core| <= 20479: fits 32 bits */
+     }
++    return pd;
++}
++/* the RESONANCE waves' core phase at ph: rez = its pitch ((proto) graph_phase draws it) */
++static inline uint32_t pd_rez_ph(const pd_t *b, uint32_t ph) { return (ph + ((ph * b->rez) >> 16) * 7u) & 0xFFFFu; }
++/* the RESONANCE waves' window at ph (0 .. 65535) */
++static inline uint32_t pd_win(const pd_t *b, uint32_t ph)
++{
++    uint32_t win;
++    if (b->w == 5)
++        win = 65535u - ph;                                   /* saw window */
++    else if (b->w == 6)
++        win = ph < 32768u ? ph << 1 : (65535u - ph) << 1;    /* triangle window */
++    else
++        win = ph < 16384u ? ph << 2 : ph > 49152u ? (65535u - ph) << 2 : 65535u;   /* trapezoid */
++    return win > 65535u ? 65535u : win;
++}
++
++/* one sample at phase ph (16 bit): bipolar Q15 */
++static inline __attribute__((always_inline)) int32_t pd_one(const pd_t *b, uint32_t ph)
++{
++    if (b->w >= 5u) {                                        /* RESONANCE: windowed sine, rez = pitch of the core */
++        int32_t core = (pd_cos(pd_rez_ph(b, ph)) * 5) >> 3;
++        return (core * (int32_t)pd_win(b, ph)) >> 16;        /* |core| <= 20479: fits 32 bits */
+     }
+-    return pd_cos(pd);
++    return pd_cos(pd_bent(b, ph));
+ }
+ 
+ /* (#41) pd_one, and with b->old the old bend's wave fading into this one's over the block (i: the sample in it), as the
+diff --git a/firmware/src/ui_graph.c b/firmware/src/ui_graph.c
+index 6a13321..339b569 100644
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -1319,6 +1319,12 @@ static int analog_page(const page_t *pg, const track_t *t)
+     return pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_ANALOG;
+ }
+ 
++/* (proto) an EDIT page of PHASE (ui_pgraph.c graph_phase1, graph_phase2) */
++static int phase_page(const page_t *pg, const track_t *t)
++{
++    return pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_PHASE;
++}
++
+ static uint32_t graph_signature(void)
+ {
+     const page_t *pg = cur_page();
+@@ -1328,7 +1334,7 @@ static uint32_t graph_signature(void)
+                                                       * names): on a change */
+         return ui.home_scope ? h ^ (ui.frame / 2u) : home_sig();
+     h ^= (uint32_t)pg->graph * 131u + TSEL->eng_req + song.sel * 7777u + ui.page * 1291u;
+-    if ((pg->graph == GR_NONE && !analog_page(pg, t)) || pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope; (#21)
++    if ((pg->graph == GR_NONE && !analog_page(pg, t) && !phase_page(pg, t)) || pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope; (#21)
+                                                       * SAMPLES' waveform as EDIT's */
+     for (i = 0; i < P_COUNT; i++)
+         h = (h ^ (uint32_t)t->p[i]) * 16777619u;
+@@ -1428,6 +1434,8 @@ static uint32_t graph_signature(void)
+     if (pg->scope == SC_ENGINE && (ENGINES[t->eng_req % NENGINES] == &ENG_WHEEL || t->eng_req % NENGINES == ENGI_FM6 ||
+                                    (FELUCCA_FM4 && t->eng_req % NENGINES == ENGI_DIGITAL)))
+         h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u;
++    if (phase_page(pg, t))                           /* (proto) the knob just turned's part lit */
++        h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u;
+     if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6)   /* the patch (PAT's algorithm, levels, FB) */
+         h ^= (fm6_pgen[(t - trk) % NTRK] + 1u) * 2246822519u;
+     if (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE) h ^= sample_wave.pos * 13u + sample_wave.key;
+@@ -2690,6 +2698,11 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
+             else if ((pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE &&
+                      sample_wave.ready) graph_sample(c);   /* ((#21) SAMPLES: the sample's) */
+             else if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6) { cv_oy = 0; graph_fm6(t, c); }   /* EDIT 1 and 2 */
++            else if (phase_page(pg, t)) {            /* (proto) PHASE's EDIT 1 and 2 */
++                cv_oy = 0;
++                if (pg->id[0] == P_E0) graph_phase1(t, c);
++                else graph_phase2(t, c);
++            }
+             else if (analog_page(pg, t)) {           /* (Skiff U5) ANALOG's OSC and FLT */
+                 cv_oy = 0;
+                 if (pg->id[0] == P_E0) graph_osc(t, c);
+diff --git a/firmware/src/ui_pgraph.c b/firmware/src/ui_pgraph.c
+index bd1d905..fa1382e 100644
+--- a/firmware/src/ui_pgraph.c
++++ b/firmware/src/ui_pgraph.c
+@@ -560,3 +560,159 @@ static void graph_arp(const track_t *t, uint16_t c)
+         }
+     }
+ }
++
++/* (proto, engine graphics) PHASE's EDIT 1 and 2. The waves from eng_phase.c itself (pd_setup, pd_bent, pd_one; FOLD's
++ * pd_fold_gain), DCW as pd_bends sets it from DCW and ENV (the envelope at its peak: DCW + ENV); the knob just turned's
++ * part in T_ACCENT */
++static uint32_t ph_dcw(int32_t v)                    /* DCW (+ ENV's share) 0..127 as pd_bends makes it */
++{
++    uint32_t d = (uint32_t)clamp(v, 0, 127) << 8;
++    return ((d * 65535u / (127u << 8)) * 56000u) >> 16;
++}
++static void ph_cat(char *b, const char *s) { str_cpy(b + str_len(b), s, 24); }
++static void ph_val(char *b, uint32_t k, int32_t v)   /* edit[k]'s value and unit after b */
++{
++    char u[16];
++    val_unit(u, &ENG_PHASE.edit[k], v);
++    ph_cat(b, u);
++}
++static uint32_t ph_hot(void) { return ui.hot_t ? (uint32_t)cur_page()->id[ui.hot_col & 3u] : 0u; }
++/* the bent phase of b in a box (x, y, size s): the phase in across, the phase read up; RESO's: the core's phase
++ * (rising as many times as it rings), the window dotted under it */
++static void ph_bend(const pd_t *b, int32_t x0, int32_t y0, int32_t s, uint16_t col, int32_t th)
++{
++    int32_t i, py = 0;
++    for (i = 0; i <= s; i++) {
++        uint32_t ph = (uint32_t)i * 65535u / (uint32_t)s;
++        int32_t y = y0 + s - (int32_t)((b->w >= 5u ? pd_rez_ph(b, ph) : pd_bent(b, ph)) * (uint32_t)s / 65535u);
++        if (b->w >= 5u && th > 1 && !(i & 1))
++            cv_pset(x0 + i, y0 + s - (int32_t)(pd_win(b, ph) * (uint32_t)s / 65535u), T_MID);
++        if (i && (b->w < 5u || y <= py))             /* (RESO: no line down where the core wraps) */
++            cv_line_t(x0 + i - 1, py, x0 + i, y, col, th);
++        py = y;
++    }
++}
++/* one cycle of b from x0, w px wide, centred on y, +-a; *py: the last point's y (-1: none) */
++static void ph_cycle(const pd_t *b, int32_t x0, int32_t w, int32_t y, int32_t a, uint16_t col, int32_t th, int32_t *py)
++{
++    int32_t i;
++    for (i = 0; i <= w; i++) {
++        int32_t v = y - pd_one(b, (uint32_t)i * 65535u / (uint32_t)w) * a / 32768;
++        if (*py >= 0)
++            cv_line_t(x0 + i - (i ? 1 : 0), *py, x0 + i, v, col, th);
++        *py = v;
++    }
++}
++static void graph_phase1(const track_t *t, uint16_t c)
++{
++    const int16_t *p = t->p;
++    uint32_t hot = ph_hot(), w1 = (uint32_t)p[P_E0] & 7u, w2 = p[P_E1] > 0 ? (uint32_t)p[P_E1] - 1u : w1, k;
++    int32_t top = clamp(p[P_E2] + p[P_E3], 0, 127), env = p[P_E3] > 0 && top != p[P_E2], py, pe;
++    pd_t b[2], e[2];
++    char s[48];
++    pd_setup(&b[0], w1, ph_dcw(p[P_E2]));
++    pd_setup(&b[1], w2, ph_dcw(p[P_E2]));
++    pd_setup(&e[0], w1, ph_dcw(top));
++    pd_setup(&e[1], w2, ph_dcw(top));
++    /* the bend: an 84 px box, the straight line (no bend) dim */
++    pg_hline(12, 96, 112, T_LINE);
++    cv_rect(12, 28, 1, 85, T_LINE);
++    cv_line(12, 112, 96, 28, T_DIM);
++    if (env && w1 < 5u)                              /* (RESO: the core's teeth, once) */
++        ph_bend(&e[0], 12, 28, 84, hot == P_E3 ? T_ACCENT : T_MID, 1);
++    ph_bend(&b[0], 12, 28, 84, hot == P_E2 || hot == P_E0 ? T_ACCENT : c, 2);
++    pg_text(12, 135, w1 >= 5u ? "CORE, WINDOW" : "BENT PHASE", T_DIM);
++    /* the wave: WAVE's cycle, then WAVE2's (or WAVE's again), at DCW; at DCW + ENV thin behind */
++    pg_hline(108, 228, 70, T_LINE);
++    for (k = 0, py = pe = -1; k < 2u; k++) {
++        uint16_t col = hot == P_E2 || (hot == P_E0 && (k == 0u || !p[P_E1])) || (hot == P_E1 && k == 1u) ? T_ACCENT : c;
++        if (env)
++            ph_cycle(&e[k], 108 + (int32_t)k * 60, 60, 70, 44, hot == P_E3 ? T_ACCENT : T_MID, 1, &pe);
++        ph_cycle(&b[k], 108 + (int32_t)k * 60, 60, 70, 44, col, 2, &py);
++    }
++    pg_text(110, 135, N_PD_WAVE[w1], hot == P_E0 ? T_ACCENT : T_DIM);
++    pg_text(170, 135, p[P_E1] > 0 ? N_PD_WAVE2[p[P_E1]] : "= WAVE", hot == P_E1 ? T_ACCENT : T_DIM);
++    s[0] = 0;
++    ph_cat(s, "DCW ");
++    ph_val(s, 2, p[P_E2]);
++    pg_text(12, 16, s, hot == P_E2 ? T_ACCENT : T_MID);
++    s[0] = 0;
++    ph_cat(s, "ENV TO ");
++    ph_val(s, 2, top);
++    pg_text_r(228, 16, env ? s : "NO ENV", hot == P_E3 ? T_ACCENT : env ? T_MID : T_DIM);
++}
++
++/* EDIT 2: the voice as phase_loop makes it over two cycles of line 1 (WAVE / WAVE2 in turn, at DCW): line 2 DETUNE
++ * up (MIX: the two halved, RING: multiplied), FOLD's sine fold at its gain (at or below A4; its DC blocker left out),
++ * SUB's sine an octave down added; at the left FOLD's curve (sin of the input x gain). part 1: line 2 alone, 2: SUB */
++static int32_t ph_voice(const pd_t *b, const int16_t *p, uint32_t ph, uint32_t r2, int32_t part)
++{
++    uint32_t ph2 = (uint32_t)(((uint64_t)ph * r2) >> 16), fg = pd_fold_gain((uint32_t)p[P_E7], 0u);
++    int32_t s = pd_one(&b[(ph >> 16) & 1u], ph & 0xFFFFu), s2 = pd_one(&b[(ph2 >> 16) & 1u], ph2 & 0xFFFFu);
++    int32_t sub = mulq15(osc_sine(ph << 15), p[P_E6] * 200);
++    if (part)
++        return part == 1 ? s2 : sub;
++    if (p[P_E4] || p[P_E5])
++        s = p[P_E5] ? mulq15(s, s2) : (s + s2) >> 1;
++    if (p[P_E7] > 0)
++        s = sine_i((uint32_t)(s * (int32_t)fg) << 7);
++    return clamp(s + sub, -65535, 65535);
++}
++static void graph_phase2(const track_t *t, uint16_t c)
++{
++    const int16_t *p = t->p;
++    uint32_t hot = ph_hot(), w1 = (uint32_t)p[P_E0] & 7u, fg, i;
++    uint32_t r2 = 65536u + (uint32_t)p[P_E4] * 38u;  /* (line 2's pitch: 2^(ct / 1200), near enough) */
++    int32_t x, py = 0, pa = 0, pb = 0, two = p[P_E4] || p[P_E5];
++    pd_t b[2];
++    char s[48];
++    pd_setup(&b[0], w1, ph_dcw(p[P_E2]));
++    pd_setup(&b[1], p[P_E1] > 0 ? (uint32_t)p[P_E1] - 1u : w1, ph_dcw(p[P_E2]));
++    fg = pd_fold_gain((uint32_t)p[P_E7], 0u);
++    /* FOLD: the input across, the output up */
++    pg_hline(12, 96, 70, T_LINE);
++    cv_rect(54, 28, 1, 85, T_LINE);
++    cv_line(12, 112, 96, 28, T_DIM);
++    for (x = 0; x <= 84; x++) {
++        int32_t in = (x - 42) * 32767 / 42, y = p[P_E7] > 0 ? sine_i((uint32_t)(in * (int32_t)fg) << 7) : in;
++        y = 70 - y * 42 / 32768;
++        if (x)
++            cv_line_t(12 + x - 1, py, 12 + x, y, hot == P_E7 ? T_ACCENT : p[P_E7] ? c : T_MID, 2);
++        py = y;
++    }
++    s[0] = 0;
++    ph_cat(s, "FOLD ");
++    ph_val(s, 7, p[P_E7]);
++    pg_text(12, 135, p[P_E7] ? s : "FOLD OFF", hot == P_E7 ? T_ACCENT : T_DIM);
++    /* the voice over 2 cycles; line 2 (DETUNE, LINE turned) or SUB (turned) thin behind it, lit */
++    pg_hline(108, 228, 70, T_LINE);
++    for (i = 0; i <= 120u; i++) {
++        uint32_t ph = i * (2u << 16) / 120u;
++        int32_t y = clamp(70 - ph_voice(b, p, ph, r2, 0) * 42 / 32768, 8, 126);
++        int32_t ya = 70 - ph_voice(b, p, ph, r2, 1) * 42 / 32768, yb = 70 - ph_voice(b, p, ph, r2, 2) * 42 / 32768;
++        if (i) {
++            if (two && (hot == P_E4 || hot == P_E5))
++                cv_line_t(108 + (int32_t)i - 1, pa, 108 + (int32_t)i, ya, T_ACCENT, 1);
++            if (p[P_E6] && hot == P_E6)
++                cv_line_t(108 + (int32_t)i - 1, pb, 108 + (int32_t)i, yb, T_ACCENT, 1);
++            cv_line_t(108 + (int32_t)i - 1, py, 108 + (int32_t)i, y, c, 2);
++        }
++        py = y;
++        pa = ya;
++        pb = yb;
++    }
++    s[0] = 0;
++    if (two) {
++        ph_cat(s, p[P_E5] ? "RING, " : "MIX, ");
++        ph_cat(s, "LINE 2 ");
++        ph_val(s, 4, p[P_E4]);
++        ph_cat(s, " UP");
++    } else
++        ph_cat(s, "ONE LINE");
++    pg_text(12, 16, s, hot == P_E4 || hot == P_E5 ? T_ACCENT : T_MID);
++    s[0] = 0;
++    ph_cat(s, "SUB ");
++    ph_val(s, 6, p[P_E6]);
++    pg_text_r(228, 16, p[P_E6] ? s : "NO SUB", hot == P_E6 ? T_ACCENT : p[P_E6] ? T_MID : T_DIM);
++    pg_text(110, 135, "2 CYCLES", T_DIM);
++}

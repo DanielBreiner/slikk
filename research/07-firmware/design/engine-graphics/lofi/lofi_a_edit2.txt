@@ -1,0 +1,9 @@
+# LOFI (3), EDIT 2 (SWEEP VIBRATO ARP TONE), variant A: a lane a knob (the note's first 0.5 s) and TONE's wave
+lf_a2_pulse_ld     3 EDIT_2 -1
+lf_a2_sweep        3 EDIT_2  0  E4=30
+lf_a2_sweep_max    3 EDIT_2  0  E4=127
+lf_a2_vib          3 EDIT_2  1  E5=127
+lf_a2_arp_maj      3 EDIT_2  2  E6=2
+lf_a2_arp_oct      3 EDIT_2  2  E6=1 E5=40
+lf_a2_tone0        3 EDIT_2  3  E7=0
+lf_a2_tone60_saw   3 EDIT_2  3  E1=2 E7=60

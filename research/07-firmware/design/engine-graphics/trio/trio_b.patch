@@ -1,0 +1,203 @@
+diff --git a/firmware/src/ui_graph.c b/firmware/src/ui_graph.c
+index 6a13321..d298f32 100644
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -1319,6 +1319,12 @@ static int analog_page(const page_t *pg, const track_t *t)
+     return pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_ANALOG;
+ }
+ 
++/* (proto) an EDIT page of TRIO (ui_pgraph.c graph_trio1, graph_trio2) */
++static int trio_page(const page_t *pg, const track_t *t)
++{
++    return pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_TRIO;
++}
++
+ static uint32_t graph_signature(void)
+ {
+     const page_t *pg = cur_page();
+@@ -1328,7 +1334,7 @@ static uint32_t graph_signature(void)
+                                                       * names): on a change */
+         return ui.home_scope ? h ^ (ui.frame / 2u) : home_sig();
+     h ^= (uint32_t)pg->graph * 131u + TSEL->eng_req + song.sel * 7777u + ui.page * 1291u;
+-    if ((pg->graph == GR_NONE && !analog_page(pg, t)) || pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope; (#21)
++    if ((pg->graph == GR_NONE && !analog_page(pg, t) && !trio_page(pg, t)) || pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope; (#21)
+                                                       * SAMPLES' waveform as EDIT's */
+     for (i = 0; i < P_COUNT; i++)
+         h = (h ^ (uint32_t)t->p[i]) * 16777619u;
+@@ -1428,6 +1434,8 @@ static uint32_t graph_signature(void)
+     if (pg->scope == SC_ENGINE && (ENGINES[t->eng_req % NENGINES] == &ENG_WHEEL || t->eng_req % NENGINES == ENGI_FM6 ||
+                                    (FELUCCA_FM4 && t->eng_req % NENGINES == ENGI_DIGITAL)))
+         h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u;
++    if (trio_page(pg, t))                           /* (proto) the knob just turned's part lit */
++        h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u;
+     if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6)   /* the patch (PAT's algorithm, levels, FB) */
+         h ^= (fm6_pgen[(t - trk) % NTRK] + 1u) * 2246822519u;
+     if (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE) h ^= sample_wave.pos * 13u + sample_wave.key;
+@@ -2690,6 +2698,11 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
+             else if ((pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE &&
+                      sample_wave.ready) graph_sample(c);   /* ((#21) SAMPLES: the sample's) */
+             else if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6) { cv_oy = 0; graph_fm6(t, c); }   /* EDIT 1 and 2 */
++            else if (trio_page(pg, t)) {            /* (proto) TRIO's EDIT 1 and 2 */
++                cv_oy = 0;
++                if (pg->id[0] == P_E0) graph_trio1(t, c);
++                else graph_trio2(t, c);
++            }
+             else if (analog_page(pg, t)) {           /* (Skiff U5) ANALOG's OSC and FLT */
+                 cv_oy = 0;
+                 if (pg->id[0] == P_E0) graph_osc(t, c);
+diff --git a/firmware/src/ui_pgraph.c b/firmware/src/ui_pgraph.c
+index bd1d905..93713c2 100644
+--- a/firmware/src/ui_pgraph.c
++++ b/firmware/src/ui_pgraph.c
+@@ -560,3 +560,151 @@ static void graph_arp(const track_t *t, uint16_t c)
+         }
+     }
+ }
++
++/* (proto, engine graphics) TRIO's EDIT 1 and 2. EDIT 1: the WAVE set's three oscillators in rows over two cycles of osc
++ * 1 at C4, each at its pitch (trio_inc: PITCH2 / PITCH3 and DETUNE, up for 2, down for 3) and level (TRIO_SETS), its
++ * wave as trio_naive makes it; SYNC: osc 2 restarting with osc 1, RING: osc 1 flipped by osc 3's top bit. EDIT 2: the
++ * filter's response as tsvf_coef_k sets it up (its g = tan(pi fc / FS), the damping k from RES) for MODE's mix
++ * (TRIO_MIX: LP, 1.37 x BP, HP = in - k bp - lp, notch = in - k bp), and PW's pulse. The knob just turned's part in
++ * T_ACCENT */
++#define TR_NOTE 60                                   /* (C4) */
++static uint32_t tr_hot(void) { return ui.hot_t ? (uint32_t)cur_page()->id[ui.hot_col & 3u] : 0u; }
++static void tr_cat(char *b, const char *s) { str_cpy(b + str_len(b), s, 24); }
++static void tr_num(char *b, int32_t v, int sign)
++{
++    if (sign && v > 0)
++        tr_cat(b, "+");
++    fmt_int(b + str_len(b), v);
++}
++static void tr_pw(const int16_t *p, trio_pw_t *q)    /* as trio_render (SHP's LFO / ENV left out) */
++{
++    int32_t duty = clamp(p[P_E7] << 8, 768, 32000);
++    q->pw = (uint32_t)duty << 17;
++    q->pdc = 2 * duty - 32768;
++    q->psm = 32768 - ((duty * duty) >> 15);
++}
++/* osc k's value at osc 1's phase f1 (Q32 of a cycle, 64 bit: two cycles across); its increment ratio to osc 1's r
++ * (Q16); NOISE: a held random value, a new one 16 times a cycle (the graph's own picks) */
++static int32_t tr_osc(const trio_set_t *ws, uint32_t k, uint64_t f1, const uint32_t *r, const trio_pw_t *q)
++{
++    static const uint32_t PH0[3] = {0u, 0x1C000000u, 0x38000000u};   /* (trio_note_on's start phases) */
++    uint32_t ph, w = ws->w[k];
++    if (k == 1u && (ws->flags & TRIO_SYNC))          /* (restarted with osc 1's every cycle) */
++        ph = (uint32_t)((((f1 & 0xFFFFFFFFu) >> 8) * r[1]) >> 8);
++    else
++        ph = PH0[k] + (uint32_t)(((f1 >> 8) * r[k]) >> 8);
++    if (w == TW_NOI) {
++        uint32_t h = (uint32_t)((((f1 >> 8) * r[k]) >> 8 >> 28) + (f1 >> 32) * 16u) * 2654435761u;
++        return (int32_t)(h >> 16) - 32768;
++    }
++    if (k == 0u && (ws->flags & TRIO_RING)) {        /* osc 1 a triangle, its sign osc 3's top bit */
++        uint32_t p3 = PH0[2] + (uint32_t)(((f1 >> 8) * r[2]) >> 8);
++        return (p3 & 0x80000000u) ? -osc_tri(ph) : osc_tri(ph);
++    }
++    return trio_naive(w, ph, q);
++}
++static void tr_ratios(const int16_t *p, uint32_t *r)  /* osc 2 / 3 to osc 1 (Q16), trio_inc at C4 */
++{
++    uint32_t i1 = pitch_inc(TR_NOTE * 16);
++    r[0] = 65536u;
++    r[1] = (uint32_t)(((uint64_t)trio_inc(TR_NOTE * 16, p[P_E1], p[P_E3], 0) << 16) / i1);
++    r[2] = (uint32_t)(((uint64_t)trio_inc(TR_NOTE * 16, p[P_E2], -p[P_E3], 0) << 16) / i1);
++}
++static const char *const TR_W[] = {"OFF", "TRI", "SAW", "PLS", "NOISE", "S&T", "P&S"};
++
++/* (proto, engine graphics, variant B) TRIO. EDIT 1: the three summed at their levels (as trio_render mixes them, before
++ * the filter) over two cycles of osc 1, and a pitch ladder at the right: each oscillator's interval (PITCH + DETUNE).
++ * EDIT 2: what comes out: two cycles of C3 out of trio_render itself (a scratch voice, the track's knobs: the filter, PW,
++ * the drift) over the unfiltered sum, dim */
++static void graph_trio1(const track_t *t, uint16_t c)
++{
++    const int16_t *p = t->p;
++    const trio_set_t *ws = &TRIO_SETS[(uint32_t)p[P_E0] & 15u];
++    uint32_t hot = tr_hot(), r[3], k;
++    int32_t x, py = 0, st;
++    trio_pw_t q;
++    char s[40];
++    tr_pw(p, &q);
++    tr_ratios(p, r);
++    pg_hline(12, 186, 70, T_LINE);
++    for (x = 0; x <= 174; x++) {
++        uint64_t f1 = ((uint64_t)x << 33) / 174u;
++        int32_t mix = 0, y;
++        for (k = 0; k < 3u; k++)
++            if (ws->g[k])
++                mix += (tr_osc(ws, k, f1, r, &q) * ws->g[k]) >> 15;
++        y = clamp(70 - mix * 46 / 24000, 20, 124);
++        if (x)
++            cv_line_t(12 + x - 1, py, 12 + x, y, hot == P_E0 ? T_ACCENT : c, 2);
++        py = y;
++    }
++    for (st = 24; st >= -24; st -= 12)               /* the ladder: +-24 ST, 2 px a semitone */
++        pg_hline(196, 228, 70 - st * 2, st ? T_LINE : T_DIM);
++    for (k = 0; k < 3u; k++) {
++        int32_t iv = k == 0u ? 0 : (p[k == 1u ? P_E1 : P_E2] * 100 + (k == 1u ? p[P_E3] : -p[P_E3])), y;
++        uint16_t col = (k == 1u && (hot == P_E1 || hot == P_E3)) || (k == 2u && (hot == P_E2 || hot == P_E3)) ? T_ACCENT
++                       : ws->g[k] ? c : T_DIM;
++        y = 70 - iv * 2 / 100;
++        cv_rect(197 + (int32_t)k * 11, y - 1, 9, 3, col);
++        s[0] = (char)('1' + k);
++        s[1] = 0;
++        pg_text(199 + (int32_t)k * 11, 135, s, col == T_ACCENT ? T_ACCENT : T_DIM);
++    }
++    pg_text(12, 16, N_TRIO_WAVE[(uint32_t)p[P_E0] & 15u], hot == P_E0 ? T_ACCENT : T_MID);
++    pg_text(12, 135, "THE SUM, TWO CYCLES", T_DIM);
++    pg_text_r(228, 16, "ST", T_DIM);
++}
++
++#define TR_NOTE2 48                                  /* (C3) */
++static void graph_trio2(const track_t *t, uint16_t c)
++{
++    static const char *const MODE[4] = {"LOW PASS", "BAND PASS", "HIGH PASS", "NOTCH"};
++    const int16_t *p = t->p;
++    const trio_set_t *ws = &TRIO_SETS[(uint32_t)p[P_E0] & 15u];
++    uint32_t hot = tr_hot(), inc = pitch_inc(TR_NOTE2 * 16), cyc = 0xFFFFFFFFu / inc, k, r[3];
++    int32_t buf[CTL], i, n = 0, x, py = 0;
++    int16_t y[217];
++    voice_t v;
++    vmod_t m;
++    trio_pw_t q;
++    char s[24];
++    memset(&v, 0, sizeof v);
++    memset(&m, 0, sizeof m);
++    trio_note_on((track_t *)t, &v);
++    m.pitch16 = TR_NOTE2 * 16;
++    m.inc = inc;
++    m.amp0 = m.amp1 = 32767;
++    m.shape = 64 << 8;
++    while (n < (int32_t)cyc * 4) {                   /* two cycles to settle, two shown */
++        for (i = 0; i < CTL; i++)
++            buf[i] = 0;
++        trio_render((track_t *)t, &v, buf, CTL, &m);
++        for (i = 0; i < CTL; i++, n++)
++            if (n >= (int32_t)cyc * 2 && (n - (int32_t)cyc * 2) * 216 / ((int32_t)cyc * 2) <= 216)
++                y[(n - (int32_t)cyc * 2) * 216 / ((int32_t)cyc * 2)] = (int16_t)(buf[i] * 8192 / VOICE_FS);
++    }
++    tr_pw(p, &q);
++    tr_ratios(p, r);
++    pg_hline(12, 228, 70, T_LINE);
++    for (x = 0; x <= 216; x++) {                     /* the unfiltered sum, dim */
++        uint64_t f1 = ((uint64_t)x << 33) / 216u;
++        int32_t mix = 0, yy;
++        for (k = 0; k < 3u; k++)
++            if (ws->g[k])
++                mix += (tr_osc(ws, k, f1, r, &q) * ws->g[k]) >> 15;
++        yy = clamp(70 - mix * 46 / 24000, 20, 124);
++        if (x)
++            cv_line(12 + x - 1, py, 12 + x, yy, T_DIM);
++        py = yy;
++    }
++    for (x = 0; x <= 216; x++) {
++        int32_t yy = clamp(70 - y[x] * 23 / 8192, 20, 124);   /* (voice_amp2: twice the sum's scale) */
++        if (x)
++            cv_line_t(12 + x - 1, py, 12 + x, yy, hot ? T_ACCENT : c, 2);
++        py = yy;
++    }
++    pg_text(12, 16, MODE[(uint32_t)p[P_E4] & 3u], hot == P_E4 ? T_ACCENT : T_MID);
++    val_unit(s, &ENG_TRIO.edit[5], p[P_E5]);
++    pg_text_r(228, 16, s, hot == P_E5 ? T_ACCENT : T_MID);
++    pg_text(12, 135, "OUT, C3 (DIM: BEFORE THE FILTER)", T_DIM);
++}

@@ -1,0 +1,9 @@
+# LOFI (3), EDIT 1 (CHIP WAVE DUTY CRUSH), variant A: two cycles of C4 from lofi_render, the clean wave dim, the levels
+lf_a1_pulse_ld     3 EDIT_1 -1
+lf_a1_tri_4bit     3 EDIT_1  1  E0=0 E1=1 E7=127
+lf_a1_saw_crush    3 EDIT_1  3  E0=0 E1=2 E3=100 E7=127
+lf_a1_8bit         3 EDIT_1  0  E0=2 E1=2 E3=0 E7=127
+lf_a1_1bit_tri     3 EDIT_1  0  E0=3 E1=1 E7=127
+lf_a1_duty         3 EDIT_1  2  E0=0 E1=0 E2=10 E7=127
+lf_a1_wram         3 EDIT_1  2  E0=0 E1=4 E2=92 E7=110
+lf_a1_step         3 EDIT_1  3  E0=4 E1=0 E2=40 E3=34 E7=127

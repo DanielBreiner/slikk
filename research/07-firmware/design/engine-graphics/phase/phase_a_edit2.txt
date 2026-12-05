@@ -1,0 +1,9 @@
+# PHASE (2), EDIT 2 (DETUNE LINE SUB FOLD), variant A: FOLD's curve + the voice over 4 cycles
+ph_a2_brass        2 EDIT_2 -1
+ph_a2_detune       2 EDIT_2  0  E4=40
+ph_a2_ring         2 EDIT_2  1  E4=12 E5=1
+ph_a2_sub          2 EDIT_2  2  E6=90
+ph_a2_fold30       2 EDIT_2  3  E7=30
+ph_a2_fold110      2 EDIT_2  3  E7=110
+ph_a2_all          2 EDIT_2  0  E2=50 E4=20 E6=50 E7=60
+ph_a2_strings      2 EDIT_2 -1  E0=0 E1=5 E2=50 E3=40 E4=12

@@ -1,0 +1,279 @@
+diff --git a/firmware/src/ui_graph.c b/firmware/src/ui_graph.c
+index 6a13321..a46058b 100644
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -1319,6 +1319,12 @@ static int analog_page(const page_t *pg, const track_t *t)
+     return pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_ANALOG;
+ }
+ 
++/* (proto) an EDIT page of LOFI (ui_pgraph.c graph_lofi1, graph_lofi2) */
++static int lofi_page(const page_t *pg, const track_t *t)
++{
++    return pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_LOFI;
++}
++
+ static uint32_t graph_signature(void)
+ {
+     const page_t *pg = cur_page();
+@@ -1328,7 +1334,7 @@ static uint32_t graph_signature(void)
+                                                       * names): on a change */
+         return ui.home_scope ? h ^ (ui.frame / 2u) : home_sig();
+     h ^= (uint32_t)pg->graph * 131u + TSEL->eng_req + song.sel * 7777u + ui.page * 1291u;
+-    if ((pg->graph == GR_NONE && !analog_page(pg, t)) || pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope; (#21)
++    if ((pg->graph == GR_NONE && !analog_page(pg, t) && !lofi_page(pg, t)) || pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope; (#21)
+                                                       * SAMPLES' waveform as EDIT's */
+     for (i = 0; i < P_COUNT; i++)
+         h = (h ^ (uint32_t)t->p[i]) * 16777619u;
+@@ -1428,6 +1434,8 @@ static uint32_t graph_signature(void)
+     if (pg->scope == SC_ENGINE && (ENGINES[t->eng_req % NENGINES] == &ENG_WHEEL || t->eng_req % NENGINES == ENGI_FM6 ||
+                                    (FELUCCA_FM4 && t->eng_req % NENGINES == ENGI_DIGITAL)))
+         h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u;
++    if (lofi_page(pg, t))                           /* (proto) the knob just turned's part lit */
++        h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u;
+     if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6)   /* the patch (PAT's algorithm, levels, FB) */
+         h ^= (fm6_pgen[(t - trk) % NTRK] + 1u) * 2246822519u;
+     if (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE) h ^= sample_wave.pos * 13u + sample_wave.key;
+@@ -2690,6 +2698,11 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
+             else if ((pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE &&
+                      sample_wave.ready) graph_sample(c);   /* ((#21) SAMPLES: the sample's) */
+             else if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6) { cv_oy = 0; graph_fm6(t, c); }   /* EDIT 1 and 2 */
++            else if (lofi_page(pg, t)) {            /* (proto) LOFI's EDIT 1 and 2 */
++                cv_oy = 0;
++                if (pg->id[0] == P_E0) graph_lofi1(t, c);
++                else graph_lofi2(t, c);
++            }
+             else if (analog_page(pg, t)) {           /* (Skiff U5) ANALOG's OSC and FLT */
+                 cv_oy = 0;
+                 if (pg->id[0] == P_E0) graph_osc(t, c);
+diff --git a/firmware/src/ui_pgraph.c b/firmware/src/ui_pgraph.c
+index bd1d905..2c0199e 100644
+--- a/firmware/src/ui_pgraph.c
++++ b/firmware/src/ui_pgraph.c
+@@ -560,3 +560,227 @@ static void graph_arp(const track_t *t, uint16_t c)
+         }
+     }
+ }
++
++/* (proto, engine graphics) LOFI's EDIT 1 and 2. EDIT 1: two cycles of C4 as lofi_render itself makes them (a scratch
++ * voice, the track's knobs; SWEEP, VIBRATO and ARP held at their start: page 2's), the clean wave dim behind, the
++ * chip's levels as guides; CHIP STEP: CRUSH's stepped volume (lofi_amp's frames) under it. EDIT 2: one lane a knob
++ * over the note's first half second (lofi_render's control ticks: SWEEP down, VIBRATO's sine, ARP's steps) and TONE:
++ * the wave out of lofi_render (TONE's low-pass in) over the clean one. The knob just turned's lane / part in T_ACCENT */
++#define LF_NOTE 60                                   /* (C4) */
++static uint32_t lf_hot(void) { return ui.hot_t ? (uint32_t)cur_page()->id[ui.hot_col & 3u] : 0u; }
++static void lf_cat(char *b, const char *s) { str_cpy(b + str_len(b), s, 24); }
++static void lf_num(char *b, int32_t v) { fmt_int(b + str_len(b), v); }
++/* lofi_render at C4 on a scratch voice (the track's knobs, read only), n samples from sample k0 into y: the voice's
++ * sample (Q15 as lofi_render makes it, up to ~+-61000 for a narrow pulse) / 2 */
++static uint32_t lf_cyc(void) { return (uint32_t)(0xFFFFFFFFu / pitch_inc(LF_NOTE * 16)); }   /* samples a cycle */
++static void lf_render(const track_t *t, int32_t k0, int32_t n, int16_t *y)
++{
++    voice_t v;
++    vmod_t m;
++    int32_t buf[CTL], k = 0, i;
++    memset(&v, 0, sizeof v);
++    memset(&m, 0, sizeof m);
++    lofi_note_on((track_t *)t, &v);
++    m.pitch16 = LF_NOTE * 16;
++    m.inc = pitch_inc(m.pitch16);
++    m.amp0 = m.amp1 = 32767;
++    m.shape = 64 << 8;
++    while (k < k0 + n) {
++        v.s[3] = -(t->p[P_E4] / 8);                  /* (SWEEP, ARP, VIBRATO at the note's start: page 2's) */
++        v.s[5] = 0;
++        v.ph[1] = 0;
++        for (i = 0; i < CTL; i++)
++            buf[i] = 0;
++        lofi_render((track_t *)t, &v, buf, CTL, &m);
++        for (i = 0; i < CTL; i++, k++)
++            if (k >= k0 && k < k0 + n)
++                y[k - k0] = (int16_t)(buf[i] * 16384 / VOICE_FS);
++    }
++}
++/* the clean wave (no bits, no hold) at phase ph: what CHIP and CRUSH step; WRAM's table is its own steps */
++static int32_t lf_clean(const int16_t *p, uint32_t ph)
++{
++    uint32_t stepc = p[P_E0] == CHIP_STEP, d = (uint32_t)p[P_E2] / 32u;
++    uint32_t duty = stepc ? 0x20000000u * (d == 0u ? 1u : d == 1u ? 2u : d == 2u ? 4u : 6u) : 0x20000000u * (1u + d);
++    switch (p[P_E1]) {
++    case RW_TRI: return osc_tri(ph);
++    case RW_SAW: return (int32_t)(ph >> 16) - 32768;
++    default: return (ph < duty ? 32767 : -32768) - ((int32_t)(duty >> 16) - 32768);   /* (PLS) */
++    }
++}
++static void graph_lofi1(const track_t *t, uint16_t c)
++{
++    const int16_t *p = t->p;
++    uint32_t hot = lf_hot(), chip = (uint32_t)p[P_E0] % 5u, wave = (uint32_t)p[P_E1] % 5u, step = chip == CHIP_STEP, i;
++    int32_t n = (int32_t)lf_cyc() * 2, top = 26, bot = step ? 90 : 120, px = -1, py = 0, x, lo = -16384, hi = 16384;
++    int32_t bits = chip == CHIP_8BIT ? (p[P_E3] > 64 ? 4 : 8) : chip == CHIP_1BIT ? 1 : 4;
++    int32_t hold = step ? 1 : 1 + p[P_E3] / 8 + (chip == CHIP_4B2 ? 1 : 0), clean = wave != RW_NOIS && wave != RW_WRAM;
++    int16_t y[400];
++    char s[48];
++    uint16_t col = hot ? T_ACCENT : c;
++    if (n > 400)
++        n = 400;
++    lf_render(t, n / 2, n, y);                       /* (a cycle in: TONE settled) */
++    for (i = 0; i < (uint32_t)n; i++) {              /* the picture fits the wave (a narrow pulse, its mean taken off,
++                                                      * reaches far up) */
++        lo = y[i] < lo ? y[i] : lo;
++        hi = y[i] > hi ? y[i] : hi;
++    }
++    if (clean)
++        for (x = 0; x < 64; x++) {
++            int32_t v = lf_clean(p, (uint32_t)x << 26) / 2;
++            lo = v < lo ? v : lo;
++            hi = v > hi ? v : hi;
++        }
++#define LFY(v) (top + (hi - (v)) * (bot - top) / (hi - lo))
++    if (bits <= 4) {                                 /* the chip's levels: a step of 2^(16 - bits) */
++        int32_t q = 1 << (15 - bits), v;            /* (in y's halves) */
++        for (v = -16384; v <= 16384; v += q)
++            for (x = 12; x <= 228; x += 4)
++                cv_pset(x, LFY(v), hot == P_E0 ? T_ACCENT : T_LINE);
++    }
++    for (x = 0; x <= 216 && clean; x++) {            /* the clean wave, dim */
++        int32_t yy = LFY(lf_clean(p, (uint32_t)((uint64_t)x * 2u * 0xFFFFFFFFu / 216u)) / 2);
++        if (x)
++            cv_line(12 + x - 1, py, 12 + x, yy, T_DIM);
++        py = yy;
++    }
++    for (i = 0, py = 0; i < (uint32_t)n; i++) {      /* the samples as steps */
++        int32_t xx = 12 + (int32_t)i * 216 / n, yy = LFY(y[i]);
++        if (px >= 0) {
++            cv_rect(px, py, xx - px + 1, 2, col);
++            if (yy != py)
++                cv_rect(xx, yy < py ? yy : py, 2, (yy < py ? py - yy : yy - py) + 2, col);
++        }
++        px = xx;
++        py = yy;
++    }
++#undef LFY
++    s[0] = 0;
++    lf_cat(s, wave == RW_WRAM ? N_WRAM[((uint32_t)p[P_E2] >> 3) & 15u] : N_RWAVE[wave]);
++    if (wave == RW_PLS) {
++        uint32_t d = (uint32_t)p[P_E2] / 32u;
++        lf_cat(s, " ");
++        lf_num(s, step ? (int32_t)(d == 3u ? 75 : d == 2u ? 50 : d == 1u ? 25 : 12) : (int32_t)(125u * (1u + d) / 10u));
++        lf_cat(s, " %");
++    }
++    lf_cat(s, ", ");
++    lf_num(s, bits);
++    lf_cat(s, bits == 1 ? " BIT" : " BITS");
++    if (hold > 1) {
++        lf_cat(s, ", HOLD ");
++        lf_num(s, hold);
++    }
++    pg_text(12, 16, s, hot ? T_ACCENT : T_MID);
++    pg_text_r(228, 16, "C4", T_DIM);
++    if (step) {                                      /* CRUSH = DCY: the volume, 15 .. 0, a step each period + 1 frames
++                                                      * of 240 a second (lofi_amp); L: again from 15 */
++        int32_t b = p[P_E3] >> 2, vol = 15, div = step_period(b) & 15, f;
++        uint16_t ec = hot == P_E3 ? T_ACCENT : c;
++        pg_hline(12, 228, 125, T_LINE);
++        for (f = 0; f < 240; f++) {
++            int32_t xx = 12 + f * 216 / 240, h = (b ? vol : 15) * 2;
++            if (b) {
++                if (div)
++                    div--;
++                else {
++                    div = step_period(b);
++                    if (vol)
++                        vol--;
++                    else if (b > 16)
++                        vol = 15;
++                }
++            }
++            cv_rect(xx, 125 - h, 1, h, ux_mix(ec, T_SURF, 30));
++        }
++        pg_text(12, 135, "VOLUME OVER 1 S", T_DIM);
++        pg_text_r(228, 135, N_DCY[b & 31], hot == P_E3 ? T_ACCENT : T_MID);
++    } else {
++        s[0] = 0;
++        lf_cat(s, "TONE ");
++        lf_num(s, (p[P_E7] * 100 + 63) / 127);
++        lf_cat(s, " % IN");
++        pg_text(12, 135, s, T_DIM);
++    }
++}
++
++/* EDIT 2: the lanes over the note's first half second (lofi_render's control ticks, CTL samples), then TONE */
++#define LF_TICKS (FS / CTL / 2)
++static void graph_lofi2(const track_t *t, uint16_t c)
++{
++    static const int8_t ARPS[4][3] = {{0, 0, 0}, {0, 12, 0}, {0, 4, 7}, {0, 3, 7}};
++    const int16_t *p = t->p;
++    uint32_t hot = lf_hot(), k;
++    int32_t x, py = 0, s3 = 0, tk0 = 0, ar = p[P_E6] & 3, n = (int32_t)lf_cyc() * 2;
++    int16_t y[400];
++    char s[32];
++    uint16_t cs = hot == P_E4 ? T_ACCENT : p[P_E4] >= 8 ? c : T_DIM, cv = hot == P_E5 ? T_ACCENT : p[P_E5] ? c : T_DIM;
++    uint16_t ca = hot == P_E6 ? T_ACCENT : ar ? c : T_DIM, ct = hot == P_E7 ? T_ACCENT : c;
++    /* SWEEP: lofi_render's s[3] (+ SWEEP / 8 a tick, in 1/16 ST; it stops past 4096: 256 ST down, the pitch at its
++     * floor), the lane's 24 px those 256 ST */
++    pg_hline(64, 228, 8, T_LINE);
++    for (x = 0; x <= 164; x++) {
++        int32_t tk = x * (int32_t)LF_TICKS / 164, yy;
++        for (; tk0 <= tk; tk0++)
++            if (s3 < 4096)
++                s3 += p[P_E4] / 8;
++        yy = 8 + (s3 > 4096 ? 4096 : s3) * 24 / 4096;
++        if (x)
++            cv_line_t(64 + x - 1, py, 64 + x, yy, cs, 2);
++        py = yy;
++    }
++    pg_text(12, 18, "SWEEP", cs);
++    s[0] = 0;
++    if (s3 >= 16) {
++        lf_cat(s, "-");
++        lf_num(s, s3 / 16);
++        lf_cat(s, " ST");
++    }
++    pg_text(12, 30, s, cs == T_ACCENT ? T_ACCENT : T_DIM);
++    /* VIBRATO: osc_sine of ph[1] (a 256th of a turn a tick: 5.4 Hz), d / 4096 of the pitch (+-27 ct at 127): +-30 ct
++     * over the lane's +-10 px */
++    pg_hline(64, 228, 46, T_LINE);
++    for (x = 0; x <= 164; x++) {
++        int32_t tk = x * (int32_t)LF_TICKS / 164, d = ((osc_sine((uint32_t)tk * 0x01000000u) >> 8) * p[P_E5]) >> 8;
++        int32_t yy = 46 - d * 1731 / 4096 / 3;
++        if (x)
++            cv_line_t(64 + x - 1, py, 64 + x, yy, cv, 2);
++        py = yy;
++    }
++    pg_text(12, 50, "VIBRATO", cv);
++    /* ARP: + 0 / 12 / 4 / 7 / 3 ST, a step each 28 ticks (~50 Hz), 2 px a semitone up the lane */
++    pg_hline(64, 228, 80, T_LINE);
++    for (x = 0; x < 164; x++) {
++        int32_t tk = x * (int32_t)LF_TICKS / 164, st = ARPS[ar][((tk + 1) / 28) % 3];
++        cv_rect(64 + x, 80 - st * 2 - 1, 1, 3, ca);
++    }
++    pg_text(12, 82, "ARP", ca);
++    s[0] = 0;
++    if (ar) {
++        lf_cat(s, "+");
++        lf_num(s, ARPS[ar][1]);
++        lf_cat(s, " +");
++        lf_num(s, ARPS[ar][2]);
++    }
++    pg_text(12, 70, s, ca == T_ACCENT ? T_ACCENT : T_DIM);
++    pg_text(64, 94, "0", T_DIM);
++    pg_text_r(228, 94, "0.5 S", T_DIM);
++    /* TONE: two cycles of C4 out of lofi_render (TONE's low-pass in) over the clean wave */
++    if (n > 400)
++        n = 400;
++    for (x = 0; x <= 164 && p[P_E1] != RW_NOIS && p[P_E1] != RW_WRAM; x++) {
++        int32_t yy = 115 - clamp(lf_clean(p, (uint32_t)((uint64_t)x * 2u * 0xFFFFFFFFu / 164u)) * 10 / 32768, -11, 11);
++        if (x)
++            cv_line(64 + x - 1, py, 64 + x, yy, T_DIM);
++        py = yy;
++    }
++    lf_render(t, n / 2, n, y);
++    for (k = 0, py = -1; k <= 164u; k++) {
++        int32_t yy = 115 - clamp(y[k * (uint32_t)(n - 1) / 164u] * 10 / 16384, -11, 11);
++        if (py >= 0)
++            cv_line_t(64 + (int32_t)k - 1, py, 64 + (int32_t)k, yy, ct, 2);
++        py = yy;
++    }
++    pg_text(12, 114, "TONE", ct);
++    pg_text(12, 126, "C4", T_DIM);
++}

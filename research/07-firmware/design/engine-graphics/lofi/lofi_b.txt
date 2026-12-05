@@ -1,0 +1,9 @@
+# LOFI (3), variant B: EDIT 1 one cycle on the chip's grid; EDIT 2 the pitch as one line
+lf_b1_pulse_ld     3 EDIT_1 -1
+lf_b1_tri_crush    3 EDIT_1  3  E0=0 E1=1 E3=60 E7=127
+lf_b1_saw_4b2      3 EDIT_1  0  E0=1 E1=2 E3=20 E7=127
+lf_b1_wram         3 EDIT_1  2  E0=0 E1=4 E2=30 E7=127
+lf_b2_pulse_ld     3 EDIT_2 -1
+lf_b2_sweep        3 EDIT_2  0  E4=10
+lf_b2_vib_arp      3 EDIT_2  1  E5=127 E6=2
+lf_b2_all          3 EDIT_2  2  E4=8 E5=60 E6=1

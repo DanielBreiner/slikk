@@ -1,0 +1,9 @@
+# TRIO (6), EDIT 1 (WAVE PITCH2 PITCH3 DETUNE), variant A: the three oscillators in rows over two cycles of osc 1
+tr_a1_fat_bass     6 EDIT_1 -1
+tr_a1_pitch2       6 EDIT_1  1  E1=12
+tr_a1_pitch3       6 EDIT_1  2  E0=3 E2=7
+tr_a1_detune       6 EDIT_1  3  E3=50
+tr_a1_sync         6 EDIT_1  0  E0=9 E1=9 E2=0 E3=0
+tr_a1_ring3        6 EDIT_1  0  E0=13 E1=0 E2=18 E3=6
+tr_a1_pn           6 EDIT_1  0  E0=7 E1=0 E2=12
+tr_a1_rs           6 EDIT_1  0  E0=14 E1=5 E2=-5

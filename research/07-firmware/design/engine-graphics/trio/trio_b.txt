@@ -1,0 +1,9 @@
+# TRIO (6), variant B: EDIT 1 the summed wave + a pitch ladder; EDIT 2 trio_render's output over the unfiltered sum
+tr_b1_fat_bass     6 EDIT_1 -1
+tr_b1_pitch2       6 EDIT_1  1  E1=12 E3=20
+tr_b1_sync         6 EDIT_1  0  E0=9 E1=9 E2=0 E3=0
+tr_b1_ring3        6 EDIT_1  2  E0=13 E1=0 E2=18 E3=6
+tr_b2_fat_bass     6 EDIT_2 -1
+tr_b2_cut_low      6 EDIT_2  1  E5=40 E6=100
+tr_b2_bp           6 EDIT_2  0  E4=1 E5=80 E6=90
+tr_b2_pw           6 EDIT_2  3  E0=1 E5=100 E7=20
