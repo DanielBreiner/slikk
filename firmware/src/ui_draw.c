@@ -1251,7 +1251,7 @@ static void confirm_text(char *a, char *b)
         break;
     case CF_CLEAR_TRKS:
         str_cpy(a, "CLEAR ALL TRACKS?", 24);
-        str_cpy(b, "the patterns stay in PATTERNS", 40);
+        str_cpy(b, "patterns stay in PATTERNS|sounds stay", 40);   /* ((the review's P10) two rows */
         break;
     case CF_RESET_SET:                                  /* ((Skiff U4, A3) MENU > SYSTEM > RESET SETTINGS) */
         str_cpy(a, "RESET SETTINGS?", 24);
@@ -1270,13 +1270,16 @@ static void confirm_text(char *a, char *b)
         break;
     case CF_NEW_PROJ:                                   /* ((1.2.1, #6) NEW over music changed since its save) */
         str_cpy(a, "NEW PROJECT?", 24);
-        str_cpy(b, "the music now goes", 40);
+        str_cpy(b, "unsaved changes are lost", 40);   /* ((the review's P10) it asks only then: says so */
         break;
-    case CF_LOAD_PROJ:                                  /* (Skiff U1) the session goes: the project's name under it */
-        str_cpy(a, "LOAD PROJECT A?", 24);
-        a[13] = (char)('A' + (k & 3u));
+    case CF_LOAD_PROJ:                                  /* (Skiff U1) the session goes: the project's name under it, */
+        str_cpy(a, "LOAD PROJECT A?", 24);              /* ((the review's P10) then that this one's unsaved changes go */
+        a[13] = (char)('A' + (k & 3u));                 /* (it asks only then) */
         if (!project_name(k & 3u, b))
             b[0] = 0;
+        if (b[0])
+            str_cpy(b + str_len(b), "|", 2);
+        str_cpy(b + str_len(b), "unsaved changes are lost", 40 - str_len(b));
         break;
     case CF_INIT_SOUND:
         str_cpy(a, "INITIALIZE SOUND?", 24);

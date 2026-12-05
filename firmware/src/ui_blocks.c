@@ -433,11 +433,14 @@ static void draw_confirm_blocks(void)
     char a[24], b[40];
     const aafont_t *tf = &AF_M;
     uint32_t k = ui.confirm, i;
+    /* ((the review's P10) one template: the question (VERB OBJECT?), what goes or stays (MID, up to 3 rows), then always
+     * whether it can be undone: "hold SAVE: undo" (MID) or "can't be undone" (REC's red), as it is */
+    char l[4][40];
+    uint32_t rows = 0, r;
     int undoable = k == CF_CLEAR_SEQ || k == CF_INIT_SOUND || k == CF_CLEAR_MOTION || k == CF_CLEAR_SONG ||
-                   k == CF_CLEAR_TRKS;              /* ((2.5) CLEAR TRACKS: not undone, its patterns kept: MID too) */
-    const char *hint = k == CF_CLEAR_TRKS ? "the sounds stay" : undoable ? "hold SAVE: undo" : "can't be undone";   /* ((Skiff
-                                                       * U4) the undo hint's words, in
-                                                       * the explanations' sentence case) */
+                   k == CF_CLEAR_ENTRY;               /* (CLEAR TRACKS: its undo cleared, tracks_wipe; ENTRY: lists_undo,
+                                                       * not when its pattern goes with it) */
+    const char *hint;
     confirm_text(a, b);
     if (k == CF_CLEAR_SEQ && !b[0]) {                 /* what goes: the steps, the notes among them */
         const track_t *t = &trk[ui.confirm_trk % NTRK];
@@ -448,36 +451,47 @@ static void draw_confirm_blocks(void)
         say_count(b, sizeof b, n, " NOTE");
         lower_words(b);                               /* ("16 steps, 9 notes"; a name keeps its capitals) */
     }
+    if (k == CF_CLEAR_ENTRY) {                        /* (Skiff phase 5) SONG: the pattern's fate, who uses it, the
+                                                       * track that goes empty */
+        char e3[3][32];
+        int gone;
+        uint32_t n = song_clear_text(ui.confirm_trk, e3, &gone);
+        for (r = 0; r < n && r < 3u; r++)
+            str_cpy(l[rows++], e3[r], sizeof l[0]);
+        undoable = !gone;
+    } else {
+        char *p = b, *q;                              /* b: a row, or two split at '|' */
+        while (*p && rows < 3u) {
+            for (q = p; *q && *q != '|'; q++)
+                ;
+            str_cpy(l[rows], p, (uint32_t)(q - p) + 1u < sizeof l[0] ? (uint32_t)(q - p) + 1u : sizeof l[0]);
+            rows++;
+            p = *q ? q + 1 : q;
+        }
+    }
+    hint = undoable ? "hold SAVE: undo" : "can't be undone";
     confirm_backdrop();
     ui.head_sig = ~0u;
     cv_begin(BD_W, BD_H, T_SURF);
     if (text_w(tf, a) > BD_W - 16)
         tf = &AF_S;
     GFX_HOOK_ALIGN(0, 0, BD_W, 0, AL_H, "dialog question centred");
-    cv_text_in(0, 30 - tf->asc, BD_W, tf, a, T_TEXT, T_SURF);
-    if (k == CF_CLEAR_ENTRY) {                        /* (Skiff phase 5) SONG: the pattern's fate, who uses it, the
-                                                       * track that goes empty (MID), then "can't be undone" when the
-                                                       * pattern goes: 1 .. 3 rows, as the mockup's */
-        static const uint8_t ROW_Y[3][3] = {{57, 0, 0}, {50, 64, 0}, {44, 58, 72}};   /* (baselines, 14 apart: the
-                                                                                          * descenders clear) */
-        char l[3][32];
-        int gone;
-        uint32_t n = song_clear_text(ui.confirm_trk, l, &gone), rows = n + (uint32_t)gone;
-        for (i = 0; i < rows && i < 3u; i++) {
-            const char *s = i < n ? l[i] : hint;
-            GFX_HOOK_ALIGN(0, 0, BD_W, 0, AL_H, "dialog detail centred");
-            cv_text_in(0, ROW_Y[rows - 1u][i] - AF_S.asc, BD_W, &AF_S, s, i < n ? T_MID : T_REC, T_SURF);
+    cv_text_in(0, (rows >= 3u ? 24 : 30) - tf->asc, BD_W, tf, a, T_TEXT, T_SURF);
+    {                                                 /* the rows, then the undo line, centred between the question
+                                                       * and the buttons, 14 apart (4 rows: 12, the question higher) */
+        static const uint8_t ROW_Y[4][4] = {{57, 0, 0, 0}, {50, 64, 0, 0}, {44, 58, 72, 0}, {40, 52, 64, 76}};
+        uint32_t n = rows + 1u;
+        for (r = 0; r < n; r++) {
+            int32_t y = ROW_Y[n - 1u][r] - AF_S.asc;
+            if (r < rows) {
+                char f[40];
+                text_fit(f, sizeof f, l[r], &AF_S, BD_W - 16);   /* (a name: free text) */
+                GFX_HOOK_ALIGN(0, 0, BD_W, 0, AL_H, "dialog detail centred");
+                cv_text_flags(ink_in(&AF_S, f, BD_W), y, &AF_S, f, T_MID, T_SURF, 8u | (f[str_len(f) - 1u] == ELLIPSIS));
+            } else {                                  /* (centred as the header centres a message: head_hint_w) */
+                cv_free_hint(HALF_UP(BD_W - head_hint_w(hint, BD_W)), y, hint, undoable ? T_MID : T_REC, T_SURF, BD_W);
+            }
         }
-    } else {
-        if (b[0]) {
-            char f[40];
-            text_fit(f, sizeof f, b, &AF_S, BD_W - 16);   /* a name: free text */
-            GFX_HOOK_ALIGN(0, 0, BD_W, 0, AL_H, "dialog detail centred");
-            cv_text_flags(ink_in(&AF_S, f, BD_W), 50 - AF_S.asc, &AF_S, f, T_MID, T_SURF, 8u | (f[str_len(f) - 1u] == ELLIPSIS));
-        }
-        /* (centred as the header centres a message: head_hint_w) */
-        cv_free_hint(HALF_UP(BD_W - head_hint_w(hint, BD_W)), (b[0] ? 64 : 57) - AF_S.asc, hint, undoable ? T_MID : T_REC,
-                     T_SURF, BD_W);                   /* (alone: where the two lines' middle is) */
     }
     for (i = 0; i < 2u; i++) {                        /* CANCEL (OCT-), the action (OCT+) */
         int32_t x = i ? BD_W - 12 - BD_BW : 12;
