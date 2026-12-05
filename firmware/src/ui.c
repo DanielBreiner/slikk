@@ -255,7 +255,23 @@ enum { VR_LIVE, VR_DIM, VR_ACCENT, VR_MID, VR_THEME, VR_WARN };   /* ((fork) VR_
                                                      * can't be done: its value in REC's red, the card outlined in it) */
 static uint8_t card_warn;                          /* (the card being drawn is VR_WARN's: each look outlines it) */
 /* a value's gauge, 0..1000 over d's range (-1: no range); (Skiff 2.0) a call, not a divide at every card */
-static int32_t ratio_of(const param_desc_t *d, int32_t v) { return d->max > d->min ? (v - d->min) * 1000 / (d->max - d->min) : -1; }
+/* ((the review's P3) an enum (a choice, not an amount): no gauge; a bipolar value (a range across 0, or DRUM's TUNE
+ * with 64 its 0): RATIO_BI + 0..1000 with its 0 at 500, drawn from a centre tick) */
+#define RATIO_BI 2000
+static int32_t ratio_of(const param_desc_t *d, int32_t v)
+{
+    int32_t lo = d->min, hi = d->max;
+    if (hi <= lo || d->fmt == F_ENUM || d->fmt == F_ONOFF)
+        return -1;
+    if (d->fmt == F_ST16) {
+        lo -= 64;
+        hi -= 64;
+        v -= 64;
+    }
+    if (lo < 0 && hi > 0)
+        return RATIO_BI + 500 + (v < 0 ? v * 500 / -lo : v * 500 / hi);
+    return (v - lo) * 1000 / (hi - lo);
+}
 #define RATIO(d, v) ratio_of(d, (int32_t)(v))
 /* (Skiff 2.0) "k/n" at b; k < 0: "/n" (a card's unit) */
 static void fmt_kn(char *b, int32_t k, int32_t n)

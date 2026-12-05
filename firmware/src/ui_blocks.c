@@ -370,15 +370,27 @@ static void draw_column_blocks(uint32_t c, const char *label, const char *val, c
         }
     }
     if (ratio >= 0) {
-        int32_t fx = ratio * COL_W / 1000;
+        int bi = ratio >= RATIO_BI;                  /* ((the review's P3) bipolar: from a centre tick, 500 its 0 */
+        int32_t r = bi ? ratio - RATIO_BI : ratio;
         if (hot) {                                   /* ((the review's B2) the hot tile: an INK gauge on its foot read as a
-                                                      * notch cut out of it: inside the tile, 2 px, clear of its edges */
-            int32_t gw = COL_W - BK_L - BK_R, gx = ratio * gw / 1000;   /* (its track shown, so it reads as a gauge,
-                                                                         * low, so not as an underline) */
+                                                      * notch cut out of it: inside the tile, 2 px, clear of its edges, */
+            int32_t gw = COL_W - BK_L - BK_R, gx = r * gw / 1000, gc = gw / 2;   /* its track shown, so it reads as a
+                                                                                 * gauge, low, so not as an underline) */
             cv_rect(BK_L, COL_H - 4, gw, 2, ux_mix(T_ACCENT, T_INK, 30));
-            cv_rect(BK_L, COL_H - 4, gx < 2 ? 2 : gx, 2, T_INK);
-        } else
-            cv_rect(0, COL_H - BK_GH, fx < 3 ? 3 : fx, BK_GH, vc == T_DIM ? T_DIM : T_TRK(tk));
+            if (bi) {
+                cv_rect(BK_L + (gx < gc ? gx : gc), COL_H - 4, gx < gc ? gc - gx : gx - gc, 2, T_INK);
+                cv_rect(BK_L + gc, COL_H - 6, 1, 4, T_INK);
+            } else
+                cv_rect(BK_L, COL_H - 4, gx < 2 ? 2 : gx, 2, T_INK);
+        } else {
+            int32_t fx = r * COL_W / 1000, xc = COL_W / 2;
+            uint16_t gc = vc == T_DIM ? T_DIM : T_TRK(tk);
+            if (bi) {
+                cv_rect(fx < xc ? fx : xc, COL_H - BK_GH, fx < xc ? xc - fx : fx - xc, BK_GH, gc);
+                cv_rect(xc, COL_H - BK_GH - 2, 1, BK_GH + 2, T_MID);
+            } else
+                cv_rect(0, COL_H - BK_GH, fx < 3 ? 3 : fx, BK_GH, gc);
+        }
     }
     if (card_warn) {                                  /* ((fork) VR_WARN: outlined in REC's red, 2 px) */
         cv_frame(0, 0, COL_W, COL_H, T_REC);
