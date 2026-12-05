@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520">
+<rect width="900" height="520" fill="#1b1b1b"/>
+<text x="20" y="28" fill="#fff" font-size="15" font-family="Menlo,monospace">Drawing: the master map (round 2). One job per key, on every screen</text>
+<text x="86.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP1</text>
+<text x="132.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP2</text>
+<text x="178.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP3</text>
+<text x="270.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP4</text>
+<text x="316.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP5</text>
+<text x="408.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP6</text>
+<text x="454.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">PIT</text>
+<text x="500.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">GLO</text>
+<text x="592.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">MONO</text>
+<text x="638.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">POLY</text>
+<rect x="41.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="63.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">F3</text>
+<rect x="87.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="109.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">G3</text>
+<rect x="133.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="155.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">A3</text>
+<rect x="179.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="201.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">B3</text>
+<rect x="225.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="247.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">C4</text>
+<rect x="271.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="293.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">D4</text>
+<rect x="317.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="339.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">E4</text>
+<rect x="363.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="385.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">F4</text>
+<rect x="409.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="431.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">G4</text>
+<rect x="455.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="477.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">A4</text>
+<rect x="501.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="523.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">B4</text>
+<rect x="547.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="569.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">C5</text>
+<rect x="593.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="615.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">D5</text>
+<rect x="639.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="661.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">E5</text>
+<rect x="685.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="707.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">F5</text>
+<rect x="731.0" y="128" width="44.0" height="70" rx="3" fill="#6a2222" stroke="#666"/>
+<text x="753.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">DEL</text>
+<rect x="69.9" y="80" width="32.2" height="44" rx="3" fill="#5a3d1e" stroke="#666"/>
+<text x="86.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">T1</text>
+<rect x="115.9" y="80" width="32.2" height="44" rx="3" fill="#5a3d1e" stroke="#666"/>
+<text x="132.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">T2</text>
+<rect x="161.9" y="80" width="32.2" height="44" rx="3" fill="#5a3d1e" stroke="#666"/>
+<text x="178.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">T3</text>
+<rect x="253.9" y="80" width="32.2" height="44" rx="3" fill="#5a3d1e" stroke="#666"/>
+<text x="270.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">T4</text>
+<rect x="299.9" y="80" width="32.2" height="44" rx="3" fill="#5a3d1e" stroke="#666"/>
+<text x="316.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">T5</text>
+<rect x="391.9" y="80" width="32.2" height="44" rx="3" fill="#5a3d1e" stroke="#666"/>
+<text x="408.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">T6</text>
+<rect x="437.9" y="80" width="32.2" height="44" rx="3" fill="#4a3520" stroke="#666"/>
+<text x="454.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">L7</text>
+<rect x="483.9" y="80" width="32.2" height="44" rx="3" fill="#4a3520" stroke="#666"/>
+<text x="500.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">L8</text>
+<rect x="575.9" y="80" width="32.2" height="44" rx="3" fill="#1f4d3a" stroke="#666"/>
+<text x="592.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">◀</text>
+<rect x="621.9" y="80" width="32.2" height="44" rx="3" fill="#1f4d3a" stroke="#666"/>
+<text x="638.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">▶</text>
+<rect x="713.9" y="80" width="32.2" height="44" rx="3" fill="#5b2a55" stroke="#666"/>
+<text x="730.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">MORE</text>
+<text x="40" y="56" fill="#9a9a9a" font-size="11" font-family="Menlo,monospace">grey: the labels printed on the unit</text>
+<rect x="40" y="218" width="16" height="16" fill="#5a3d1e" stroke="#666"/>
+<text x="66" y="230" fill="#ddd" font-size="12" font-family="Menlo,monospace">OP1..OP6 = the six TRACKS. Layers: mute. SHIFT: select. EDIT, FM6: operator 1..6.</text>
+<rect x="40" y="242" width="16" height="16" fill="#4a3520" stroke="#666"/>
+<text x="66" y="254" fill="#ddd" font-size="12" font-family="Menlo,monospace">OP1..GLO (black 1..8) on a DRUM track = the eight LANES (with OP1..OP6).</text>
+<rect x="40" y="266" width="16" height="16" fill="#1f4d3a" stroke="#666"/>
+<text x="66" y="278" fill="#ddd" font-size="12" font-family="Menlo,monospace">MONO / POLY (C#5 D#5, the pair of two) = ◀ ▶: pages, cursor. EDIT: as printed.</text>
+<rect x="40" y="290" width="16" height="16" fill="#5b2a55" stroke="#666"/>
+<text x="66" y="302" fill="#ddd" font-size="12" font-family="Menlo,monospace">The unlabelled key (F#5) = HOLD FOR MORE: ACCENT, digits. SHIFT + it = MENU.</text>
+<rect x="40" y="314" width="16" height="16" fill="#6a2222" stroke="#666"/>
+<text x="66" y="326" fill="#ddd" font-size="12" font-family="Menlo,monospace">G5, the last key = DELETE: backspace, clear, SHIFT + G5 delete / cut.</text>
+<rect x="40" y="338" width="16" height="16" fill="#2f3a48" stroke="#666"/>
+<text x="66" y="350" fill="#ddd" font-size="12" font-family="Menlo,monospace">The other white keys: the page's content from F3 (letters, steps, effects, engines).</text>
+<text x="40" y="380" fill="#ddd" font-size="12" font-family="Menlo,monospace">Buttons: OCT- = back / cancel / undo, OCT+ = OK / keep (as today).</text>
+<text x="40" y="400" fill="#ddd" font-size="12" font-family="Menlo,monospace">SHIFT + a layer button = LOCK it (EDIT too).</text>
+<text x="40" y="424" fill="#999" font-size="11" font-family="Menlo,monospace">PIT has no job yet (open question). Keys with no job on a screen stay dark and silent.</text>
+</svg>

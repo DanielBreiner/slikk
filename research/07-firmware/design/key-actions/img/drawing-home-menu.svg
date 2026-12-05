@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="330" viewBox="0 0 900 330">
+<rect width="900" height="330" fill="#1b1b1b"/>
+<text x="20" y="28" fill="#fff" font-size="15" font-family="Menlo,monospace">Drawing: holding HOME, before and after (round 2)</text>
+<text x="40" y="62" fill="#999" font-size="11" font-family="Menlo,monospace">0 ms</text>
+<text x="220" y="62" fill="#999" font-size="11" font-family="Menlo,monospace">250 ms</text>
+<text x="330" y="62" fill="#999" font-size="11" font-family="Menlo,monospace">400 ms</text>
+<text x="810" y="62" fill="#999" font-size="11" font-family="Menlo,monospace">let go</text>
+<text x="40" y="82" fill="#fff" font-size="13" font-family="Menlo,monospace">TODAY: one button, three meanings by time</text>
+<rect x="40" y="90" width="180" height="30" fill="#2f3a48" stroke="#666"/>
+<text x="130.0" y="110" fill="#eee" font-size="11" text-anchor="middle" font-family="Menlo,monospace">tap: HOME</text>
+<rect x="220" y="90" width="110" height="30" fill="#4a3520" stroke="#666"/>
+<text x="275.0" y="110" fill="#eee" font-size="11" text-anchor="middle" font-family="Menlo,monospace">SHIFT map</text>
+<rect x="330" y="90" width="500" height="30" fill="#6a2222" stroke="#666"/>
+<text x="580.0" y="110" fill="#eee" font-size="11" text-anchor="middle" font-family="Menlo,monospace">held past 400 ms, let go: MENU</text>
+<text x="40" y="140" fill="#ffb4a8" font-size="11" font-family="Menlo,monospace">Hold SHIFT to read the map or to think, let go without a key: MENU opens. Lands there by accident.</text>
+<text x="40" y="182" fill="#fff" font-size="13" font-family="Menlo,monospace">ROUND 2: let go never opens anything</text>
+<rect x="40" y="190" width="180" height="30" fill="#2f3a48" stroke="#666"/>
+<text x="130.0" y="210" fill="#eee" font-size="11" text-anchor="middle" font-family="Menlo,monospace">tap: HOME</text>
+<rect x="220" y="190" width="610" height="30" fill="#4a3520" stroke="#666"/>
+<text x="525.0" y="210" fill="#eee" font-size="11" text-anchor="middle" font-family="Menlo,monospace">SHIFT map, as long as you like; let go: nothing</text>
+<text x="40" y="240" fill="#bdf0c8" font-size="11" font-family="Menlo,monospace">MENU = SHIFT + the unlabelled key (F#5), a key you mean to press. The map's footer says COG KEY: MENU.</text>
+<text x="40" y="270" fill="#999" font-size="11" font-family="Menlo,monospace">Other ways looked at (section R2.6): a double tap of HOME; SHIFT + OCT+; a long hold (1.5 s) that opens</text>
+<text x="40" y="286" fill="#999" font-size="11" font-family="Menlo,monospace">MENU while still held, with a filling bar. All keep the rule: letting go of SHIFT does nothing.</text>
+</svg>

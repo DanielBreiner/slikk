@@ -1,0 +1,216 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="940" viewBox="0 0 900 940">
+<rect width="900" height="940" fill="#1b1b1b"/>
+<text x="20" y="28" fill="#fff" font-size="15" font-family="Menlo,monospace">Drawing: the key LEDs (round 2). The LED says the same as the cell on screen</text>
+<rect x="40" y="54" width="22" height="16" fill="#151515" stroke="#666"/>
+<text x="72" y="66" fill="#ddd" font-size="12" font-family="Menlo,monospace">DARK: the key does nothing here (the cell is an outline).</text>
+<rect x="40" y="78" width="22" height="16" fill="#2b2716" stroke="#666"/>
+<text x="72" y="90" fill="#ddd" font-size="12" font-family="Menlo,monospace">GLOW (~3%): the key has a job but it is off: a muted track, an empty lane.</text>
+<rect x="40" y="102" width="22" height="16" fill="#6e5d22" stroke="#666"/>
+<text x="72" y="114" fill="#ddd" font-size="12" font-family="Menlo,monospace">MID (~12%): the key can be pressed (the cell is a raised tile). Landmarks too.</text>
+<rect x="40" y="126" width="22" height="16" fill="#d9b43c" stroke="#666"/>
+<text x="72" y="138" fill="#ddd" font-size="12" font-family="Menlo,monospace">BREATH (dark..60%, ~1.1 s): the ONE key to press next. One at a time.</text>
+<rect x="40" y="150" width="22" height="16" fill="#ffd54a" stroke="#666"/>
+<text x="72" y="162" fill="#ddd" font-size="12" font-family="Menlo,monospace">LIT: on, chosen, held (the cell is inverted or coloured).</text>
+<text x="40" y="196" fill="#fff" font-size="13" font-family="Menlo,monospace">NAME: letters F3..C5 mid; the letter cycling now breathes (tap again: next)</text>
+<text x="86.0" y="216" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP1</text>
+<text x="132.0" y="216" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP2</text>
+<text x="178.0" y="216" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP3</text>
+<text x="270.0" y="216" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP4</text>
+<text x="316.0" y="216" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP5</text>
+<text x="408.0" y="216" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP6</text>
+<text x="454.0" y="216" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">PIT</text>
+<text x="500.0" y="216" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">GLO</text>
+<text x="592.0" y="216" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">MONO</text>
+<text x="638.0" y="216" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">POLY</text>
+<rect x="41.0" y="260" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="63.0" y="304" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">AB</text>
+<rect x="87.0" y="260" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="109.0" y="304" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">CD</text>
+<rect x="133.0" y="260" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="155.0" y="304" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">EF</text>
+<rect x="179.0" y="260" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="201.0" y="304" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">GH</text>
+<rect x="225.0" y="260" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="247.0" y="304" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">IJK</text>
+<rect x="271.0" y="260" width="44.0" height="52" rx="3" fill="#d9b43c" stroke="#666"/>
+<text x="293.0" y="304" fill="#111" font-size="11" text-anchor="middle" font-family="Menlo,monospace">LM</text>
+<rect x="317.0" y="260" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="339.0" y="304" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">NO</text>
+<rect x="363.0" y="260" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="385.0" y="304" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">PQ</text>
+<rect x="409.0" y="260" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="431.0" y="304" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">RS</text>
+<rect x="455.0" y="260" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="477.0" y="304" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">TU</text>
+<rect x="501.0" y="260" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="523.0" y="304" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">VW</text>
+<rect x="547.0" y="260" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="569.0" y="304" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">XYZ</text>
+<rect x="593.0" y="260" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="615.0" y="304" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">_</text>
+<rect x="639.0" y="260" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="661.0" y="304" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">-._</text>
+<rect x="685.0" y="260" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="707.0" y="304" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">/#+</text>
+<rect x="731.0" y="260" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="753.0" y="304" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">DEL</text>
+<rect x="69.9" y="222" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="115.9" y="222" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="161.9" y="222" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="253.9" y="222" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="299.9" y="222" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="391.9" y="222" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="437.9" y="222" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="483.9" y="222" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="575.9" y="222" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="592.0" y="249" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">◀</text>
+<rect x="621.9" y="222" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="638.0" y="249" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">▶</text>
+<rect x="713.9" y="222" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="730.0" y="249" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">123</text>
+<text x="40" y="332" fill="#999" font-size="11" font-family="Menlo,monospace">Today: all 27 keys lit, the cycling key breathes. Lit-everything says nothing.</text>
+<text x="40" y="356" fill="#fff" font-size="13" font-family="Menlo,monospace">DRUM grid: hits lit, beats mid; the lane being edited lit, a muted lane glows</text>
+<text x="86.0" y="376" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP1</text>
+<text x="132.0" y="376" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP2</text>
+<text x="178.0" y="376" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP3</text>
+<text x="270.0" y="376" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP4</text>
+<text x="316.0" y="376" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP5</text>
+<text x="408.0" y="376" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP6</text>
+<text x="454.0" y="376" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">PIT</text>
+<text x="500.0" y="376" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">GLO</text>
+<text x="592.0" y="376" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">MONO</text>
+<text x="638.0" y="376" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">POLY</text>
+<rect x="41.0" y="420" width="44.0" height="52" rx="3" fill="#ffd54a" stroke="#666"/>
+<rect x="87.0" y="420" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="133.0" y="420" width="44.0" height="52" rx="3" fill="#ffd54a" stroke="#666"/>
+<rect x="179.0" y="420" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="225.0" y="420" width="44.0" height="52" rx="3" fill="#ffd54a" stroke="#666"/>
+<rect x="271.0" y="420" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="317.0" y="420" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="363.0" y="420" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="409.0" y="420" width="44.0" height="52" rx="3" fill="#ffd54a" stroke="#666"/>
+<rect x="455.0" y="420" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="501.0" y="420" width="44.0" height="52" rx="3" fill="#ffd54a" stroke="#666"/>
+<rect x="547.0" y="420" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="593.0" y="420" width="44.0" height="52" rx="3" fill="#ffd54a" stroke="#666"/>
+<rect x="639.0" y="420" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="685.0" y="420" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="731.0" y="420" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="69.9" y="382" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="86.0" y="409" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">BD</text>
+<rect x="115.9" y="382" width="32.2" height="34" rx="3" fill="#ffd54a" stroke="#666"/>
+<text x="132.0" y="409" fill="#111" font-size="10" text-anchor="middle" font-family="Menlo,monospace">SD</text>
+<rect x="161.9" y="382" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="178.0" y="409" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">CP</text>
+<rect x="253.9" y="382" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="270.0" y="409" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">CH</text>
+<rect x="299.9" y="382" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="316.0" y="409" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OH</text>
+<rect x="391.9" y="382" width="32.2" height="34" rx="3" fill="#2b2716" stroke="#666"/>
+<text x="408.0" y="409" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">TM</text>
+<rect x="437.9" y="382" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="454.0" y="409" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">RS</text>
+<rect x="483.9" y="382" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="500.0" y="409" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">CB</text>
+<rect x="575.9" y="382" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="592.0" y="409" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">◀</text>
+<rect x="621.9" y="382" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="638.0" y="409" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">▶</text>
+<rect x="713.9" y="382" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="730.0" y="409" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">ACC</text>
+<text x="40" y="492" fill="#999" font-size="11" font-family="Menlo,monospace">As today for the steps. New: lanes on black 1..8, the page arrows and ACC at mid as landmarks.</text>
+<text x="40" y="516" fill="#fff" font-size="13" font-family="Menlo,monospace">FX (held): effects mid, the playing one lit; tracks lit, a muted track glows (not dark)</text>
+<text x="86.0" y="536" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP1</text>
+<text x="132.0" y="536" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP2</text>
+<text x="178.0" y="536" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP3</text>
+<text x="270.0" y="536" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP4</text>
+<text x="316.0" y="536" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP5</text>
+<text x="408.0" y="536" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP6</text>
+<text x="454.0" y="536" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">PIT</text>
+<text x="500.0" y="536" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">GLO</text>
+<text x="592.0" y="536" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">MONO</text>
+<text x="638.0" y="536" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">POLY</text>
+<rect x="41.0" y="580" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<rect x="87.0" y="580" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<rect x="133.0" y="580" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<rect x="179.0" y="580" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<rect x="225.0" y="580" width="44.0" height="52" rx="3" fill="#ffd54a" stroke="#666"/>
+<rect x="271.0" y="580" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<rect x="317.0" y="580" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<rect x="363.0" y="580" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<rect x="409.0" y="580" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<rect x="455.0" y="580" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<rect x="501.0" y="580" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<rect x="547.0" y="580" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<rect x="593.0" y="580" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<rect x="639.0" y="580" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<rect x="685.0" y="580" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="731.0" y="580" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="69.9" y="542" width="32.2" height="34" rx="3" fill="#ffd54a" stroke="#666"/>
+<text x="86.0" y="569" fill="#111" font-size="10" text-anchor="middle" font-family="Menlo,monospace">1</text>
+<rect x="115.9" y="542" width="32.2" height="34" rx="3" fill="#ffd54a" stroke="#666"/>
+<text x="132.0" y="569" fill="#111" font-size="10" text-anchor="middle" font-family="Menlo,monospace">2</text>
+<rect x="161.9" y="542" width="32.2" height="34" rx="3" fill="#2b2716" stroke="#666"/>
+<text x="178.0" y="569" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">3</text>
+<rect x="253.9" y="542" width="32.2" height="34" rx="3" fill="#ffd54a" stroke="#666"/>
+<text x="270.0" y="569" fill="#111" font-size="10" text-anchor="middle" font-family="Menlo,monospace">4</text>
+<rect x="299.9" y="542" width="32.2" height="34" rx="3" fill="#ffd54a" stroke="#666"/>
+<text x="316.0" y="569" fill="#111" font-size="10" text-anchor="middle" font-family="Menlo,monospace">5</text>
+<rect x="391.9" y="542" width="32.2" height="34" rx="3" fill="#ffd54a" stroke="#666"/>
+<text x="408.0" y="569" fill="#111" font-size="10" text-anchor="middle" font-family="Menlo,monospace">6</text>
+<rect x="437.9" y="542" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="483.9" y="542" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="575.9" y="542" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="621.9" y="542" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="713.9" y="542" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<text x="40" y="652" fill="#999" font-size="11" font-family="Menlo,monospace">Today a muted track goes dark like a dead key: you cannot find it to unmute.</text>
+<text x="40" y="676" fill="#fff" font-size="13" font-family="Menlo,monospace">SHIFT: the selected track lit, other tracks mid; MENU, COPY, PASTE, DELETE mid; the rest dark</text>
+<text x="86.0" y="696" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP1</text>
+<text x="132.0" y="696" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP2</text>
+<text x="178.0" y="696" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP3</text>
+<text x="270.0" y="696" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP4</text>
+<text x="316.0" y="696" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP5</text>
+<text x="408.0" y="696" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP6</text>
+<text x="454.0" y="696" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">PIT</text>
+<text x="500.0" y="696" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">GLO</text>
+<text x="592.0" y="696" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">MONO</text>
+<text x="638.0" y="696" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">POLY</text>
+<rect x="41.0" y="740" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="87.0" y="740" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="133.0" y="740" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="179.0" y="740" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="225.0" y="740" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="271.0" y="740" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="317.0" y="740" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="363.0" y="740" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="409.0" y="740" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="455.0" y="740" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="501.0" y="740" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="547.0" y="740" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="593.0" y="740" width="44.0" height="52" rx="3" fill="#151515" stroke="#666"/>
+<rect x="639.0" y="740" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="661.0" y="784" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">CPY</text>
+<rect x="685.0" y="740" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="707.0" y="784" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">PST</text>
+<rect x="731.0" y="740" width="44.0" height="52" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="753.0" y="784" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">DEL</text>
+<rect x="69.9" y="702" width="32.2" height="34" rx="3" fill="#ffd54a" stroke="#666"/>
+<text x="86.0" y="729" fill="#111" font-size="10" text-anchor="middle" font-family="Menlo,monospace">1</text>
+<rect x="115.9" y="702" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="132.0" y="729" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">2</text>
+<rect x="161.9" y="702" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="178.0" y="729" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">3</text>
+<rect x="253.9" y="702" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="270.0" y="729" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">4</text>
+<rect x="299.9" y="702" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="316.0" y="729" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">5</text>
+<rect x="391.9" y="702" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="408.0" y="729" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">6</text>
+<rect x="437.9" y="702" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="483.9" y="702" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="575.9" y="702" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="621.9" y="702" width="32.2" height="34" rx="3" fill="#151515" stroke="#666"/>
+<rect x="713.9" y="702" width="32.2" height="34" rx="3" fill="#6e5d22" stroke="#666"/>
+<text x="730.0" y="729" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">MENU</text>
+<text x="40" y="812" fill="#999" font-size="11" font-family="Menlo,monospace">COPY, PASTE, DELETE go dark when nothing is selected (the cells dim the same way).</text>
+</svg>

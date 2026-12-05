@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="430" viewBox="0 0 860 430">
+<rect width="860" height="430" fill="#1b1b1b"/>
+<text x="20" y="28" fill="#fff" font-size="15" font-family="Menlo,monospace">Drawing: SHIFT (hold HOME) in round 2. The keys do the easy jobs</text>
+<text x="86.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP1</text>
+<text x="132.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP2</text>
+<text x="178.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP3</text>
+<text x="270.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP4</text>
+<text x="316.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP5</text>
+<text x="408.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">OP6</text>
+<text x="454.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">PIT</text>
+<text x="500.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">GLO</text>
+<text x="592.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">MONO</text>
+<text x="638.0" y="74" fill="#9a9a9a" font-size="10" text-anchor="middle" font-family="Menlo,monospace">POLY</text>
+<rect x="41.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="87.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="133.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="179.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="225.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="271.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="317.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="363.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="409.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="455.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="501.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="547.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="593.0" y="128" width="44.0" height="70" rx="3" fill="#2a2a2a" stroke="#666"/>
+<rect x="639.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="661.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">COPY</text>
+<rect x="685.0" y="128" width="44.0" height="70" rx="3" fill="#2f3a48" stroke="#666"/>
+<text x="707.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">PASTE</text>
+<rect x="731.0" y="128" width="44.0" height="70" rx="3" fill="#6a2222" stroke="#666"/>
+<text x="753.0" y="190" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">DEL</text>
+<rect x="69.9" y="80" width="32.2" height="44" rx="3" fill="#5a3d1e" stroke="#666"/>
+<text x="86.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">1</text>
+<rect x="115.9" y="80" width="32.2" height="44" rx="3" fill="#5a3d1e" stroke="#666"/>
+<text x="132.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">2</text>
+<rect x="161.9" y="80" width="32.2" height="44" rx="3" fill="#5a3d1e" stroke="#666"/>
+<text x="178.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">3</text>
+<rect x="253.9" y="80" width="32.2" height="44" rx="3" fill="#5a3d1e" stroke="#666"/>
+<text x="270.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">4</text>
+<rect x="299.9" y="80" width="32.2" height="44" rx="3" fill="#5a3d1e" stroke="#666"/>
+<text x="316.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">5</text>
+<rect x="391.9" y="80" width="32.2" height="44" rx="3" fill="#5a3d1e" stroke="#666"/>
+<text x="408.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">6</text>
+<rect x="437.9" y="80" width="32.2" height="44" rx="3" fill="#151515" stroke="#666"/>
+<rect x="483.9" y="80" width="32.2" height="44" rx="3" fill="#151515" stroke="#666"/>
+<rect x="575.9" y="80" width="32.2" height="44" rx="3" fill="#151515" stroke="#666"/>
+<rect x="621.9" y="80" width="32.2" height="44" rx="3" fill="#151515" stroke="#666"/>
+<rect x="713.9" y="80" width="32.2" height="44" rx="3" fill="#5b2a55" stroke="#666"/>
+<text x="730.0" y="117" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">MENU</text>
+<rect x="40" y="218" width="16" height="16" fill="#5a3d1e" stroke="#666"/>
+<text x="66" y="230" fill="#ddd" font-size="12" font-family="Menlo,monospace">SHIFT + OP1..OP6: select track 1..6 (as on the D2 panel today).</text>
+<rect x="40" y="242" width="16" height="16" fill="#5b2a55" stroke="#666"/>
+<text x="66" y="254" fill="#ddd" font-size="12" font-family="Menlo,monospace">SHIFT + the unlabelled key (F#5): MENU. Its only door; letting go of HOME opens nothing.</text>
+<rect x="40" y="266" width="16" height="16" fill="#2f3a48" stroke="#666"/>
+<text x="66" y="278" fill="#ddd" font-size="12" font-family="Menlo,monospace">SHIFT + E5 / F5: COPY / PASTE (today SHIFT + OCT- / OCT+).</text>
+<rect x="40" y="290" width="16" height="16" fill="#6a2222" stroke="#666"/>
+<text x="66" y="302" fill="#ddd" font-size="12" font-family="Menlo,monospace">SHIFT + G5: DELETE (SONG: CUT). Today SHIFT + EDIT on NOTES, FEEL, SONG.</text>
+<text x="40" y="332" fill="#ddd" font-size="12" font-family="Menlo,monospace">SHIFT + any layer button (FX SEL ENV LFO EDIT GLO ARP SEQ) = LOCK. Always, on every page.</text>
+<text x="40" y="352" fill="#999" font-size="11" font-family="Menlo,monospace">The other keys stay silent under SHIFT: a stray key never plays a note.</text>
+</svg>
