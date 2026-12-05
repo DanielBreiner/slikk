@@ -1,0 +1,228 @@
+diff --git a/firmware/src/ui_blocks.c b/firmware/src/ui_blocks.c
+index 66b2430..701ce7a 100644
+--- a/firmware/src/ui_blocks.c
++++ b/firmware/src/ui_blocks.c
+@@ -242,7 +242,11 @@ static void draw_head_blocks(void)
+             mark = head_mark_short(mk);                 /* ((2.2) shorter, not gone) */
+         if (mark) {                                     /* ((Skiff phase 5) where it fits) */
+             GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
+-            x = cv_text_r(x, HEAD_SY, &AF_S, mk, T_TRK(song.sel), T_BG) - 8;
++            {                                           /* (design C: TEXT, after its track's number in its colour) */
++                char d[2] = {(char)('1' + song.sel % NTRK), 0};
++                x = cv_text_r(x, HEAD_SY, &AF_S, mk, T_TEXT, T_BG) - 4;
++                x = cv_text_r(x, HEAD_SY, &AF_S, d, T_TRK(song.sel), T_BG) - 8;
++            }
+         }
+         if (song.octave)
+             head_group(x, lx + 8);                     /* (#70) stay clear of the BPM */
+diff --git a/firmware/src/ui_graph.c b/firmware/src/ui_graph.c
+index 6a13321..60b7a27 100644
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -125,6 +125,22 @@ static void graph_lfo(const track_t *t, uint16_t c)
+  * the row centred: x 12 .. 228 */
+ static int32_t bar_x(uint32_t i) { return 12 + (int32_t)(i % 16u) * 13 + (int32_t)(i % 16u / 4u) * 4; }
+ 
++/* (design C: SEQ's marks on a rail, the SONG timeline's ruler over every step view: a 4 px strip over the steps, each
++ * step's cell on it holding its marks, the steps themselves left clean. The playhead an ACCENT block (and its line down
++ * the column where the view is one), the cursor a TEXT tab (and its frame), both: TEXT over ACCENT; a lock a notch at the
++ * cell's right end, MID (INK on a block)) */
++#define MK_RAIL 4
++static void mk_rail(int32_t x, int32_t y, int32_t w) { cv_rect(x, y, w, MK_RAIL, ux_mix(T_SURF, T_TEXT, 8)); }
++static void mk_cell(int32_t x, int32_t y, int32_t w, int cur, int play, int lock)
++{
++    if (cur)
++        cv_rect(x, y, w, play ? 2 : MK_RAIL, T_TEXT);
++    if (play)
++        cv_rect(x, y + (cur ? 2 : 0), w, cur ? 2 : MK_RAIL, T_ACCENT);
++    if (lock)
++        cv_rect(x + w - 3, y, 2, MK_RAIL, cur || play ? T_INK : T_MID);
++}
++
+ /* PATTERN page: the 64 steps as 4 rows of 16 bars (an accent: the accent colour, a tie: a lower bar,
+  * empty: a stub), the cursor and the playhead under them ((2.5) a FREE TAKE's picker: no cursor, no DIR) */
+ static void knob_arc(int32_t x, int32_t y, int32_t r, const uint8_t *cov, const uint8_t *ang, int32_t lo, int32_t hi,
+@@ -179,10 +195,15 @@ static void graph_steps(const track_t *t, uint16_t c)
+             cv_rrect(x, y + bh - 6, 9, 6, 1, T_MID, T_SURF);
+         else
+             cv_rrect(x, y + bh - 3, 9, 3, 1, T_RAISE, T_SURF);
+-        if (i == cur)
+-            cv_rect(x, y + bh + 2 - sm, 9, 2, T_ACCENT);
+-        else if (song.playing && i == t->seq_idx)
+-            cv_rect(x, y + bh + 2 - sm, 9, 2, T_TEXT);
++        if (i % 16u == 0u && !sm)                    /* (design C) the row's rail over it, the step's cell on it */
++            mk_rail(bar_x(i) - 1, y - 6, bar_x(15) + 10 - bar_x(0) + 1);
++        if (!sm)
++            mk_cell(x - 1, y - 6, 11, i == cur, song.playing && i == t->seq_idx,
++                    (int)((motion_lock_steps(trk_index(t)) >> i) & 1u));
++        else if (i == cur || (song.playing && i == t->seq_idx))
++            cv_rect(x, y + bh + 2 - sm, 9, 2, i == cur ? T_TEXT : T_ACCENT);
++        if (i == cur && !sm)
++            cv_frame(x - 2, y - 1, 13, bh + 3, T_TEXT);
+     }
+     if (!sm && !fr.on) {                             /* ((Skiff 2.0) the track's DIR, PRESETS': (2.5, 5B) its card, under
+                                                       * the rows, right (a short pattern: where the rows' fourth is) */
+@@ -330,8 +351,8 @@ static void pr_bars(const step_t *st, int32_t x, int32_t w, uint16_t c, int acc_
+             pr_split(x, PR_Y0, w, 1, c, hits);
+         else if (y >= ybot)
+             pr_split(x, ybot - 1, w, 1, c, hits);
+-        else if (acc)
+-            pr_split(x, y, w, PR_RH, c == T_ACCENT ? c : T_TEXT, hits);
++        else if (acc)                                 /* (design C: an accent the taller bar, in its own colour) */
++            pr_split(x, y, w, PR_RH, c, hits);
+         else
+             pr_split(x, y + 1, w, PR_RH - 2, c, hits);
+     }
+@@ -359,8 +380,8 @@ static void graph_tiles(const track_t *t, uint16_t c)
+         const step_t *st = &t->step[si];
+         int32_t x = 4 + 29 * (int32_t)(i % 8u), y = top + TL_P * (int32_t)(i / 8u);
+         int on = step_starts(st) && st->n, tie = step_tie(st);
+-        uint16_t fill = cur ? T_TEXT : on ? (st->time == ST_REST ? ux_mix(c, empty, 70) : c) : tie ? ux_mix(c, empty, 50) :
+-                        empty;
++        uint16_t fill = on ? (st->time == ST_REST ? ux_mix(c, empty, 70) : c) : tie ? ux_mix(c, empty, 50) :
++                        empty;                        /* (design C: the cursor its tab and frame, the tile its own) */
+         char nb[8];
+         cv_rrect(x, y, TL_W, TL_H, 3, fill, g);
+         if (on) {
+@@ -370,11 +391,14 @@ static void graph_tiles(const track_t *t, uint16_t c)
+             if (step_chance(st) < 100u || st->cond)
+                 cv_rect(x + 3, y + 3, 4, 4, T_INK);
+         }
+-        if ((locks >> si) & 1u)
+-            cv_rect(x + TL_W - 7, y + 3, 4, 4, on || cur ? T_INK : T_MID);
++        if (i % 8u == 0u)                            /* (design C) the row's rail, the step's cell on it */
++            mk_rail(x, y - 7, 29 * 7 + TL_W);
++        mk_cell(x, y - 7, TL_W, cur, song.playing && si == t->seq_idx, (int)((locks >> si) & 1u));
++        if (cur)
++            cv_frame(x - 2, y - 2, TL_W + 4, TL_H + 4, T_TEXT);
+         fmt_int(nb, (int32_t)si + 1);
+         GFX_HOOK_ALIGN(x, 0, x + TL_W, 0, AL_H, "step tile number centred");
+-        cv_text_in(x, y + TL_H + 3 - AF_S_CAP_Y, TL_W, &AF_S, nb, song.playing && si == t->seq_idx ? T_REC : T_MID, g);
++        cv_text_in(x, y + TL_H + 3 - AF_S_CAP_Y, TL_W, &AF_S, nb, T_MID, g);
+     }
+     for (i = 0; nsel.a1 && i < 2u; i++) {              /* (2.0) a range: framed, a row at a time */
+         int32_t a = (int32_t)sel_lo() - (int32_t)(base + 8u * i), b = (int32_t)sel_hi() - (int32_t)(base + 8u * i);
+@@ -428,13 +452,14 @@ static void graph_roll(const track_t *t, uint16_t c)
+         if (a <= b)
+             cv_frame(PR_X0 + a * PR_CW, PR_Y0 - 2, w, ybot - PR_Y0 + 4, T_TEXT);
+     }
++    mk_rail(PR_X0, PR_Y0 - 7, gw);                    /* (design C) the rail over the columns */
+     for (i = 0; i < ncol; i++) {
+         uint32_t si = base + i;
+         int32_t x = PR_X0 + (int32_t)i * PR_CW;
+         if (song.playing && si == t->seq_idx)
+             cv_rect(x + 6, PR_Y0, 1, ybot - PR_Y0, T_ACCENT);
+-        if ((locks >> si) & 1u)                       /* a parameter lock: a mark under the step */
+-            cv_rect(x + 3, ybot + 3, 7, 2, T_THEME);
++        mk_cell(x + 1, PR_Y0 - 7, PR_CW - 1, !nsel.a1 && si == ui.cursor, song.playing && si == t->seq_idx,
++                (int)((locks >> si) & 1u));
+     }
+     for (i = 0; i < ncol; i++) {                      /* the notes */
+         uint32_t si = base + i, s = pr_src(t, si, len), nx = (si + 1u) % len;
+@@ -445,7 +470,7 @@ static void graph_roll(const track_t *t, uint16_t c)
+             continue;                                 /* a REST, empty, or a TIE after one */
+         st = &t->step[s];
+         r = sel_step(t, s);                           /* ((2.0) selected: lit; picked notes: only those, over it) */
+-        col = (r && !nsel.picked) || (!nsel.a1 && si == ui.cursor) ? T_ACCENT : c;
++        col = (r && !nsel.picked) || (!nsel.a1 && si == ui.cursor) ? T_TEXT : c;
+         for (k = 0; k < 1u + (uint32_t)(r && nsel.picked); k++) {
+             step_t pk = *st;
+             uint32_t v;
+@@ -454,7 +479,7 @@ static void graph_roll(const track_t *t, uint16_t c)
+                     if (sel_voice(s, v) && !step_tied(st, v))
+                         pk.note[pk.n++] = st->note[v];
+                 pk.hit = 0;
+-                col = T_ACCENT;
++                col = T_TEXT;
+             } else if (s == si && step_ties(st)) {    /* ((2.0, #25) the notes going on: on through the gap before, lit
+                                                        * as their start is; the ones starting here as below) */
+                 for (pk.n = 0, v = 0; v < st->n; v++) {
+@@ -469,7 +494,7 @@ static void graph_roll(const track_t *t, uint16_t c)
+                     one.note[0] = st->note[v];
+                     one.n = 1;
+                     one.hit = 0;
+-                    pr_bars(&one, x - 1, 12, lit || (!nsel.a1 && si == ui.cursor) ? T_ACCENT : c,
++                    pr_bars(&one, x - 1, 12, lit || (!nsel.a1 && si == ui.cursor) ? T_TEXT : c,
+                             b < NSTEP && (t->step[b].flags & SF_ACCENT), &y, 1u);
+                 }
+             }
+@@ -513,9 +538,10 @@ static void graph_grid(const track_t *t, uint16_t c)
+     int32_t y0 = 4;
+ #define DG_P 16                                      /* ((the relayout) a lane every 16 px, 15 tall; was 14) */
+ #define DG_H 15
+-    for (i = 0; i < 16u && base + i < len; i++)     /* a parameter lock: a mark over the step */
+-        if ((locks >> (base + i)) & 1u)
+-            cv_rect(41 + (int32_t)i * 12, 1, 8, 2, T_THEME);
++    mk_rail(39, 1, 12 * (int32_t)(len - base < 16u ? len - base : 16u));   /* (design C) the rail, a cell a step */
++    for (i = 0; i < 16u && base + i < len; i++)
++        mk_cell(40 + (int32_t)i * 12, 1, 10, ui.cursor == base + i, song.playing && t->seq_idx == base + i,
++                (int)((locks >> (base + i)) & 1u));
+     for (l = 0; l < NLANE; l++) {
+         int32_t y = y0 + 4 + (int32_t)l * DG_P;
+         int sel = l == ui.lane;
+@@ -524,10 +550,12 @@ static void graph_grid(const track_t *t, uint16_t c)
+             GFX_HOOK_ALIGN(0, 0, 240, 0, AL_H | AL_CELLS, "drum lane fill centred");
+             cv_rrect(6, y, 228, DG_H, 3, T_RAISE, T_SURF);   /* (6 .. 234, as a list row; the hits 40 .. 230) */
+         }
++        if (song.playing && t->seq_idx < len && t->seq_idx / 16u == ui.bank)   /* (design C) the playhead's line, under */
++            cv_rect(45 + (int32_t)(t->seq_idx % 16u) * 12, y - (l ? 1 : 3), 1, DG_P + (l ? 0 : 2), T_ACCENT);   /* the hits */
+         GFX_HOOK_ALIGN(0, y + 3, 0, y + 13, AL_V, "drum lane label on its hits' line");
+         cv_text_on(10, y + CAP_IN(S, DG_H), &AF_S, drum_lane_abbr(t, l), (drum_mute[trk_index(t)] >> l) & 1u ? T_DIM :   /* ((1.3) muted:
+                                                                                                     * dim) */
+-                   sel ? T_ACCENT : T_MID, row);   /* centred, as the hits */
++                   sel ? T_TEXT : T_MID, row);   /* centred, as the hits */
+         for (i = 0; i < 16u && base + i < len; i++) {
+             const step_t *st = &t->step[base + i];
+             uint32_t b = 1u << l;
+@@ -547,8 +575,6 @@ static void graph_grid(const track_t *t, uint16_t c)
+                 cv_frame(39 + a * 12, y + 2, (b - a) * 12 + 12, 12, T_TEXT);
+         }
+     }
+-    if (song.playing && t->seq_idx < len && t->seq_idx / 16u == ui.bank)
+-        cv_rect(40 + (int32_t)(t->seq_idx % 16u) * 12, y0 - 1, 10, 3, T_TEXT);
+ }
+ /* SCL: the 12 keys as rounded bars (black keys high, white keys low): in the scale THEME, the root the
+  * accent, out of the scale RAISE */
+@@ -2095,7 +2121,10 @@ static void graph_song_tl(void)
+         }
+     }
+     if (len && at >= w0 && at <= w0 + wn)            /* the song's position */
+-        cv_rect(TL_X(at), 0, 1, ybot, T_TEXT);
++    {                                                /* (design C) the playhead: its block on the ruler, its line */
++        cv_rect(TL_X(at) - 2, TL_RULE - 3, 5, 3, T_ACCENT);
++        cv_rect(TL_X(at), TL_RULE - 3, 1, ybot - TL_RULE + 3, T_ACCENT);
++    }
+     sb = (total + 191u) / 192u * 192u;               /* (zoom) the scroll bar: the whole song, the window on it */
+     if (wn < total) {
+         int32_t y = (int32_t)CV_H - 2, wsb = TL_X1 - TL_X0;
+@@ -2106,7 +2135,7 @@ static void graph_song_tl(void)
+         cv_rect(TL_SBX(w0), y, TL_SBX(w0 + wn) - TL_SBX(w0) + 1, 2, T_MID);
+         cv_rect(clamp(TL_SBX(cb * 192u), TL_X0, TL_X1 - 1), y - 1, 1, 3, T_TEXT);
+         if (len)
+-            cv_rect(clamp(TL_SBX(at), TL_X0, TL_X1 - 1), y - 1, 1, 3, T_TEXT);
++            cv_rect(clamp(TL_SBX(at), TL_X0, TL_X1 - 1), y - 1, 1, 3, T_ACCENT);
+ #undef TL_SBX
+     }
+ #undef TL_X
+@@ -2151,6 +2180,8 @@ static void graph_events(void)
+             char b[16], nm[12];
+             const char *unit;
+             const param_desc_t *d = track_desc(t, id);
++            if (song.playing && (e->place & 63u) == t->seq_idx)   /* (design C) the step playing: its block in the gutter */
++                cv_rect(7, y + 2, MK_RAIL, LIST_H - 4, sel ? T_INK : T_ACCENT);
+             b[0] = (char)('0' + ((e->place & 63u) + 1u) / 10u);
+             b[1] = (char)('0' + ((e->place & 63u) + 1u) % 10u);
+             b[2] = 0;
+diff --git a/firmware/src/ui_home.c b/firmware/src/ui_home.c
+index 03241f4..d1a2c18 100644
+--- a/firmware/src/ui_home.c
++++ b/firmware/src/ui_home.c
+@@ -108,7 +108,7 @@ static void graph_tracks(void)
+                     cv_rect(x, cy + ch / 4, HL_CELL_W, ch / 2, on);
+             }
+             if (song.playing && i == play && t->seq_idx / 16u * 16u == first)   /* the step playing: a line before it */
+-                cv_rect(x - 2, y + 2, 1, h - 4, sel ? T_INK : T_TEXT);
++                cv_rect(x, cy - 3, HL_CELL_W, 2, sel ? T_INK : T_ACCENT);   /* (design C: its block over it) */
+         }
+         y += h + (six ? 3 : HL_GAP);
+     }

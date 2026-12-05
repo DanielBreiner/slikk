@@ -1,0 +1,88 @@
+diff --git a/tests/ui_render.c b/tests/ui_render.c
+index 3e6391a..c1e3e53 100644
+--- a/tests/ui_render.c
++++ b/tests/ui_render.c
+@@ -840,7 +840,8 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
+        S_SHIFT_SONG, S_HINT_FREE,                                                             /* (2.5) */
+        S_MOCK_HOME, S_MOCK_PRESETS, S_MOCK_SEQ, S_MOCK_DRUM, S_MOCK_MIXER, S_MOCK_DIALOG, S_MOCK_MENU,
+        S_SONG_TL, S_SONG_TL_PLAY, S_SONG_TL_LONG, S_SONG_TL_CHAIN, S_SONG_TL_RANGE, S_SONG_TL_CUT, S_SONG_TL_REST, S_SONG_TL_WHOLE, S_SONG_TL_ZOOM4, S_SONG_TL_END, S_SONG_TL_INS, S_SONG_TL_INS_ALL, S_SONG_TL_INS_BLK,
+-       S_MSG_NO, S_MSG_NO_LONG, S_MSG_NO_KEY, S_MSG_WARN, S_STATE_NOSAMPLE, S_STATE_CLOCK, S_STATE_RAM, S_COUNT };   /* ((fork) refusals: ui.c ui_no, ui_warn) */   /* (fork, model C) SONG as a timeline */
++       S_MSG_NO, S_MSG_NO_LONG, S_MSG_NO_KEY, S_MSG_WARN, S_STATE_NOSAMPLE, S_STATE_CLOCK, S_STATE_RAM,
++       S_MK_ROLL, S_MK_ROLL_REC, S_MK_GRID, S_MK_TILES, S_MK_PATTERN, S_MK_HOME, S_MK_SONG, S_MK_AUTO, S_COUNT };   /* ((fork) refusals: ui.c ui_no, ui_warn) */   /* (fork, model C) SONG as a timeline */
+ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "message_key", "message_nofile", "presets", "presets_nofav", "user",
+     "project", "lanes", "step", "pattern", "chance", "motion", "drum",
+     "drum_hand", "drum_cym", "mixer", "mixer_pan", "env", "mod_env", "lfo", "mod", "fx", "slicer", "dly", "scl", "chord", "chord_wide", "chord_off", "chord_kit", "arp",
+@@ -878,7 +879,8 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
+     "chord_strum_alt", "menu_sync", "menu_sync_r", "menu_ppqn", "menu_syncinv", "shift_song", "hint_free_take", "mock_home", "mock_presets", "mock_seq", "mock_drum", "mock_mixer", "mock_dialog", "mock_menu",
+     "song_tl", "song_tl_play", "song_tl_long", "song_tl_chain", "song_tl_range", "song_tl_cut", "song_tl_rest",
+     "song_tl_whole", "song_tl_zoom4", "song_tl_end", "song_tl_ins", "song_tl_ins_all", "song_tl_ins_blk",
+-    "msg_no", "msg_no_long", "msg_no_key", "msg_warn", "state_nosample", "state_clock", "state_ram"};
++    "msg_no", "msg_no_long", "msg_no_key", "msg_warn", "state_nosample", "state_clock", "state_ram",
++    "mk_roll", "mk_roll_rec", "mk_grid", "mk_tiles", "mk_pattern", "mk_home", "mk_song", "mk_auto"};
+ 
+ /* the scenes of the UI design screens: the state the UI-redesign
+  * prototype drew them from (its setup(): two pattern tracks, the drum pattern on track 4, a synthetic scope),
+@@ -1349,7 +1351,62 @@ static void setup(int s)
+         }
+         break;
+     case S_TILES_DRUM: sel_set(3); go_page(GR_FEEL); ui.cursor = 4; ui.lane = 1; trk[3].seq_idx = 9; break;
+-    case S_SONG:                                    /* (Skiff phase 5) SEQ > SONG as the mockup: stopped, ENTRY turned; */
++    /* (design: research/07-firmware/design/seq-marks) every SEQ mark at once: playing (the playhead on step 10), the
++     * cursor on another step, locks on the cursor's step, the playhead's, two more; the pattern tag in the header (T1's
++     * list on its 2ND entry). REC: T1 armed and recording too */
++    case S_MK_ROLL: case S_MK_ROLL_REC:
++        song_lists(0);
++        roll_scene(S_ROLL_PLAYING);                 /* (T1, playing, the playhead on step 10, the cursor on 7) */
++        motion_set_lock(TSEL, 2, P_REV, 100); motion_set_lock(TSEL, 6, P_ATK, 90);
++        motion_set_lock(TSEL, 9, P_E5, 110); motion_set_lock(TSEL, 13, P_REV, 80);
++        if (s == S_MK_ROLL_REC) song.rec = 1;
++        break;
++    case S_MK_GRID:
++        song_lists(0);
++        drum(0); go_page(GR_ROLL); ui.cursor = 4; ui.lane = 1; trk[3].seq_idx = 9; song.playing = 1;
++        motion_set_lock(TSEL, 2, P_E1, 90); motion_set_lock(TSEL, 4, P_REV, 100); motion_set_lock(TSEL, 9, P_E2, 30);
++        motion_set_lock(TSEL, 13, P_E1, 40);
++        break;
++    case S_MK_TILES: {
++        static const uint8_t NT[16] = {36, 0, 36, 0, 39, 31, 0, 0, 36, 0, 34, 0, 0, 48, 0, 43};
++        track_t *tk;
++        uint32_t k;
++        song_lists(0);
++        sel_set(0); tk = TSEL;
++        for (k = 0; k < 16u; k++)
++            tk->step[k] = NT[k] ? (step_t){{NT[k]}, 1, ST_NOTE, 0, 96} : (step_t){{0}, 0, ST_REST, 0, 96};
++        tk->step[9] = (step_t){{0}, 0, ST_TIE, 0, 96};
++        step_set_chance(&tk->step[2], 75); step_set_chance(&tk->step[13], 50);
++        tk->p[P_SLEN] = 16;
++        motion_set_lock(tk, 2, P_SGATE, 32); motion_set_lock(tk, 4, P_REV, 100); motion_set_lock(tk, 9, P_REV, 90);
++        motion_set_lock(tk, 11, P_REV, 80);
++        song.playing = 1; tk->seq_idx = 9;
++        go_page(GR_FEEL); cursor_set(4); ui.hot_col = 0; ui.hot_t = 30;
++        break;
++    }
++    case S_MK_PATTERN:
++        song_lists(0);
++        sel_set(0); my_steps(TSEL); go_title("PATTERN"); ui.cursor = 3; song.playing = 1; TSEL->seq_idx = 9;
++        motion_set_lock(TSEL, 2, P_REV, 100); motion_set_lock(TSEL, 3, P_ATK, 90); motion_set_lock(TSEL, 9, P_REV, 80);
++        motion_set_lock(TSEL, 13, P_REV, 80);
++        break;
++    case S_MK_HOME:
++        for (uint32_t k = 0; k < NTRK; k++) trk[k].seq_idx = 9;
++        motion_set_lock(&trk[0], 2, P_REV, 100); motion_set_lock(&trk[0], 9, P_REV, 80);
++        motion_set_lock(&trk[1], 4, P_REV, 100);
++        break;
++    case S_MK_SONG:                                 /* (the timeline, the whole song shown: the playhead in bar 25) */
++        tl_lists(1, 0); go_page(GR_SONG); sg.entry = 9; tlv.zoom = 6;
++        for (uint32_t k = 0; k < NTRK; k++) trk[k].seq_cnt = 40;
++        break;
++    case S_MK_AUTO:
++        sel_set(0);
++        motion_set_event(TSEL, 0, P_LRATE, 70); motion_set_lock(TSEL, 2, P_REV, 100); motion_set_lock(TSEL, 2, P_ED_FLT, -30);
++        motion_set_lock(TSEL, 6, P_ATK, 90); motion_set_lock(TSEL, 6, P_E4, 20); motion_set_event(TSEL, 8, P_PAN, -40);
++        motion_set_lock(TSEL, 9, P_LD_FLT, 50); motion_set_lock(TSEL, 13, P_DLY, 80); motion_set_lock(TSEL, 15, P_GLIDE, 60);
++        go_page(GR_EVENTS); ui.ev_row = 3; song.playing = 1; TSEL->seq_idx = 9;
++        break;
++    case S_SONG:                                  /* (Skiff phase 5) SEQ > SONG as the mockup: stopped, ENTRY turned; */
+     case S_SONG_PLAYING:                            /* playing, SONG ON: each track's next outlined; KNOB 2 on COPY: */
+     case S_SONG_COPY:                               /* OCT+ makes 17, a copy of 06, for C */
+     case S_SONG_CLEAR:                              /* ((U2) KNOB 2's last: CLEAR, OCT+ its dialog) */
