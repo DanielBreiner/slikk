@@ -1,5 +1,5 @@
 diff --git a/firmware/src/ui_blocks.c b/firmware/src/ui_blocks.c
-index 66b2430..aba7ff7 100644
+index 66b2430..9b56cd6 100644
 --- a/firmware/src/ui_blocks.c
 +++ b/firmware/src/ui_blocks.c
 @@ -120,6 +120,96 @@ static int head_nosample(void) { uint32_t c; return snd_missing(TSEL, &c) != 0;
@@ -99,7 +99,7 @@ index 66b2430..aba7ff7 100644
  static void draw_head_blocks(void)
  {
      const track_t *t = TSEL;
-@@ -161,13 +251,91 @@ static void draw_head_blocks(void)
+@@ -161,13 +251,95 @@ static void draw_head_blocks(void)
            (mark ? str_hash(3u + song.sel, mk) : 0u) + project_mark() * 104729u +
            (uint32_t)ui.clk_wait * 0x51u + (uint32_t)head_bpm_free() * 0x9E37u + (uint32_t)song.g[G_CLOCK] * 0x3Bu + (uint32_t)head_nosample() * 0x2E5u +
            (s_n ? s_n * 31u + 240u * s_at / s_n * 7919u + s_k : 0u);
@@ -156,6 +156,10 @@ index 66b2430..aba7ff7 100644
 +                    if (!song.playing && !seq_counting()) lp = 0u, now = T_LINE;
 +                    hv_line(HB_POS_X + 1, 9, 40, 6, lp, ll ? ll : 192u, sk, 1, on, now);
 +                    bx = HB_POS_X + 1 + 40 + 7;
++                } else if (hv == 11) {                 /* 11: pips; the loop full width on the strip's rows */
++                    bx = hv_pips(HB_POS_X + 1, bt, hit) + 6;
++                    if (!s_n && ll > 192u)
++                        hv_line(0, H_HEAD - 3, 240, 3, lp, ll, -1, 0, on, now);
 +                } else {                               /* 10: shorter pips, the line under them */
 +                    int32_t px = hv_pips_lo(HB_POS_X + 1, bt, hit);
 +                    if (ll > 192u) hv_line(HB_POS_X + 1, 17, px - 3 - (HB_POS_X + 1), 2, lp, ll, sk, 0, on, now);
@@ -193,7 +197,7 @@ index 66b2430..aba7ff7 100644
      if (ui.msg_t && !ui.bpm_t) {                      /* ((the relayout) a message: the whole line from the play state
                                                         * to the battery, the position and the BPM hidden while it shows */
          draw_battery(HEAD_BAT_X);
-@@ -175,13 +343,14 @@ static void draw_head_blocks(void)
+@@ -175,13 +347,14 @@ static void draw_head_blocks(void)
          goto strip;
      }
      GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
@@ -210,7 +214,7 @@ index 66b2430..aba7ff7 100644
      GFX_HOOK_ALIGN(0, 0, 0, HEAD_MY + AF_M.asc, AL_B, "BPM on its value's baseline");
      x = cv_text(x + 3, HEAD_MY + AF_M.asc - AF_S.asc, &AF_S, song.g[G_CLOCK] ? (song.g[G_CLOCK] == 1 ? "USB" : "TRS") :
                  "BPM", ui.clk_wait ? T_REC : T_MID);  /* ((fork) the clock it follows; red: PLAY found no pulses */
-@@ -215,6 +384,14 @@ static void draw_head_blocks(void)
+@@ -215,6 +388,14 @@ static void draw_head_blocks(void)
          char h[16];                                     /* the octave or the song row before it while they matter */
          draw_battery(HEAD_BAT_X);
          str_cpy(h, head_title(pn), sizeof h);   /* ((U5) SHIFT's map) */
@@ -226,7 +230,7 @@ index 66b2430..aba7ff7 100644
          if (h[0]) {
              GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
 diff --git a/tests/ui_render.c b/tests/ui_render.c
-index 3e6391a..71ba42e 100644
+index 3e6391a..a9732c0 100644
 --- a/tests/ui_render.c
 +++ b/tests/ui_render.c
 @@ -2538,6 +2538,74 @@ static int screens_out(const char *dir)
@@ -251,7 +255,7 @@ index 3e6391a..71ba42e 100644
 +        "bpm_turn", "msg", "notes_page", "oct_knob", "rec_other", "rec_long", "song_tl", "worst"};
 +    char d[600];
 +    uint32_t v, s;
-+    for (v = 0; v <= 10u; v++) {
++    for (v = 0; v <= 11u; v++) {
 +        hv = (int)v;
 +        snprintf(d, sizeof d, "%s/v%u", dir, (unsigned)v);
 +        for (s = 0; s < sizeof N / sizeof N[0]; s++) {

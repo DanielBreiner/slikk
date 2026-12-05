@@ -456,9 +456,44 @@ gaps are dropped and the line is a plain progress bar. Bars are rounded up, as f
 next to the beat, instead of along the whole header's bottom, where it fought the song strip. It keeps V3's split:
 the pips are the clock, the line is the loop.
 
-**Suggested pick: V10**, with two rules. Loops of up to 8 bars show the segments. Longer loops and songs show the
-line as progress, and the exact number goes where it is needed: the SONG page keeps "BAR n OF N", and the recording
-topic decides if a long take needs its own number.
+### V11. The line full width, on the song strip's rows (the owner's follow-up)
+
+The owner asked: why not draw the loop's line across the whole header, as the song strip does? V11 does that: V1's
+pips, and the selected track's loop as a 240 x 3 px line on the header's bottom rows (the strip's rows, colours and
+1 px gaps), filled bar by bar. While a song plays, the song strip is drawn there instead, as today. A 1-bar loop
+draws no line.
+
+![V11 whole screens](v11-screens.png)
+
+*Real render, prototype. V10 and V11 recording bar 3 of a 4-bar loop; V11 on an 8-bar chain; V11 on NOTES (a 1-bar
+loop: no line).*
+
+![V11 states](v11-full-line-states.png)
+
+*Real render, prototype V11.*
+
+This is V2's line again. Why V2 was not picked, and whether it still holds:
+- *It fought the song strip for the same rows.* Now one rule settles it: a song playing shows the song, else the
+  loop. One strip, one meaning: "where am I in what is playing".
+- *It moved every 16th (up to 16 redraws a bar).* Now it fills a whole bar at a time: once per bar.
+- *The track's colour looked like REC's red.* Now it is in THEME, as the song strip.
+- *Its beat was weak.* The pips now give the beat.
+
+**Better than V10**
+- The exact bar can be read: 240 px give 60 px a bar for 4 bars and 15 px for 16 bars; even 64 bars keep their gaps.
+- 3 px tall instead of 2, and the strip is a shape the user already knows from songs.
+- No width at all beyond the pips; the pips keep their full size.
+- The song strip is no longer special to HOME and SONG: the same strip on every page.
+
+**Worse**
+- A bright line under the header on every page while a long loop plays: more weight than a small mark. It can read as
+  a divider.
+- The line follows the selected track: selecting a 1-bar track makes it vanish, a 4-bar one brings it back.
+- Loop and song look nearly the same (bar gaps or entry notches); only "is a song playing" tells them apart.
+- The empty part is in LINE, very dark on BG: the loop's end is seen as the header's right edge, not as a drawn mark.
+
+**Suggested pick: V11** (pips + the full-width line). It keeps everything V10 gives and fixes V10's main weakness,
+the unreadable bar in long loops. V10 stays the fallback if the full-width line feels too heavy on the device.
 
 ---
 
@@ -515,7 +550,7 @@ topic decides if a long take needs its own number.
 | [make_sheets.py](make_sheets.py) | Builds every PNG here from `build/screens/ppm` and `build/design` |
 | [sheet.py](sheet.py) | Lays renders side by side with labels (a 5x7 font; PIL is not installed) |
 | `now-*.png` | Today |
-| `v1-*`..`v10-*`, `v3b-*`, `compare-*`, `line-overview.png`, `v3-*screens.png` | The looks (look 7 in the patch is V3b; 8, 9, 10 the segmented line) |
+| `v1-*`..`v11-*`, `v3b-*`, `compare-*`, `line-overview.png`, `v3-*screens.png` | The looks (look 7 in the patch is V3b; 8, 9, 10, 11 the segmented line) |
 | [drawing-what-it-counts.svg](drawing-what-it-counts.svg) | The drawing in 2.4 |
 
 ```
