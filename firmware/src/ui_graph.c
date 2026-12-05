@@ -492,6 +492,15 @@ static void graph_roll(const track_t *t, uint16_t c)
         str_cpy(sc + str_len(sc), N_SCALE[clamp(t->p[P_SCALE], 0, (int32_t)NELEM(N_SCALE) - 1)], 8);
         cv_text_r(PR_X0 + 16 * PR_CW, ybot + 2, &AF_S, sc, T_DIM, T_SURF);
     }
+    {   /* ((the review's P12) past 16 steps: which page the roll shows, at its left, as the grid's footer says it */
+        uint32_t all, off = step_off(&all, 16);
+        if (all > 1u) {
+            char pg[16];
+            str_cpy(pg, "PAGE ", sizeof pg);
+            fmt_kn(pg + 5, (int32_t)(off + ui.bank) + 1, (int32_t)all);
+            cv_text(PR_X0, ybot + 2, &AF_S, pg, T_DIM);
+        }
+    }
 }
 /* SEQ > NOTES on a DRUM track: the grid, 8 lanes x the 16 steps of the page shown. Lanes by their two-letter
  * names (BD SD CP CH OH TM RS CB; CG CL CY on the other kits). A hit is a rounded square (accented: the
