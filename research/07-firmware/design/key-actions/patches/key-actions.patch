@@ -465,7 +465,7 @@ index 0000000..425effd
 +    return 47;
 +}
 diff --git a/firmware/src/ui_layer.c b/firmware/src/ui_layer.c
-index 7cc3b2d..bea2b81 100644
+index 7cc3b2d..4fbbeb9 100644
 --- a/firmware/src/ui_layer.c
 +++ b/firmware/src/ui_layer.c
 @@ -938,7 +938,11 @@ static void lcell(int32_t x, int32_t y, int32_t h, const char *note, uint32_t ic
@@ -672,11 +672,38 @@ index 7cc3b2d..bea2b81 100644
      uint32_t i, sc = (uint32_t)TSEL->p[P_SCALE];
      for (i = 0; i < 16u && i <= (uint32_t)TP[P_SCALE].max; i++) {
          int32_t x = LC_X(i % 4u), y = 5 + 33 * (int32_t)(i / 4u);   /* ((the relayout v3) 28 px cells, 33 apart) */
-@@ -1147,6 +1298,77 @@ static uint32_t perf_sig(void)
+@@ -1145,8 +1296,104 @@ static uint32_t perf_sig(void)
+         m |= (uint32_t)scene_used(p) << p;
+     return (h ^ m) * 16777619u;
  }
++#ifndef KA_EDIT_ROWS
++#define KA_EDIT_ROWS 0
++#endif
  static void layer_edit(void)                            /* the engines from F3, INIT next (LY_INIT), the sound under them */
  {                                                        /* (cells show the engine's icon, not the key's note) */
-+#if KA == 6
++#if KA == 6 && KA_EDIT_ROWS
++    if (1) {   /* (ROUND 3, -DKA_EDIT_ROWS=1) no tap again: all the engines, an octave a row (F3 .. E4, F4 .. E5), INIT
++                * on F5 alone in the third row; the sound row under them, as today */
++        uint32_t n = NENG_SHOWN < LY_INIT ? NENG_SHOWN : LY_INIT, i;
++        const track_t *t = TSEL;
++        ka_clear();
++        for (i = 0; i < n && i < 14u; i++) {
++            const engine_t *en = ENGINES[eng_vis(i) % NENGINES];
++            ka_set(ka_white(i), eng_abbr(en->name), engine_icon(en->name),
++                   eng_vis(i) == t->eng_req % NENGINES ? KS_HOT : eng_allowed(song.sel, eng_vis(i)) ? KS_IDLE : KS_DIM);
++        }
++        ka_set(ka_white(14), "INIT", ICON_NONE, KS_IDLE);
++        ka_tick = 1;
++        ka_span(1, 2, 34, 12, 30, 0u, 6u);
++        ka_span(1, 34, 34, 12, 30, 7u, 13u);
++        ka_span(1, 66, 34, 12, 18, 14u, 15u);
++        ka_tick = 0;
++        if (!drum_track(t))
++            engine_sound_row(112);
++        return;
++    }
++#endif
++#if KA == 6 && !KA_EDIT_ROWS
 +    if (1) {   /* (ROUND 3) one octave row, F3 .. E4: six keys a family of engines each (tap again: the next engine
 +                * of the family, as NAME's letters), INIT on E4; the family of the engine now under the row with its
 +                * engines named in full; the sound row as today. Black keys: nothing (a DRUM track: its lanes, as
@@ -750,7 +777,7 @@ index 7cc3b2d..bea2b81 100644
      uint32_t n = NENG_SHOWN < LY_INIT ? NENG_SHOWN : LY_INIT, cells = n + 1u, i, h = cells > 12u ? 22u : 28u;   /* ((the relayout v3) */
      for (i = 0; i < cells; i++) {                       /* 4 rows of 22, 26 apart: 7 px clear above the sound row */
          int32_t x = LC_X(i % 4u), y = 5 + (int32_t)(h + 4u) * (int32_t)(i / 4u);
-@@ -1231,6 +1453,33 @@ static void layer_seq(void)
+@@ -1231,6 +1478,33 @@ static void layer_seq(void)
  #define LR_H 28                                          /* ((the relayout v3) 28 px rows, 33 apart from 5) */
  static void layer_rec(void)
  {
@@ -784,7 +811,7 @@ index 7cc3b2d..bea2b81 100644
      uint32_t r, v;
      char n[3] = {0, 0, 0}, b[16];
      for (r = 0; r < 4u; r++) {
-@@ -1415,109 +1664,182 @@ static void draw_layer(void)
+@@ -1415,109 +1689,182 @@ static void draw_layer(void)
      }
  }
  
@@ -1011,7 +1038,7 @@ index 7cc3b2d..bea2b81 100644
 +                                m.own[C_K1 + i] ? T_TEXT : T_SURF, 50);
 +                }
 +            y0 = 17;
-         }
++        }
 +        for (i = 0; i < 6u; i++) {
 +            sm_cell(1 + 40 * (int32_t)i, y0, 38, 32, ROW1[i], &m, 0);
 +            sm_cell(1 + 40 * (int32_t)i, y0 + 34, 38, 32, ROW2[i], &m, 0);
@@ -1037,7 +1064,7 @@ index 7cc3b2d..bea2b81 100644
 +                ka[ka_black(i)].trk = (uint8_t)(i + 1u);
 +            }
 +            ka_strip(ys, hb, hw);
-+        }
+         }
 +#endif
          cv_blit(0, Y_GRAPH + band);
      }
