@@ -11,6 +11,12 @@ HOME held shows SHIFT's map over the page: a grid of cells, each a control and i
 reverted. This one comes before the others on this list. (The findings round 1 named the SHIFT map among the
 screens with too much reading and too little relevance.)
 
+## Action cards (the owner, 2026-12-05)
+
+On action pages (SAVE > USER, SLICES, AUTOMATION…) a card's value is the key that runs it: "OCT+" as SAVE's, SPLIT's,
+CLEAR's value (the review's P9: instructions shown as values). A redesign could name what the action works on
+instead ("AT 0.513 S" for SPLIT), the key only in the footer. Decide it as one design for every action page.
+
 ## Recording (the owner, 2026-12-05)
 
 A thorough rethink of recording's UI and UX is planned. Start from these:
