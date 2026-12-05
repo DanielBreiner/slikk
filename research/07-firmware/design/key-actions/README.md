@@ -1,4 +1,4 @@
-# The keys as buttons: drawing them where they are (design, first version and round 2, 2026-12-05)
+# The keys as buttons: drawing them where they are (design, first version, rounds 2 and 3, 2026-12-05)
 
 A new pattern for every screen where the piano keys act as buttons. The owner's request: *"Right now it is not
 clear at all which key does what: the screen just says 'C' or 'F' and you have to find the key yourself. The worst
@@ -30,10 +30,14 @@ section (section 11).
   OP1..OP6 = the six tracks, MONO / POLY = ◀ ▶, the unlabelled 11th key = HOLD FOR MORE (and SHIFT + it = MENU),
   G5 = DELETE. Letting go of HOME never opens MENU. SHIFT + a layer button always LOCKS; DELETE, COPY, PASTE move to
   SHIFT + G5, E5, F5. The LEDs say the same as the screen, and breath marks only the one key to press next.
+- **Round 3** (section R3, show more with less): fold the drawn keyboard **at F, one octave a row**, so every row has
+  the same shape; draw only the keys with a job; drop the printed-label row; **tap again** (T9) for NAME's letters;
+  EDIT shows all 14 engines in two octave rows with its sound row back; the DRUM grid keeps its lane names with a
+  keyboard at the grid's own pitch under it. This replaces round 1's sizes and K2.
 
 Contents: [1 Today](#1-today-where-the-keys-are-buttons) · [2 Problems](#2-the-problems) ·
 [3 How it is used](#3-how-it-is-used) · [4 Rules for every design](#4-rules-for-every-design) ·
-[5 Concepts](#5-the-concepts) · [R2 Round 2](#r2-round-2-the-owners-feedback) · [6 Comparison](#6-comparison) · [7 Recommendation](#7-recommendation) ·
+[5 Concepts](#5-the-concepts) · [R2 Round 2](#r2-round-2-the-owners-feedback) · [R3 Round 3](#r3-round-3-show-more-with-less) · [6 Comparison](#6-comparison) · [7 Recommendation](#7-recommendation) ·
 [8 Open questions](#8-open-questions-for-the-owner) · [9 Implementation](#9-implementation-plan) ·
 [10 Bugs found](#10-bugs-and-oddities-found-on-the-way) · [11 SMK-37](#11-the-smk-37-an-afterthought) ·
 [12 Files](#12-files-and-how-to-reproduce)
@@ -42,7 +46,7 @@ Contents: [1 Today](#1-today-where-the-keys-are-buttons) · [2 Problems](#2-the-
 - **Real render, firmware today:** the screen library's renderer (`tests/ui_render.c`) on the code as it is (ux/research
   at deb6eeb). Shown at 2x.
 - **Real render, prototype:** the same renderer with [patches/key-actions.patch](patches/key-actions.patch) applied,
-  compiled with `-DKA=1..5` to pick the concept (5 = round 2). These are the real fonts, colours and pixels of the 240x240 screen.
+  compiled with `-DKA=1..6` to pick the concept (5 = round 2, 6 = round 3). These are the real fonts, colours and pixels of the 240x240 screen.
 - **Drawing:** an SVG made by hand (from code, [tools/drawings.py](tools/drawings.py)). It explains an idea. It is not a
   screen.
 
@@ -637,6 +641,228 @@ no job.*
 black keys are not wired. SEQ TOOLS, REC SET and PERFORM were not rendered in KA 5; the table in R2.2 gives their
 maps.
 
+## R3. Round 3: show more with less
+
+The owner liked round 2 but asked for one more round:
+1. **The keyboard is still hard to navigate.** The eye still struggles to match a cell on screen to a key on the unit.
+2. **The drawn keyboard and the printed labels take too much room.** Screens lost information. Example: EDIT SET's
+   engine change. Audit every round-2 screen against today.
+3. **Show more with less.** Consider old phone keypads (T9): one key carries several letters or choices, and you tap
+   again for the next.
+4. **Consider other ideas too:** a slim strip, a map shown only for a moment, a mini-map glyph, a mark on the item
+   itself, one octave per screen, the LEDs carrying the map, press to preview, zones.
+5. **Compare them** on space, findability, speed and learning, and update the recommendation.
+
+The prototype is **KA 6** (`-DKA=6`, plus `-DKA_EDIT_ROWS=1` for EDIT's second option).
+
+**In short.**
+- **Fold the keyboard where it repeats.** Round 2 folded after 8 white keys, so its two rows had different shapes.
+  Round 3 folds at F: **7 white keys a row, one octave a row**, so every row has the same shape and every column is the
+  same note. The cells grow from 26 to 32 px wide.
+- **Draw only the keys with a job.** A key with no job is a 2 px tick, and a black row with no job takes no room. The
+  printed-label row goes: the labels repeat what the unit already shows.
+- **Two zones:** the content starts at F3, and the right end (◀ ▶, MORE, DELETE) is one fixed small group.
+- **Tap again (T9)** works for NAME: 26 letters on 7 keys. It does not work for live keys (FX, DRUM, GLO). For EDIT,
+  two octave rows show all 14 engines with one tap each, and this is better than tap again.
+- **The DRUM grid** goes back to today's grid with lane names. Under it sits a small keyboard **at the grid's own
+  pitch** (12 px a key): each step's column is right over its key, without the full-width strip.
+- **Space:** EDIT gets its sound row back, NAME uses 13 keys instead of 19, and FX and GLO lose their empty boxes and
+  regain their words and big icons. Every map is the same height as today's or smaller.
+
+### R3.1 What makes a key findable
+
+On a real keyboard nobody counts 27 keys. The hand uses a few landmarks:
+- **The ends.** F3 and G5 are found without looking. Keys near an end are fast: "the last key" is DELETE.
+- **The black groups.** Groups of 3 and 2 repeat every octave. Players find C as "left of the 2" and F as "left of the
+  3".
+- **The octave.** The pattern repeats every 7 white keys, so "the 3rd key of the 2nd octave" is easy to find.
+- **Few lit keys.** If only 7 keys glow, the eye goes straight to them.
+- **The same place every time.** A job that never moves is found by habit.
+
+**Why round 2 was still hard.**
+- K2 folds after **8** white keys (F3..F4, then G4..G5). The two rows have **different shapes**: row 1 starts under
+  a group of 3, row 2 under a group of 2. Column 1 is F3 in row 1 and G4 in row 2. The eye has to unfold the screen.
+- It draws **all 27 keys** on every map. NAME has 8 empty black keys and FX has 7 empty boxes, so the jobs are hidden
+  among non-jobs.
+- The **printed-label row** (OP1 .. POLY) costs 11 px a band, and on most maps it labels keys that do nothing.
+
+![Where to fold the keyboard](img/drawing-octave-rows.svg)
+
+*Drawing. The unit (top), round 2's fold after 8 white keys (middle), round 3's fold at F (bottom). In round 3 every
+row has the same shape: column 1 is always an F under the group of 3.*
+
+![Two zones](img/drawing-zones.svg)
+
+*Drawing. Two zones on every map: the content from F3 and the right end. Only keys with a job are lit (NAME shown).*
+
+### R3.2 Audit: what round 2 lost
+
+| Screen | Today shows | Round 2 lost | Round 3 |
+|---|---|---|---|
+| **EDIT SET** | 14 engines with icon and name, 4 a row; the sound row ("05 ACID", FAV ★) | **the sound row**; 9 of 14 engine names (icons only); 9 black keys of controls nobody asked for | all 14 named, one tap each, in two octave rows; **sound row back** (KA_EDIT_ROWS). Or tap again: 7 keys, the family named in full |
+| **NAME** | 16 letter groups, 5 black-key cells, the cycling row | little; it added 8 empty black keys and a label row over keys that do nothing | 7 letter keys, 2 black keys and the right end: **13 keys instead of 19**; letters in 32 px cells |
+| **FX** | 14 effects in octave rows with 24 px icons and values; a mute row | the 24 px icons (16 px now); 7 empty boxes; the label row | **the 24 px icons back**; the mute row becomes the black keys over the effects; no empty boxes |
+| **GLO SET** | SOLO cells with big track numbers, ALL FILL TAP, a mute row | the word SOLO; 13 empty boxes | SOLO words back; each track a pair (SOLO under its MUTE); empty keys are ticks |
+| **DRUM grid** | lane names at the left, 16 px rows, no keys shown | **the lane names** (stacked letters on 13 px keys); 12 px rows | **lane names back**, 14 px rows, a keyboard under the grid at its own pitch |
+| **SHIFT** | D2's panel; the page's own key jobs ("KEYS / PICK") | the page's key jobs; 26 px rows (REC's 3 lines cramped) | as round 2, keys with no job as ticks; open question R3-6 |
+
+### R3.3 The ideas, one by one
+
+| Idea | How | Space | Findability | Speed | Learning | Verdict |
+|---|---|---|---|---|---|---|
+| **Octave rows** | fold at F, 7 keys a row, 32 px cells | as today or less | **high**: same shape every row, column = note | — | one shape to learn | **yes, the base layout** |
+| **Only keys with a job** | dead keys are ticks; no empty black row | saves 10..20 px a map | **high**: the jobs stand out | — | — | **yes** |
+| **Two zones** | content from F3, the right end fixed | — | **high**: two places to look | — | learned once | **yes** (the master map's right end) |
+| **Tap again (T9)** | one key, several choices, tap again | **~half** of the keys | high (few keys) | slower: 2.4 taps a letter vs 1.5; 0.8 s wait for a double | phones taught it | **NAME yes**; EDIT optional; live keys **never** |
+| **Strip at the content's pitch** | the keyboard under a grid, at the grid's 12 px | ~20 px | **high** for grids: column over key | — | — | **yes for DRUM**; PERFORM too |
+| **Printed labels row** (round 2) | OP1 .. POLY over the black keys | 11 px a band | low: mostly over keys with no job | — | — | **drop**; use the label only where the job is the label (track *n* on OP*n*) |
+| **Map only for a moment** | the map 1 s when a screen opens, then content only | 0 px later | low for beginners: gone when needed | fast for experts | hard | **no as default**; maybe with HINTS OFF (R3-5) |
+| **Map while SHIFT / a key is held** | content only; hold to see the keys | 0 px | medium | one more press | medium | **no** (SHIFT already has a map) |
+| **Mini-map glyph** | a 47 x 7 keyboard glyph in the footer (K4's `ka_loc`) | 7 px | low: too small to read | — | — | **no** |
+| **Mark on the item** | a tiny key mark in each cell | ~0 px | medium | — | — | not needed: in octave rows the cell's place *is* the mark |
+| **One octave per screen** | every map fits F3..E4 | **smallest** | **highest** | — | — | yes where it fits (NAME with T9, EDIT with T9); FX, GLO, EDIT rows need 2 |
+| **LEDs carry the map** | the screen lists the content in key order; the LEDs light the keys | 0 px | high on the unit, nothing on screen | — | needs both eyes and LEDs | **yes, as a partner** (R2.5), not alone: LEDs are hard to see in daylight |
+| **Press to preview** | press shows the job, release does it | 0 px | high | slower; no use for live keys | easy | **only for rare, destructive keys**: INIT, CLEAR, DELETE (hold) |
+| **Zones by hand** | left hand content, right hand navigation | — | — | — | — | the right end already is the right hand's |
+
+![Tap again](img/drawing-tap-again.svg)
+
+*Drawing. Tap again: what the screen shows while a key cycles, and the costs.*
+
+**Tap again, in more depth.**
+- **Where it fits:** choices you make once, and can watch while making: letters, an engine, a list of options.
+- **Where it doesn't:** keys you play live. An effect, a step, a solo must happen on the first press.
+- **Ambiguity:** two letters on one key ("ST" in STUV) need the 0.8 s wait or ▶. Today's NAME already works this way
+  with `NM_TAP_MS` 800.
+- **What the screen must show:** the key's choices, the one typed, and the next one (today's cycling row does this).
+  The key's cell shows the current choice; for EDIT, dots under the cell, one per engine.
+- **Groups for NAME:** ABCD EFG HIJK LMN OPQR STUV WXYZ fit one octave. The phone's 8 groups (ABC .. WXYZ) would need
+  F3..F4, one key more than an octave (R3-1).
+- **EDIT with tap again** loads each engine as you pass it. You hear it, and OCT- undoes it, as today. The families
+  in the prototype are placeholders.
+
+### R3.4 The screens in round 3
+
+![EDIT in round 3](img/r3-edit.png)
+
+*Real render, firmware today (EDIT, 12.4.1). Real render, prototype KA 5 (round 2). Real render, prototype KA 6 with
+KA_EDIT_ROWS (round 3): all 14 engines in two octave rows (F3..E4, F4..E5), icon and name, INIT alone on F5, the sound
+row back. Real render, prototype KA 6 with tap again: 6 family keys and INIT on one octave. The current family is
+named in full under the row ("ANALOG PHASE TRIO"), with dots under each key, and the sound row is back.*
+
+![NAME in round 3](img/r3-name.png)
+
+*Real render, firmware today (15.1.2). Real render, prototype KA 5 (round 2). Real render, prototype KA 6 (round 3),
+typing and in 123 mode. The letters sit on one octave, F3..E4, in 32 px cells. SPACE and the marks are on the first two
+black keys. The right end is drawn as itself (◀ ▶, 123, DELETE), and the keys with no job are ticks. The cycling row
+shows S T U V: S typed, T next.*
+
+![FX in round 3](img/r3-fx.png)
+
+*Real render, firmware today (FX held). Real render, prototype KA 5 (round 2). Real render, prototype KA 6 (round 3).
+The effects are in today's octave rows with today's 24 px icons, without the key letters. The mutes are the black keys
+over them: 1..5 over the first row and 6 over the second, where OP6 is on the unit. The separate mute row is gone.*
+
+![GLO in round 3](img/r3-glo.png)
+
+*Real render, firmware today (12.2.2). Real render, prototype KA 5 (round 2). Real render, prototype KA 6 (round 3):
+each track's SOLO under its MUTE, pairs 1..5 in the first octave and pair 6 with ALL FILL TAP in the second. B3 and E4
+have no job and show as ticks.*
+
+![DRUM in round 3](img/r3-drum.png)
+
+*Real render, firmware today (10.1.4). Real render, prototype KA 5 (round 2). Real render, prototype KA 6 (round 3),
+and with a step held (10.1.19). The grid is today's, with the lane names. Under it, a small keyboard at the grid's
+pitch: each step's column is over its key, the lanes' black keys are in the lanes' order (SD blue), and the right end's
+three black keys are the page and ACC. It is not to scale but it is in order, and it costs 20 px.*
+
+![SHIFT in round 3](img/r3-shift.png)
+
+*Real render, prototype KA 5 (round 2). Real render, prototype KA 6 (round 3) on NOTES and SONG: the same map, but
+the keys with no SHIFT job are ticks, so the 6 tracks, MENU, COPY, PASTE and DELETE stand out.*
+
+### R3.5 Comparison
+
+The map's height is measured in panel pixels: from the first key to the last, plus whatever the map displaced.
+
+| Screen | | Today | Round 2 | Round 3 |
+|---|---|---|---|---|
+| **EDIT SET** | map height | 104 px + sound row | 125 px, **no sound row** | **82 px + sound row** (rows) / 72 px + sound row (tap again) |
+| | keys with a job | 15 | 24 | 15 (rows) / 7 (tap again) |
+| | findability | poor (4 a row: no key shape) | fair (fold at 8) | **good** (octave rows) |
+| | speed | 1 tap | 1 tap | 1 tap (rows) / up to 3 (tap again) |
+| **NAME** | map height | 86 px | 102 px | **78 px** |
+| | keys with a job | 27 | 19 | **13** |
+| | findability | poor (no key names) | fair | **good** (one octave + the right end) |
+| | speed | 1.5 taps a letter | 1.5 | 2.4 |
+| **FX** | map height | ~124 px | 125 px | 128 px |
+| | icons | 24 px | 16 px | **24 px** |
+| | findability | fair (letters) | fair (fold at 8) | **good** (octave rows, mutes on their keys) |
+| **GLO SET** | map height | ~124 px | 125 px | 132 px |
+| | findability | fair | fair | **good** (pairs in octave rows) |
+| **DRUM grid** | lane names | yes | **no** | **yes** |
+| | step ↔ key | no | yes (to scale) | **yes** (in order, at the grid's pitch) |
+| | map height | 128 px (grid only) | ~138 px | 132 px |
+| **SHIFT** | keys row | none | 44 px | 44 px, only the jobs drawn |
+
+Learning: round 3 has one rule to learn ("a row is an octave, the right end is fixed"), against two shapes in round 2.
+Cost: octave rows replace K2 in the widget (`ka_span`, about the same code). Tap again in NAME is today's engine with
+other groups.
+
+### R3.6 Recommendation (round 3)
+
+This replaces the size table in section 7. The master map (R2.2), SHIFT (R2.3) and the LEDs (R2.5) stay.
+
+| Screen | Round 3 |
+|---|---|
+| NAME | **one octave with tap again** (7 letter keys), SPACE and marks on OP1 OP2, the right end |
+| EDIT SET | **two octave rows, all engines, one tap** (KA_EDIT_ROWS), the sound row back. Tap again only if the owner wants one octave everywhere |
+| FX, GLO, SEQ TOOLS, PERFORM scenes | **octave rows**; the black keys' jobs over their row; no separate mute row |
+| DRUM grid | **today's grid + a keyboard at its pitch** under it (round 3's KA 6) |
+| REC SET, SEL SET | one octave row (REC: 3 keys + DELETE on the right end; SEL: the 12 notes) |
+| SHIFT | D2's panel + the strip with **only the jobs drawn** |
+
+**Rules added to section 4:**
+1. Fold at F: 7 white keys a row, one octave a row.
+2. Draw only keys with a job. Ticks for the rest; no black row without a job.
+3. No printed-label row. A label is used as a word only where the job is the label (track *n* on OP*n*).
+4. Tap again only for choices, never for keys you play.
+5. The LEDs light only the keys with a job (R2.5), so the screen and the unit show the same few keys.
+
+**What is dropped from round 2:** K2's fold after 8 keys, the label row, and drawing all 27 keys on every map. EDIT's
+black-key jobs (operators, glide, mono / poly) go too: EDIT is the engine change. MONO / POLY are then the arrows
+everywhere, which closes R2-1. Skiff #62's wish (OP1..OP6 pick the operator, as on stock) then belongs on FM6's
+own sound pages, where the keys play notes: that needs its own design.
+
+### R3.7 Open questions (round 3)
+
+- **R3-1. NAME's groups:** 7 groups on one octave (ABCD EFG HIJK LMN OPQR STUV WXYZ), or the phone's 8 (ABC .. WXYZ)
+  on F3..F4, which a phone user already knows?
+- **R3-2. EDIT:** all engines in two rows (recommended), or tap again in one octave with families? If families, which
+  ones?
+- **R3-3. The DRUM grid's keyboard is in order but not to scale** (12 px a key, while the strip in round 2 was 15 px, the screen's full width). Is that
+  readable, or should the grid go to 15 px columns (round 2) and lose the lane names?
+- **R3-4. The printed labels on screen:** drop them (recommended), or keep them only on SHIFT's keys?
+- **R3-5. With HINTS OFF,** should maps shrink to content only (LEDs and habit do the rest)?
+- **R3-6. SHIFT on NOTES** lost "KEYS / PICK" and "KEYS + REC / WRITE" in round 2. Put them back as a line, or are they
+  known by then?
+- **R3-7. Press to preview** for INIT, CLEAR and DELETE (press shows what it will do, release does it): worth it?
+
+### R3.8 Plan changes
+
+| Where | What | Effort |
+|---|---|---|
+| `ui_keys.c` | `ka_span` (octave rows, any pitch), `ka_tick`, `ka_end` (the right end), `ka_strip_at` (a strip at a grid's pitch) replace `ka_halves` and `ka_print` | same as K2: 1 day |
+| `ui_name.c` | tap-again groups on 7 keys (`NM_ABC`, `nm_group`, `nm_key`); the cycling row as today | 0.5 day |
+| `ui_layer.c` `layer_edit` | two octave rows, the sound row kept | 0.25 day |
+| `ui_layer.c` `layer_fx`, `layer_glo`, `layer_seq`, `layer_perf` | octave rows; mutes on the black keys over their row | 1.5 days |
+| `ui_graph.c` `graph_grid` | today's grid, rows 14 px, the keyboard at 12 px under it | 0.5 day |
+| `ui_layer.c` `draw_shift` | ticks for keys with no job | in round 2's 1 day |
+
+About **the same total as round 2**, because octave rows replace K2 rather than adding to it. Tests: NAME's key tests
+(`tests/ui_test.c` 2681-2740) change for the new groups; `ui_golden.txt` is regenerated; a test that a map never draws
+a black row with no job.
+
 ## 6. Comparison
 
 | | Today | K1 strip | K2 halves | K3 zoom | K4 named |
@@ -658,6 +884,9 @@ maps.
 | Cost | — | widget 1 d + ½ d a screen | widget 1 d + ½ d a screen | +½ d | ½ d |
 
 ## 7. Recommendation
+
+> **Round 3 replaces the size table below** with octave rows (R3.6). The rules, the master map, SHIFT and the LEDs
+> stay.
 
 **Build one "key map" widget (`ui_keys.c`) with three sizes, and four rules.**
 
@@ -805,7 +1034,7 @@ About **4.5 days more**. The MENU and SHIFT + EDIT fix alone is about 1 day.
    the cards" idea), so the strip keeps 30 px.
 
 **Applying the prototype.** `git apply research/07-firmware/design/key-actions/patches/key-actions.patch`, then
-`python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4 5`. The patch is against ux/research at
+`python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4 5 6`. The patch is against ux/research at
 deb6eeb. It **includes D2's patch** (the SHIFT map renders build on it), so KA=0 is today's firmware except the SHIFT
 map. It is a prototype: no LEDs, no input changes (GLO's move is drawn only), no tests.
 
@@ -871,18 +1100,20 @@ The SMK-37 already stands its 16 pads (2 rows of 8) in for the FM-1's 16 white k
 | [tools/render.py](tools/render.py) | builds `tests/ui_render.c` with `-DKA=n` (and extra `-D` flags after `--`) and renders every screen to `build/ka/k<n>/ppm/` |
 | [tools/make_sheets.sh](tools/make_sheets.sh) | the PNG sheets in img/ from those renders |
 | [tools/sheet.py](tools/sheet.py) | lays renders side by side at 2x, no Pillow (from the SHIFT document, `DIR:ID` relative to the first folder) |
-| [tools/drawings.py](tools/drawings.py) | the SVG drawings (two from round 1, four from round 2) |
+| [tools/drawings.py](tools/drawings.py) | the SVG drawings (two from round 1, four from round 2, three from round 3) |
 | img/today-*.png | real renders, firmware today |
 | img/*-concepts.png | real renders, prototype (first column of each: today) |
 | img/r2-*.png | round 2: real renders, today, round 1 and KA 5 side by side |
+| img/r3-*.png | round 3: real renders, today, round 2 and KA 6 side by side |
 | img/drawing-*.svg | drawings |
 
 **Steps:**
 1. `build/gen` must exist: copy it from the main checkout if the worktree lacks it (the generators need Pillow).
 2. `python3 tools/screens/library.py` renders today's screens to `build/screens/ppm` (used for today's SHIFT map).
 3. `git apply research/07-firmware/design/key-actions/patches/key-actions.patch`
-4. `python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4 5` and
-   `python3 research/07-firmware/design/key-actions/tools/render.py 2 -- -DKA_GLO_MOVE=1`
+4. `python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4 5 6`,
+   `python3 research/07-firmware/design/key-actions/tools/render.py 2 -- -DKA_GLO_MOVE=1` and
+   `python3 research/07-firmware/design/key-actions/tools/render.py 6 -- -DKA_EDIT_ROWS=1`
 5. `sh research/07-firmware/design/key-actions/tools/make_sheets.sh`
 6. `git checkout -- firmware && rm firmware/src/ui_keys.c` to restore the firmware.
 7. `python3 research/07-firmware/design/key-actions/tools/drawings.py research/07-firmware/design/key-actions/img`
@@ -892,3 +1123,5 @@ Not done in this version:
 - SEQ TOOLS, REC SET (in KA 5) and PERFORM were not prototyped; the recommendation applies K2 / K1 and the master map
   to them by analogy. EDIT SET is prototyped in KA 5 only.
 - No SMK-37 renders.
+- Round 3 (KA 6) draws only: tap again in NAME and EDIT is drawn from today's state, not wired; SEQ TOOLS, REC,
+  SEL and PERFORM in octave rows were not rendered.

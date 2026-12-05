@@ -45,7 +45,7 @@
 <text x="690" y="142" fill="#999" font-size="11" font-family="Menlo,monospace">PHASE loads; again: TRIO</text>
 <text x="20" y="200" fill="#ddd" font-size="12" font-family="Menlo,monospace">Good: 7 keys instead of 16 (NAME) or 15 (EDIT); the map is one octave, always in the same place.</text>
 <text x="20" y="224" fill="#ddd" font-size="12" font-family="Menlo,monospace">Good: the choices of the key show on screen while cycling (today's NAME does this already).</text>
-<text x="20" y="248" fill="#ddd" font-size="12" font-family="Menlo,monospace">Cost: more taps (NAME: about 2 a letter, not 1.5); two letters on one key: wait 0.8 s or ▶.</text>
+<text x="20" y="248" fill="#ddd" font-size="12" font-family="Menlo,monospace">Cost: more taps (NAME: 2.4 a letter on average, today 1.5); two letters on one key: wait 0.8 s or ▶.</text>
 <text x="20" y="272" fill="#ddd" font-size="12" font-family="Menlo,monospace">Cost: in EDIT every tap loads an engine (you hear it; OCT- undoes, as today).</text>
 <text x="20" y="296" fill="#ddd" font-size="12" font-family="Menlo,monospace">Never for live keys: FX, the DRUM grid, GLO, PERFORM need one key, one job, at once.</text>
 </svg>

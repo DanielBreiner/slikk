@@ -394,7 +394,7 @@ def tap_again():
     s.append(step(680, 60, 'EDIT: tap ANLG key', [('ANL', 'idle'), ('PHS', 'typed'), ('TRI', 'next')], 'PHASE loads; again: TRIO'))
     rows = ['Good: 7 keys instead of 16 (NAME) or 15 (EDIT); the map is one octave, always in the same place.',
             'Good: the choices of the key show on screen while cycling (today\'s NAME does this already).',
-            'Cost: more taps (NAME: about 2 a letter, not 1.5); two letters on one key: wait 0.8 s or ▶.',
+            'Cost: more taps (NAME: 2.4 a letter on average, today 1.5); two letters on one key: wait 0.8 s or ▶.',
             'Cost: in EDIT every tap loads an engine (you hear it; OCT- undoes, as today).',
             'Never for live keys: FX, the DRUM grid, GLO, PERFORM need one key, one job, at once.']
     y = 200
