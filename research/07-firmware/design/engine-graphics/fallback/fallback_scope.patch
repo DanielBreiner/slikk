@@ -1,0 +1,101 @@
+diff --git a/firmware/src/ui_graph.c b/firmware/src/ui_graph.c
+index 6a13321..59eec37 100644
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -1328,7 +1328,8 @@ static uint32_t graph_signature(void)
+                                                       * names): on a change */
+         return ui.home_scope ? h ^ (ui.frame / 2u) : home_sig();
+     h ^= (uint32_t)pg->graph * 131u + TSEL->eng_req + song.sel * 7777u + ui.page * 1291u;
+-    if ((pg->graph == GR_NONE && !analog_page(pg, t)) || pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope; (#21)
++    if ((pg->graph == GR_NONE && pg->scope != SC_ENGINE) || pg->graph == GR_SMIX) h ^= ui.frame / 2u;
++    if (pg->scope == SC_ENGINE) h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 40961u + last_note * 769u;   /* (prototype) */   /* the scope; (#21)
+                                                       * SAMPLES' waveform as EDIT's */
+     for (i = 0; i < P_COUNT; i++)
+         h = (h ^ (uint32_t)t->p[i]) * 16777619u;
+@@ -2699,6 +2700,7 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
+             else if ((pg->scope == SC_ENGINE || pg->id[0] == P_FM1_LEVEL) && t->eng_req % NENGINES == ENGI_DIGITAL)
+                 { cv_oy = 0; graph_fm(t, c); }       /* (OP LEVEL too: the levels on the chart) */
+ #endif
++            else if (pg->scope == SC_ENGINE) { cv_oy = 0; graph_eng_scope(t, c); }   /* (prototype: the shared fallback) */
+             else { cv_oy = 0; graph_scope(); }   /* (it centres itself in the canvas) */
+             break;
+         }
+diff --git a/firmware/src/ui_pgraph.c b/firmware/src/ui_pgraph.c
+index bd1d905..1fe698d 100644
+--- a/firmware/src/ui_pgraph.c
++++ b/firmware/src/ui_pgraph.c
+@@ -560,3 +560,74 @@ static void graph_arp(const track_t *t, uint16_t c)
+         }
+     }
+ }
++
++/* (design prototype: the shared fallback) any engine's EDIT page: the note as the engine renders it, offline, on a
++ * voice of the graph's own (the last note played, full level, no modulation, the ADSR left out): above, its first
++ * 200 ms (min / max a column); below, 3 cycles from 100 ms in; the knob just turned named top left in ACCENT */
++static void graph_eng_scope(const track_t *t, uint16_t c)
++{
++    const engine_t *e = ENGINES[t->eng_req % NENGINES];
++    static int16_t lo[216], hi[216], cy[216];
++    int32_t buf[CTL], pk = 1, x, py = 0, n = 8820, z0 = 4410, per, zn;
++    uint32_t i, j, note = last_note ? last_note : 60u;
++    voice_t v;
++    vmod_t m;
++    char b[32], val[12];
++    const char *u;
++    memset(&v, 0, sizeof v);
++    memset(&m, 0, sizeof m);
++    v.note = (uint8_t)note;
++    v.active = 1;
++    v.pitch_cur = (int32_t)note * 16;
++    m.pitch16 = (int32_t)note * 16;
++    m.inc = pitch_inc((uint32_t)clamp(m.pitch16, 0, 2047));
++    m.amp0 = m.amp1 = 32767;
++    m.shape = 64 << 8;
++    m.envq15 = 32767;
++    per = (int32_t)(0xFFFFFFFFu / (m.inc ? m.inc : 1u));   /* (samples a cycle) */
++    zn = per * 3 > 216 * 8 ? 216 * 8 : per * 3 < 40 ? 40 : per * 3;
++    for (i = 0; i < 216u; i++)
++        lo[i] = hi[i] = cy[i] = 0;
++    if (e->note_on)
++        e->note_on((track_t *)t, &v);
++    for (i = 0; i < (uint32_t)(z0 + zn > n ? z0 + zn : n); i += CTL) {
++        for (j = 0; j < CTL; j++)
++            buf[j] = 0;
++        e->render((track_t *)t, &v, buf, CTL, &m);
++        for (j = 0; j < CTL; j++) {
++            int32_t s = clamp(buf[j], -32767, 32767), k = (int32_t)(i + j);
++            if (k < n) {
++                int32_t col = k * 216 / n;
++                lo[col] = (int16_t)(s < lo[col] ? s : lo[col]);
++                hi[col] = (int16_t)(s > hi[col] ? s : hi[col]);
++                pk = s > pk ? s : -s > pk ? -s : pk;
++            }
++            if (k >= z0 && k < z0 + zn)
++                cy[(k - z0) * 216 / zn] = (int16_t)s;
++        }
++    }
++    pg_hline(12, 228, 52, T_LINE);
++    for (x = 0; x < 216; x++)
++        cv_line(12 + x, 52 - hi[x] * 28 / pk, 12 + x, 52 - lo[x] * 28 / pk, ux_mix(c, T_SURF, 70));
++    cv_rect(12 + 108, 22, 1, 61, T_DIM);             /* (where the cycles below are from) */
++    pg_hline(12, 228, 106, T_LINE);
++    for (x = 0; x < 216; x++) {
++        int32_t y = 106 - cy[x] * 20 / pk;
++        if (x)
++            cv_line_t(12 + x - 1, py, 12 + x, y, c, 2);
++        py = y;
++    }
++    if (ui.hot_t) {                                  /* the knob just turned, in words */
++        uint32_t id = cur_page()->id[ui.hot_col & 3u];
++        const param_desc_t *d = track_desc(t, id);
++        param_format(d, t->p[id], val, &u);
++        str_cpy(b, d->label, 10);
++        str_cpy(b + str_len(b), " ", 2);
++        str_cpy(b + str_len(b), val, 10);
++        if (u && *u) { str_cpy(b + str_len(b), " ", 2); str_cpy(b + str_len(b), u, 5); }
++        pg_text(12, 16, b, T_ACCENT);
++    } else
++        pg_text(12, 16, "THE NOTE, 200 MS", T_MID);
++    pg_text(12, 135, "3 CYCLES", T_DIM);
++    pg_text_r(228, 16, N_NOTE[note % 12u], T_DIM);
++}

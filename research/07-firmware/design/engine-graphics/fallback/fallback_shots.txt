@@ -1,0 +1,13 @@
+# the shared fallback (graph_eng_scope) on each engine's EDIT 1 (and two hot knobs on PHASE)
+fb_phase 2 EDIT_1 -1
+fb_phase_dcw 2 EDIT_1 2 E2=110
+fb_lofi 3 EDIT_1 2 note=48
+fb_trio 6 EDIT_1 -1 note=48
+fb_grain 8 EDIT_1 -1
+fb_phys 9 EDIT_1 2
+fb_drum 10 EDIT_1 -1 note=36
+fb_noise 11 EDIT_1 1
+fb_slice 13 EDIT_1 -1
+fb_drum_x 14 EDIT_1 3 note=36
+fb_voice 5 EDIT_1 0
+fb_phase_e2 2 EDIT_2 3 E7=90
