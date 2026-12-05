@@ -1,4 +1,4 @@
-# The keys as buttons: drawing them where they are (design, first version, rounds 2 and 3, 2026-12-05)
+# The keys as buttons: drawing them where they are (design, first version, rounds 2 to 4, 2026-12-05)
 
 A new pattern for every screen where the piano keys act as buttons. The owner's request: *"Right now it is not
 clear at all which key does what: the screen just says 'C' or 'F' and you have to find the key yourself. The worst
@@ -34,10 +34,14 @@ section (section 11).
   the same shape; draw only the keys with a job; drop the printed-label row; **tap again** (T9) for NAME's letters;
   EDIT shows all 14 engines in two octave rows with its sound row back; the DRUM grid keeps its lane names with a
   keyboard at the grid's own pitch under it. This replaces round 1's sizes and K2.
+- **Round 4** (section R4, the owner's notes per screen): NAME is a **phone keypad** on three groups of three keys;
+  EDIT and REC are **keys over lists** (tap again down the list); speakers and numbers are back on every MUTE and
+  SOLO; the **printed labels** are on every map in a 3 x 5 pixel font; the DRUM grid is round 2's strip with the lane
+  names. **Before / after of every changed screen: [compare/](compare/README.md).**
 
 Contents: [1 Today](#1-today-where-the-keys-are-buttons) · [2 Problems](#2-the-problems) ·
 [3 How it is used](#3-how-it-is-used) · [4 Rules for every design](#4-rules-for-every-design) ·
-[5 Concepts](#5-the-concepts) · [R2 Round 2](#r2-round-2-the-owners-feedback) · [R3 Round 3](#r3-round-3-show-more-with-less) · [6 Comparison](#6-comparison) · [7 Recommendation](#7-recommendation) ·
+[5 Concepts](#5-the-concepts) · [R2 Round 2](#r2-round-2-the-owners-feedback) · [R3 Round 3](#r3-round-3-show-more-with-less) · [R4 Round 4](#r4-round-4-the-owners-notes-per-screen) · [Before / after](compare/README.md) · [6 Comparison](#6-comparison) · [7 Recommendation](#7-recommendation) ·
 [8 Open questions](#8-open-questions-for-the-owner) · [9 Implementation](#9-implementation-plan) ·
 [10 Bugs found](#10-bugs-and-oddities-found-on-the-way) · [11 SMK-37](#11-the-smk-37-an-afterthought) ·
 [12 Files](#12-files-and-how-to-reproduce)
@@ -46,7 +50,7 @@ Contents: [1 Today](#1-today-where-the-keys-are-buttons) · [2 Problems](#2-the-
 - **Real render, firmware today:** the screen library's renderer (`tests/ui_render.c`) on the code as it is (ux/research
   at deb6eeb). Shown at 2x.
 - **Real render, prototype:** the same renderer with [patches/key-actions.patch](patches/key-actions.patch) applied,
-  compiled with `-DKA=1..6` to pick the concept (5 = round 2, 6 = round 3). These are the real fonts, colours and pixels of the 240x240 screen.
+  compiled with `-DKA=1..7` to pick the concept (5 = round 2, 6 = round 3, 7 = round 4). These are the real fonts, colours and pixels of the 240x240 screen.
 - **Drawing:** an SVG made by hand (from code, [tools/drawings.py](tools/drawings.py)). It explains an idea. It is not a
   screen.
 
@@ -863,6 +867,142 @@ About **the same total as round 2**, because octave rows replace K2 rather than 
 (`tests/ui_test.c` 2681-2740) change for the new groups; `ui_golden.txt` is regenerated; a test that a map never draws
 a black row with no job.
 
+## R4. Round 4: the owner's notes per screen
+
+The owner said "We're getting there" and gave a note for each screen. The prototype is **KA 7** (`-DKA=7`). Every
+screen the design changes is shown before and after in **[compare/](compare/README.md)**.
+
+**In short.**
+- **EDIT:** the engines are a list again, close to today's grid. Each of five keys carries a column of engines; tap
+  again to move down the column.
+- **NAME:** a phone keypad, used as it is. Keys 1..9 sit on three groups of three white keys, one key left out between
+  the groups. The right end holds the cursor, 123, SPACE and DELETE.
+- **FX and GLO:** the speakers and the track numbers are back on every MUTE and SOLO. The colour never stands alone.
+- **The printed labels are on every map, at low cost:** a 3 x 5 pixel font, 7 px a row, over every black key. A key
+  with a job has a MID label; a key without one has a faint label.
+- **DRUM:** round 2's strip, which the owner liked, with today's lane names at the left. The grid moves to 14 px a
+  step so both fit.
+- **SEL, REC SET and SEQ TOOLS** are now prototyped too. REC is keys over lists, like EDIT.
+- **SHIFT:** rendered on the busy pages, with the labels over its keys. It gets its own design round later.
+
+### R4.1 EDIT: keys over their lists
+
+![EDIT in round 4](img/r4-edit.png)
+
+*Real render, firmware today (12.4.1). Real render, prototype KA 6 with rows (round 3). Real render, prototype KA 7
+(round 4), peek and on an FM6 track.*
+- **Layout:** five columns, one per key: F3 G3 A3, then a gap, then C4 D4. These are the same groups of three as NAME.
+  Each column lists its engines with icon and name, as today's grid does. The bar over a column is its key, accent
+  when the current engine is in that column.
+- **Tap again:** moves down the column. The current engine is accent; the next one has blue text ("WHEEL" under FM6).
+- **INIT** goes to G5, the right end's DELETE key. The sound row ("05 ACID") stays.
+- **Groups of three** are placeholders: ANLG PHAS TRIO · FM6 WHEL VOCL · SMPL SLCE GRAN · PHYS LOFI NOIS · DRUM DRMX
+  (R4-1).
+
+### R4.2 NAME: the phone keypad
+
+![NAME as a phone keypad](img/drawing-phone.svg)
+
+*Drawing. Keys 1..9 on three groups of three white keys (F G A, C D E, G A B) and the right end.*
+
+![NAME in round 4](img/r4-name.png)
+
+*Real render, firmware today (15.1.2). Real render, prototype KA 6 (round 3). Real render, prototype KA 7 (round 4),
+typing and in 123 mode.*
+- **Keypad:** the screen shows the phone's 3 x 3, digit and letters on each key: 1 -._/, 2 ABC .. 9 WXYZ. The cycling
+  row stays (P Q R **S**).
+- **Not a copy of the keyboard:** the keypad does not try to look like the keyboard. Only the right end is drawn as
+  keys: MONO / POLY = ◀ ▶, the unlabelled key = 123 / ABC, F5 = SPACE (a phone's 0), G5 = DELETE.
+- **123 mode:** one tap, one digit. 1..9 are on the keypad and 0 is on F5.
+- **Lost:** "#" and "+" are no longer on a key (KNOB 2 still sets them) (R4-2).
+- **Speed:** a phone's groups take 2.2 taps a letter (today 1.5, round 3 2.4). Phone users already know where each
+  letter is.
+
+### R4.3 FX and GLO: icons and numbers back, labels everywhere
+
+![FX in round 4](img/r4-fx.png)
+
+*Real render, firmware today (FX held). Real render, prototype KA 6 (round 3). Real render, prototype KA 7 (round 4).*
+
+![GLO in round 4](img/r4-glo.png)
+
+*Real render, firmware today (12.2.2). Real render, prototype KA 6 (round 3). Real render, prototype KA 7 (round 4).*
+- **Mutes:** every MUTE shows the speaker beside the track's number, in the track's colour. Short cells now put the
+  icon beside the word (`ka_side`).
+- **Solos:** every SOLO shows the track's number big over the word (`ka_num`). A colour-blind player reads "3 SOLO",
+  not "the orange one".
+- **GLO:** ALL, FILL and TAP keep their icons.
+- **Printed labels:** OP1 .. POLY in a 3 x 5 pixel font (`ka_micro`), one 7 px row over each octave row. Round 2's
+  label row cost 11 px. Labels over keys with no job are faint, so they still serve as landmarks.
+
+### R4.4 DRUM: round 2's strip with the names
+
+![DRUM in round 4](img/r4-drum.png)
+
+*Real render, firmware today (10.1.4). Real render, prototype KA 5 (round 2), the owner's favourite. Real render,
+prototype KA 6 (round 3). Real render, prototype KA 7 (round 4).*
+- **What it keeps:** round 2's strip, with the lane names on the black keys and the arrows and ACC at the right end.
+- **What it adds:** round 3's lane names at the left (16 px).
+- **The cost:** 14 px a step instead of 15. The strip is drawn at 14 px too, so the column over a key stays exact.
+- **Dropped:** the beat numbers on the white keys. They do not fit 13 px, and the grid's brighter dots already mark
+  the beats.
+
+### R4.5 SHIFT on the busy pages
+
+![SHIFT in round 4](img/r4-shift.png)
+
+*Real render, prototype KA 7 on NOTES, SONG, FEEL and ARP.*
+
+The same map on every page. The labels sit over the keys, and the keys with no job are ticks. More pages are in
+[compare/](compare/README.md). This is a draft: SHIFT gets its own round.
+
+### R4.6 The other screens: SEL, REC, SEQ TOOLS
+
+![SEL, REC, SEQ TOOLS in round 4](img/r4-more.png)
+
+*Real render, prototype KA 7: SEL SET, REC SET, SEQ TOOLS, SEQ TOOLS on a DRUM track.*
+- **SEL:** one octave of note names (the 12 notes). The root is accent, and the scale's notes are blue. The scale's
+  tiles go: KNOB 2's card shows the scale.
+- **REC:** three keys over their value lists, like EDIT. Tap again for the next value, as today. CLEAR moves to G5,
+  held.
+- **SEQ TOOLS:** octave rows with the labels. On a DRUM track the lanes are on their black keys. CLEAR stays on F3 in
+  the prototype; the master map would move it to G5 (R4-4).
+
+### R4.7 Recommendation (round 4)
+
+This updates R3.6.
+
+| Screen | Round 4 |
+|---|---|
+| NAME | **the phone keypad**: 9 keys in three groups of three, the right end (◀ ▶, 123, SPACE, DELETE) |
+| EDIT SET | **keys over lists**: five keys, tap again down each column, INIT on G5, the sound row |
+| REC SET | keys over lists, CLEAR on G5 held |
+| FX, GLO, SEQ TOOLS | octave rows; speakers and numbers on every MUTE and SOLO |
+| SEL SET | one octave of note names |
+| DRUM grid | round 2's strip at 14 px, with the lane names at the left |
+| PERFORM, NOTES, SLICES | unchanged |
+| SHIFT | D2's panel + the strip with labels (its own round later) |
+
+**Rules (added to R3.6):**
+1. **Groups of three keys, one left out between groups,** when a screen has choices rather than live keys (NAME, EDIT,
+   REC): a key carries a list, and tap again moves down it.
+2. **Never colour alone:** every track's cell carries its number.
+3. **The printed labels on every map,** in the 3 x 5 font. Faint over keys with no job, MID over keys with one.
+
+### R4.8 Open questions (round 4)
+
+- **R4-1. EDIT's groups of three:** which engines go together? The prototype's groups are placeholders.
+- **R4-2. NAME:** symbols on key 1, as on a phone (prototype), or on the right end as the owner suggested? "#" and "+"
+  have no key now.
+- **R4-3. DRUM:** is 14 px a step (one less than the full width) fine for the owner's eye?
+- **R4-4. SEQ TOOLS CLEAR:** move it to G5, as the master map says, or keep it on F3, where it is today?
+- **R4-5. The 3 x 5 font:** is it readable on the unit? It is at the limit of a 240 px screen, and should be checked
+  on hardware.
+
+**Plan changes:** `ka_micro` (the 3 x 5 font, 16 glyphs), `ka_side` and `ka_num` in `ka_cell`. A "keys over lists"
+helper for EDIT and REC (0.5 day). NAME's groups (`NM_ABC` → the phone's) and its key places. The DRUM grid's x offset
+and pitch. About **1.5 days more** than round 3.
+
 ## 6. Comparison
 
 | | Today | K1 strip | K2 halves | K3 zoom | K4 named |
@@ -885,8 +1025,8 @@ a black row with no job.
 
 ## 7. Recommendation
 
-> **Round 3 replaces the size table below** with octave rows (R3.6). The rules, the master map, SHIFT and the LEDs
-> stay.
+> **Round 3 replaces the size table below** with octave rows (R3.6), and **round 4 updates it again (R4.7)**. The
+> rules, the master map, SHIFT and the LEDs stay.
 
 **Build one "key map" widget (`ui_keys.c`) with three sizes, and four rules.**
 
@@ -1034,7 +1174,7 @@ About **4.5 days more**. The MENU and SHIFT + EDIT fix alone is about 1 day.
    the cards" idea), so the strip keeps 30 px.
 
 **Applying the prototype.** `git apply research/07-firmware/design/key-actions/patches/key-actions.patch`, then
-`python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4 5 6`. The patch is against ux/research at
+`python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4 5 6 7`. The patch is against ux/research at
 deb6eeb. It **includes D2's patch** (the SHIFT map renders build on it), so KA=0 is today's firmware except the SHIFT
 map. It is a prototype: no LEDs, no input changes (GLO's move is drawn only), no tests.
 
@@ -1100,18 +1240,20 @@ The SMK-37 already stands its 16 pads (2 rows of 8) in for the FM-1's 16 white k
 | [tools/render.py](tools/render.py) | builds `tests/ui_render.c` with `-DKA=n` (and extra `-D` flags after `--`) and renders every screen to `build/ka/k<n>/ppm/` |
 | [tools/make_sheets.sh](tools/make_sheets.sh) | the PNG sheets in img/ from those renders |
 | [tools/sheet.py](tools/sheet.py) | lays renders side by side at 2x, no Pillow (from the SHIFT document, `DIR:ID` relative to the first folder) |
-| [tools/drawings.py](tools/drawings.py) | the SVG drawings (two from round 1, four from round 2, three from round 3) |
+| [tools/drawings.py](tools/drawings.py) | the SVG drawings (two from round 1, four from round 2, three from round 3, one from round 4) |
 | img/today-*.png | real renders, firmware today |
 | img/*-concepts.png | real renders, prototype (first column of each: today) |
 | img/r2-*.png | round 2: real renders, today, round 1 and KA 5 side by side |
 | img/r3-*.png | round 3: real renders, today, round 2 and KA 6 side by side |
+| img/r4-*.png | round 4: real renders, today, earlier rounds and KA 7 side by side |
+| [compare/](compare/README.md) | before (today) / after (KA 7) of every changed screen; images in compare/img/ |
 | img/drawing-*.svg | drawings |
 
 **Steps:**
 1. `build/gen` must exist: copy it from the main checkout if the worktree lacks it (the generators need Pillow).
 2. `python3 tools/screens/library.py` renders today's screens to `build/screens/ppm` (used for today's SHIFT map).
 3. `git apply research/07-firmware/design/key-actions/patches/key-actions.patch`
-4. `python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4 5 6`,
+4. `python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4 5 6 7`,
    `python3 research/07-firmware/design/key-actions/tools/render.py 2 -- -DKA_GLO_MOVE=1` and
    `python3 research/07-firmware/design/key-actions/tools/render.py 6 -- -DKA_EDIT_ROWS=1`
 5. `sh research/07-firmware/design/key-actions/tools/make_sheets.sh`
