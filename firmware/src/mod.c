@@ -357,7 +357,7 @@ static __attribute__((noinline)) void mod_midi(track_t *t, uint32_t st, uint32_t
     }
 }
 
-/* the name of destination value v for track t (UI, <= 5 characters): E1..E8 by the engine's labels (of the
+/* the name of destination value v for track t (UI, <= 9 characters, as an engine's labels): E1..E8 by the engine's labels (of the
  * engine the UI shows), "E5" for a parameter the engine does not use */
 static const char *mod_dst_name(const track_t *t, int32_t v)
 {

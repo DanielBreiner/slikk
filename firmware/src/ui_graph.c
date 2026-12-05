@@ -854,7 +854,7 @@ static void graph_duck(const track_t *t, uint16_t c)
  * mod_dead, a slot without source, place or amount) */
 static void graph_mod(const track_t *t, uint16_t c)
 {
-    static const char *const COL[4] = {"PITCH", "CUT", "SHAPE", "AMP"};
+    static const char *const COL[4] = {"PITCH", "CUT", "SHAPE", "AMP"}   /* ((P7) the matrix keeps CUT: CUTOFF meets PITCH */;
     static const uint8_t CX[4] = {84, 124, 166, 208};
     uint32_t k, q;
     char b[16];

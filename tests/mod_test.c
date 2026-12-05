@@ -334,7 +334,7 @@ static void test_math(void)
     mod_end(t);
     check("the engine parameters restored", t->p[P_E0 + k_pw] == 100 && t->p[P_E0 + 1] == 0);
     check("DST names: E1..E8 by the engine's labels", str_eq(mod_dst_name(t, MD_E1 + (int32_t)k_pw), "PW") &&
-                                                          str_eq(mod_dst_name(t, MD_CUT), "CUT"));
+                                                          str_eq(mod_dst_name(t, MD_CUT), "CUTOFF"));
 
     /* per-voice sources on a per-block destination: the latest note-on */
     fresh(0, 0);
