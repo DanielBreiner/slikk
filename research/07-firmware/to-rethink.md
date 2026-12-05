@@ -38,6 +38,10 @@ A thorough rethink of recording's UI and UX is planned. Start from these:
 
 Design document (first version, 2026-12-05): [design/header-position/README.md](design/header-position/README.md).
 
+**Done (2026-12-05): V11**, the owner's pick: four beat pips (the clock's beat, the downbeat flashing) in place of
+"1.2", and the strip on the header's bottom rows showing the selected track's loop when no song plays, as it shows
+the song (commit e7bcd88).
+
 - **"1.2" (bar.beat) isn't intuitive.** It is the selected track's position, 16 steps a bar and 4 a beat. Its meaning
   and its look need a rethink.
 - **A visible beat.** The owner would like the downbeat to flash (the review's P5, "the beat has no mark"). Decide it

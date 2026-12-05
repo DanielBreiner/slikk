@@ -2,7 +2,9 @@
 
 Design document, first version (2026-12-05). Topic from [to-rethink.md](../../to-rethink.md) ("The position in the
 header") and the UI review's P5, "the beat has no mark" ([ui-review-2026-12.md](../../ui-review-2026-12.md)).
-Status: for the owner's review. Nothing in the firmware is changed. The prototype is kept as a patch in this folder.
+Status: **V11 implemented** (2026-12-05, commit e7bcd88; section 7b). Defaults taken for the open questions: the pips
+fill up, the flash is ACCENT on every beat's pip and on all four on the downbeat, no strip while stopped (as the
+song strip), SONG's "BAR 1 OF 8" kept (shortened to "1 OF 8" when tight). The prototype is kept as a patch here.
 
 **Picture labels.** Every picture is one of three kinds:
 - **Real render, firmware today**: the screen library's renderer (`tools/screens/library.py`) on the code as it is.
