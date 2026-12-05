@@ -899,8 +899,10 @@ static void draw_columns(void)
             else
                 pat_num(val, tli.pick - 1u);
             draw_column(1, "PATTERN", val, "", VR_LIVE, -1, ICON_AUTO);
-            reps_txt(val, tli.reps, tli.end, U ? U : 1u);
-            draw_column(2, tli.pick == PAT_REST ? "BARS" : "LENGTH", val, tli.pick == PAT_REST ? "" : "x", VR_LIVE,
+            val[0] = 'x';                                /* ((the review's P11) a repeat count is "X2" everywhere, as
+                                                         * the timeline's tags and the message write it; BARS: a number */
+            reps_txt(val + (tli.pick != PAT_REST), tli.reps, tli.end, U ? U : 1u);
+            draw_column(2, tli.pick == PAT_REST ? "BARS" : "LENGTH", val, "", VR_LIVE,
                         (int32_t)(tli.reps * 1000u / 16u), ICON_AUTO);
             draw_column(3, "PUSHES", tli.all ? "ALL" : "TRACK", "", tli.blk ? VR_WARN : VR_LIVE, tli.all ? 1000 : 0,
                         ICON_AUTO);                      /* (KNOB 4; ALL with tracks mid-pattern: why it can't go in) */
@@ -919,16 +921,17 @@ static void draw_columns(void)
             str_cpy(val, "--", sizeof val);
         draw_column(1, "PATTERN", val, "", v ? VR_LIVE : VR_DIM, v >= SPICK_SOUND ? -1 : v >= SPICK_NEW ? 1000 :
                     v == PAT_REST ? 0 : v ? (int32_t)(v * 1000u / NPAT) : -1, ICON_AUTO);
-        fmt_int(val, (int32_t)r);                        /* ((1.2.1, #12) an empty entry's too: a rest's length) */
+        val[0] = 'x';                                    /* ((P11) "X2", as the tags) */
+        fmt_int(val + 1, (int32_t)r);                    /* ((1.2.1, #12) an empty entry's too: a rest's length) */
         if (r > 16u)                                     /* ((2.0, #44) on CHAIN into the next: below 1x, no gauge */
             draw_column(2, SKIFF_TL ? "LENGTH" : "REPS", "CHAIN", "", VR_LIVE, -1, ICON_AUTO);
         else {
             if (ent_end(k, e)) {                         /* ((fork, LENGTH) its last pass (round) ends early: "1.5" */
                 uint32_t b0, b1;
                 (void)ent_block(k, e, &b0, &b1);
-                reps_txt(val, r, ent_end(k, e), blk_round(k, b0, b1, 0));
+                reps_txt(val + 1, r, ent_end(k, e), blk_round(k, b0, b1, 0));
             }
-            draw_column(2, SKIFF_TL ? "LENGTH" : "REPS", val, "x", VR_LIVE, (int32_t)(r * 1000u / 16u), ICON_AUTO);
+            draw_column(2, SKIFF_TL ? "LENGTH" : "REPS", val, "", VR_LIVE, (int32_t)(r * 1000u / 16u), ICON_AUTO);
         }
         draw_column(3, "SONG", lists.song == SONG_ONCE ? "ONCE" : lists.song ? "ON" : "OFF", "", VR_LIVE,
                     lists.song ? 1000 : 0, ICON_AUTO);   /* ((2.0, #47) OFF ON ONCE) */
