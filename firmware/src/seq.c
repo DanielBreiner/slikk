@@ -176,7 +176,8 @@ static uint32_t key_place(uint32_t k)
         n += (uint32_t)(key_black(i) == key_black(k));
     return n;
 }
-enum { GK_ACC = NLANE, GK_PGDN, GK_PGUP };       /* black keys 9..11 on the grid */
+enum { GK_PGDN = NLANE, GK_PGUP, GK_ACC };       /* black keys 9..11 on the grid: MONO POLY the page's arrows, the
+                                                 * unlabelled F#5 ACC (held; design/key-actions R2.2: "for more") */
 
 static uint32_t scale_mask(const track_t *t)
 {

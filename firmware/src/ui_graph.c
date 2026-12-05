@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
+#include "ui_keys.c"                                 /* the keys as buttons, drawn where they are (the maps of NAME, the
+                                                      * layers, the DRUM grid, SHIFT) */
 #ifndef SKIFF_TL
 #define SKIFF_TL 1                                   /* (fork, model C) SEQ > SONG as a timeline */
 #endif
@@ -502,53 +504,65 @@ static void graph_roll(const track_t *t, uint16_t c)
         }
     }
 }
-/* SEQ > NOTES on a DRUM track: the grid, 8 lanes x the 16 steps of the page shown. Lanes by their two-letter
- * names (BD SD CP CH OH TM RS CB; CG CL CY on the other kits). A hit is a rounded square (accented: the
- * accent; a RATCH step's: its 2..4 parts as bars), an empty step a dot (brighter on the beats and on the selected lane); the selected lane is
- * underlaid RAISE, the cursor framed in TEXT; a TEXT bar over the step playing */
+/* SEQ > NOTES on a DRUM track: the grid, 8 lanes x the 16 steps of the page shown, over its keys (design/key-actions
+ * R4: the steps 14 px apart from x 16, each column right over its white key in the strip under it). Lanes by their
+ * two-letter names at the left (BD SD CP CH OH TM RS CB; CG CL CY on the other kits; muted DIM). A hit is a rounded
+ * square (accented: THEME; a RATCH step's: its 2..4 parts as bars; moved by its NUDGE), an empty step a dot
+ * (brighter on the beats and on the selected lane); the selected lane underlaid RAISE, the cursor (the range) framed
+ * in TEXT; a TEXT bar over the step playing; a parameter lock a THEME mark over its step. The strip: the white keys
+ * the page's steps (the selected lane's hits ON; past LEN: none), the black keys 1..8 the lanes (the selected one
+ * HOT, a muted one DIM), MONO POLY the page's arrows, F#5 ACC (HOT while held) */
+#define DG_X0 16                                     /* the names' column, then the steps */
+#define DG_P 14
 static void graph_grid(const track_t *t, uint16_t c)
 {
-    uint32_t l, i, len = (uint32_t)t->p[P_SLEN], base = ui.bank * 16u;
+    uint32_t l, i, len = (uint32_t)t->p[P_SLEN], base = ui.bank * 16u, pages = (len + 15u) / 16u;
     uint64_t locks = motion_lock_steps(trk_index(t));
-    int32_t y0 = 4;
-#define DG_P 16                                      /* ((the relayout) a lane every 16 px, 15 tall; was 14) */
-#define DG_H 15
     for (i = 0; i < 16u && base + i < len; i++)     /* a parameter lock: a mark over the step */
         if ((locks >> (base + i)) & 1u)
-            cv_rect(41 + (int32_t)i * 12, 1, 8, 2, T_THEME);
+            cv_rect(DG_X0 + DG_P * (int32_t)i + 3, 0, 9, 2, T_THEME);
     for (l = 0; l < NLANE; l++) {
-        int32_t y = y0 + 4 + (int32_t)l * DG_P;
+        int32_t y = 4 + (int32_t)l * 12;
         int sel = l == ui.lane;
         uint16_t row = sel ? T_RAISE : T_SURF;
-        if (sel) {
-            GFX_HOOK_ALIGN(0, 0, 240, 0, AL_H | AL_CELLS, "drum lane fill centred");
-            cv_rrect(6, y, 228, DG_H, 3, T_RAISE, T_SURF);   /* (6 .. 234, as a list row; the hits 40 .. 230) */
-        }
-        GFX_HOOK_ALIGN(0, y + 3, 0, y + 13, AL_V, "drum lane label on its hits' line");
-        cv_text_on(10, y + CAP_IN(S, DG_H), &AF_S, drum_lane_abbr(t, l), (drum_mute[trk_index(t)] >> l) & 1u ? T_DIM :   /* ((1.3) muted:
-                                                                                                    * dim) */
-                   sel ? T_ACCENT : T_MID, row);   /* centred, as the hits */
+        if (sel)
+            cv_rrect(0, y - 1, 240, 12, 2, T_RAISE, T_SURF);
+        GFX_HOOK_ALIGN(0, y, 0, y + 10, AL_V, "drum lane label on its hits' line");
+        cv_text_on(3, y + CAP_IN(S, 10), &AF_S, drum_lane_abbr(t, l), (drum_mute[trk_index(t)] >> l) & 1u ? T_DIM :
+                   sel ? T_ACCENT : T_MID, row);   /* ((1.3) muted: dim) */
         for (i = 0; i < 16u && base + i < len; i++) {
             const step_t *st = &t->step[base + i];
             uint32_t b = 1u << l;
-            int32_t x = 40 + (int32_t)i * 12, hx = clamp(x + st->nudge * 12 / 64, 40, 220);   /* ((Skiff) its NUDGE) */
+            int32_t x = DG_X0 + DG_P * (int32_t)i + 2,
+                    hx = clamp(x + st->nudge * DG_P / 64, DG_X0 + 2, DG_X0 + DG_P * 15 + 2);   /* ((Skiff) its NUDGE) */
             if ((step_lanes(st) & b) && step_ratchet(st) > 1u)
-                pr_split(hx, y + 3, 10, 10, (step_accents(st) & b) ? T_THEME : c, step_ratchet(st));
+                pr_split(hx, y, 10, 10, (step_accents(st) & b) ? T_THEME : c, step_ratchet(st));
             else if (step_lanes(st) & b)
-                cv_rrect(hx, y + 3, 10, 10, 2, (step_accents(st) & b) ? T_THEME : c, row);
+                cv_rrect(hx, y, 10, 10, 2, (step_accents(st) & b) ? T_THEME : c, row);
             else
-                cv_rect(x + 4, y + 7, 2, 2, i % 4u == 0u || sel ? T_MID : T_DIM);
+                cv_rect(x + 4, y + 4, 2, 2, i % 4u == 0u || sel ? T_MID : T_DIM);
         }
         if (sel) {                                     /* the cursor ((2.0) the range): a 1 px frame */
             int32_t a = (int32_t)sel_lo() - (int32_t)base, b = (int32_t)sel_hi() - (int32_t)base;
             a = a < 0 ? 0 : a;
             b = b > 15 ? 15 : b;
             if (a <= b && base + (uint32_t)a < len)
-                cv_frame(39 + a * 12, y + 2, (b - a) * 12 + 12, 12, T_TEXT);
+                cv_frame(DG_X0 + DG_P * a + 1, y - 1, (b - a) * DG_P + 12, 12, T_TEXT);
         }
     }
     if (song.playing && t->seq_idx < len && t->seq_idx / 16u == ui.bank)
-        cv_rect(40 + (int32_t)(t->seq_idx % 16u) * 12, y0 - 1, 10, 3, T_TEXT);
+        cv_rect(DG_X0 + DG_P * (int32_t)(t->seq_idx % 16u) + 2, 101, 10, 2, T_TEXT);
+    ka_clear();
+    for (i = 0; i < 16u; i++)                         /* the white keys: the steps; the selected lane's hits ON */
+        ka_set(ka_white(i), 0, ICON_NONE, base + i >= len ? KS_DEAD :
+               (step_lanes(&t->step[base + i]) >> ui.lane) & 1u ? KS_ON : KS_IDLE);
+    for (l = 0; l < NLANE; l++)                        /* the black keys 1..8: the lanes */
+        ka_set(ka_black(l), drum_lane_abbr(t, l), ICON_NONE,
+               l == ui.lane ? KS_HOT : (drum_mute[trk_index(t)] >> l) & 1u ? KS_DIM : KS_IDLE);
+    ka_set(ka_black(GK_ACC), 0, ICON_ACCENT, black_held(GK_ACC) ? KS_HOT : KS_IDLE);
+    ka_set(ka_black(GK_PGDN), 0, ICON_X_LEFT, pages > 1u ? KS_IDLE : KS_DIM);
+    ka_set(ka_black(GK_PGUP), 0, ICON_X_RIGHT, pages > 1u ? KS_IDLE : KS_DIM);
+    ka_strip_at(DG_X0, DG_P, 105, 20, 11);
 }
 /* SCL: the 12 keys as rounded bars (black keys high, white keys low): in the scale THEME, the root the
  * accent, out of the scale RAISE */
