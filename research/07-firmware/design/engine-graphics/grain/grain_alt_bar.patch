@@ -1,0 +1,256 @@
+diff --git a/firmware/src/ui_graph.c b/firmware/src/ui_graph.c
+index 6a13321..ea09789 100644
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -1430,7 +1430,10 @@ static uint32_t graph_signature(void)
+         h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u;
+     if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6)   /* the patch (PAT's algorithm, levels, FB) */
+         h ^= (fm6_pgen[(t - trk) % NTRK] + 1u) * 2246822519u;
+-    if (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE) h ^= sample_wave.pos * 13u + sample_wave.key;
++    if (pg->scope == SC_ENGINE && (ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE || ENGINES[t->eng_req % NENGINES] == &ENG_GRAIN))
++        h ^= sample_wave.pos * 13u + sample_wave.key;   /* ((proto) GRAIN's too: its source's waveform) */
++    if (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_GRAIN)   /* (proto) the knob just turned */
++        h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u;
+     if (pg->graph == GR_STEPS || step_page(pg->graph) || pg->graph == GR_FEEL) {
+         uint32_t ph = song.playing ? t->seq_idx : 0xFFFFu;
+         if (pg->graph != GR_STEPS && ph / 16u != ui.bank)
+@@ -2690,6 +2693,11 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
+             else if ((pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE &&
+                      sample_wave.ready) graph_sample(c);   /* ((#21) SAMPLES: the sample's) */
+             else if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6) { cv_oy = 0; graph_fm6(t, c); }   /* EDIT 1 and 2 */
++            else if (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_GRAIN) {   /* (proto) GRAIN, SPRAY */
++                cv_oy = 0;
++                if (pg->id[0] == P_E0) graph_grain(t, c);
++                else graph_spray(t, c);
++            }
+             else if (analog_page(pg, t)) {           /* (Skiff U5) ANALOG's OSC and FLT */
+                 cv_oy = 0;
+                 if (pg->id[0] == P_E0) graph_osc(t, c);
+@@ -2720,7 +2728,8 @@ static void draw_graph(void)
+         draw_tracks();
+         return;
+     }
+-    if (!ui.home && (pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE)
++    if (!ui.home && (((pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE) ||
++                     (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_GRAIN)))   /* ((proto) GRAIN) */
+         sample_wave_tick(t);
+     sig = fr.on ? steps_hash(t) + (uint32_t)t->p[P_SLEN] * 7u + (song.playing ? t->seq_idx + 1u : 0u) * 977u + 0xF7EEu
+                 : graph_signature() + (ui.take_t ? take_box.gen * 2654435761u + 0x7A6Bu : 0u);   /* (Skiff: the TAKE box) */
+diff --git a/firmware/src/ui_pgraph.c b/firmware/src/ui_pgraph.c
+index bd1d905..175af69 100644
+--- a/firmware/src/ui_pgraph.c
++++ b/firmware/src/ui_pgraph.c
+@@ -560,3 +560,213 @@ static void graph_arp(const track_t *t, uint16_t c)
+         }
+     }
+ }
++
++/* ---- (design prototype) GRAIN's EDIT pages (eng_grain.c). EDIT 1 GRAIN: the zone's waveform (SAMPLE's, sample_wave),
++ * at POS one grain's Hann window SIZE long (the wave inside it lit: what a grain plays), SPREAD's range under it; below,
++ * a second of the voice's grains as they start (DENSITY a second, SPREAD's jitter, the pool's and the load's caps).
++ * EDIT 2 SPRAY: a cloud of 20 grains (a fixed pick of the engine's random numbers) where they read (across) and at what
++ * pitch (up: PITCH, RANDOM's detune), reversed ones pointing left; SPREAD's range under them; TONE's low-pass in words.
++ * The knob just turned: ACCENT. */
++typedef struct { const smp_zone_t *z; uint32_t len, iv, step, n; } gr_ux_t;
++static void gr_ux(const track_t *t, gr_ux_t *g)
++{
++    const int16_t *p = t->p;
++    int32_t d16;
++    g->z = sample_wave.zone;
++    g->n = g->z ? g->z->n : 0u;
++    g->len = (441u * pow2_q16(p[P_E2] * 8)) >> 16;            /* (gr_spawn: 10 .. 390 ms) */
++    g->iv = (44100u * pow2_q16(-p[P_E3] * 10)) >> 16;         /* (grain_render: 1 .. 98 a second) */
++    d16 = g->z ? (int32_t)last_note * 16 - g->z->root16 + p[P_E4] * 16 : 0;
++    g->step = g->z ? (pow2_q16(clamp(d16, -1536, 576)) >> 8) * (g->z->rate >> 8) : 65536u;
++    g->step = g->step > GR_STEP_MAX ? GR_STEP_MAX : g->step < 256u ? 256u : g->step;
++}
++static uint32_t gr_ux_span(const gr_ux_t *g, uint32_t step)  /* source samples a grain reads (gr_spawn's fit) */
++{
++    uint32_t span = (uint32_t)(((uint64_t)g->len * step) >> 16);
++    return g->n > 3u && span + 3u > g->n ? g->n - 3u : span;
++}
++static int32_t gr_ux_x(const gr_ux_t *g, uint32_t s) { return 12 + (int32_t)(g->n ? (uint64_t)s * 216u / g->n : 0u); }
++/* a Hann bump from x0, w px wide, h high, its foot at y */
++static void pg_bump(int32_t x0, int32_t w, int32_t y, int32_t h, uint16_t col, int32_t thick, int32_t xmax)
++{
++    int32_t i, px = x0, py = y, st = w > 40 ? 3 : w > 12 ? 2 : 1;
++    if (w < 3) {
++        cv_rect(x0, y - h, w < 1 ? 1 : w, h, col);
++        return;
++    }
++    for (i = 0;; i += st) {
++        int32_t k = i > w ? w : i, yy = y - (GR_HANN[(uint32_t)k * 256u / (uint32_t)w] * h >> 15);
++        if (x0 + k > xmax)
++            break;
++        if (k)
++            cv_line_t(px, py, x0 + k, yy, col, thick);
++        px = x0 + k;
++        py = yy;
++        if (k == w)
++            break;
++    }
++}
++static uint32_t gr_ux_hash(uint32_t k)
++{
++    k = (k + 1u) * 2654435761u;
++    k ^= k >> 15;
++    return k * 2246822519u ^ (k >> 13);
++}
++/* where a grain starts (gr_spawn): POS the centre, SPREAD the random spread (r: 16 bits), fitted into the zone */
++static int32_t gr_ux_pos(const track_t *t, const gr_ux_t *g, uint32_t span, uint32_t r, uint32_t rev)
++{
++    uint32_t c = gr_scale(g->n - 1u, (uint32_t)(t->p[P_E1] << 8) * 65535u / (127u << 8));
++    uint32_t sp = gr_scale(g->n, (uint32_t)t->p[P_E5] * 516u);
++    int32_t pos = (int32_t)c + (int32_t)gr_scale(sp, r & 0xFFFFu) - (int32_t)(sp >> 1);
++    return rev ? clamp(pos, (int32_t)span, (int32_t)g->n - 2) : clamp(pos, 0, (int32_t)(g->n - 3u - span));
++}
++/* the zone's waveform (sample_wave's columns) about yc, amp high; between lo and hi times the grain's window, in */
++static void gr_ux_wave(int32_t yc, int32_t amp, int32_t lo, int32_t hi, uint16_t out, uint16_t in)
++{
++    uint32_t i;
++    for (i = 0; i < SAMPLE_WAVE_COLS; i++) {
++        int32_t x = 12 + (int32_t)i * 216 / (SAMPLE_WAVE_COLS - 1u), a = sample_wave.hi[i] * amp / sample_wave.peak;
++        int32_t b = sample_wave.lo[i] * amp / sample_wave.peak;
++        if (x >= lo && x <= hi && hi > lo) {
++            int32_t w = GR_HANN[(uint32_t)(x - lo) * 256u / (uint32_t)(hi - lo)] >> 7;
++            cv_line(x, yc - a * w / 256, x, yc - b * w / 256, in);
++        } else
++            cv_line(x, yc - a, x, yc - b, out);
++    }
++}
++static void graph_grain(const track_t *t, uint16_t c)
++{
++    gr_ux_t g;
++    uint32_t hot = ui.hot_t ? (uint32_t)cur_page()->id[ui.hot_col & 3u] : 0u, span, k, nact = 0, cap, p0;
++    uint32_t end[GR_NG], tq = 0;
++    int32_t x0, x1, sp, pc, a, e;
++    char b[48];
++    gr_ux(t, &g);
++    if (!g.z) {
++        pg_text(12, 16, "NO SAMPLE IN THIS SOURCE: A SINE", T_MID);
++        return;
++    }
++    g.n = g.z->n;
++    span = gr_ux_span(&g, g.step);
++    p0 = (uint32_t)gr_ux_pos(t, &g, span, 0x8000u, 0);
++    x0 = gr_ux_x(&g, p0);
++    x1 = gr_ux_x(&g, p0 + span);
++    if (x1 < x0 + 2)
++        x1 = x0 + 2;
++    sp = (int32_t)((uint32_t)t->p[P_E5] * 216u / 127u);  /* SPREAD's range (EDIT 2's knob) */
++    pc = 12 + t->p[P_E1] * 216 / 127;
++    a = pc - sp / 2 < 12 ? 12 : pc - sp / 2;
++    e = pc + sp / 2 > 228 ? 228 : pc + sp / 2;
++    /* (alternative: no waveform read) the sample as a bar, SPREAD's range and the grain's span on it */
++    cv_rect(12, 44, 217, 14, hot == P_E0 ? T_ACCENT : T_RAISE);
++    if (sp)
++        cv_rect(a, 44, e - a + 1, 14, ux_mix(c, T_SURF, 70));
++    cv_rect(x0, 44, x1 - x0, 14, hot == P_E2 ? T_ACCENT : c);
++    cv_rect(pc, 36, 1, 30, hot == P_E1 ? T_ACCENT : T_TEXT);
++    pg_text(12, 78, "START", T_DIM);
++    pg_text_r(228, 78, "END", T_DIM);
++    /* a second of grains: one every DENSITY's interval (SPREAD jitters it), while the pool (12) and the load (8
++     * source samples an output sample) leave room */
++    cap = (GR_LOAD_MAX / g.step) < GR_NG ? GR_LOAD_MAX / g.step : GR_NG;
++    for (k = 0; k < GR_NG; k++)
++        end[k] = 0;
++    for (k = 0; tq < 44100u && k < 200u; k++) {
++        uint32_t i, j, r = gr_ux_hash(k);
++        int32_t jit = (((int32_t)(r & 0xFFFFu) - 32768) * t->p[P_E5]) / 254;
++        for (i = 0, nact = 0; i < GR_NG; i++)
++            nact += end[i] > tq;
++        if (nact < cap) {
++            for (j = 0; j < GR_NG - 1u && end[j] > tq; j++)
++                ;
++            end[j] = tq + g.len;
++            pg_bump(12 + (int32_t)(tq * 216u / 44100u), (int32_t)(g.len * 216u / 44100u), 124, 30,
++                    hot == P_E2 || hot == P_E3 ? T_ACCENT : c, 1, 228);
++        }
++        tq += g.iv + (uint32_t)mulq15((int32_t)g.iv, jit);
++    }
++    pg_hline(12, 228, 124, T_LINE);
++    pg_text(12, 135, "0", T_DIM);
++    pg_text_r(228, 135, "1 S", T_DIM);
++    k = g.len / g.iv;
++    k = k < 1u ? 1u : k > cap ? cap : k;
++    fmt_int(b, (int32_t)(44100u / g.iv));
++    str_cpy(b + str_len(b), " A SECOND, ", 12);
++    fmt_int(b + str_len(b), (int32_t)(g.len / 44u));
++    str_cpy(b + str_len(b), " MS: ", 6);
++    fmt_int(b + str_len(b), (int32_t)k);
++    str_cpy(b + str_len(b), " AT ONCE", 9);
++    pg_text(12, 16, b, T_MID);
++}
++/* TONE's one-pole low-pass (grain_render): its corner, Hz, every 8 of TONE (128: 127's, open) */
++static const uint16_t GR_TONE_HZ[17] = {914, 1370, 1859, 2384, 2951, 3569, 4245, 4995, 5834, 6787, 7890, 9200, 10811,
++                                        12905, 15904, 21250, 65535};
++static void graph_spray(const track_t *t, uint16_t c)
++{
++    gr_ux_t g;
++    uint32_t hot = ui.hot_t ? (uint32_t)cur_page()->id[ui.hot_col & 3u] : 0u, k, tone = (uint32_t)clamp(t->p[P_E7], 0, 127);
++    int32_t amt = t->p[P_E6] * t->p[P_E6] * 192 / (127 * 127), y0 = 68, sp, pc, a, e, i;
++    uint32_t hz = GR_TONE_HZ[tone >> 3] + (uint32_t)((int32_t)(GR_TONE_HZ[(tone >> 3) + 1u] - GR_TONE_HZ[tone >> 3]) *
++                                                     (int32_t)(tone & 7u) / 8);
++    uint16_t sc = hot == P_E5 ? T_ACCENT : T_MID;
++    char b[40];
++    gr_ux(t, &g);
++    if (!g.z) {
++        pg_text(12, 16, "NO SAMPLE IN THIS SOURCE: A SINE", T_MID);
++        return;
++    }
++    for (i = -24; i <= 24; i += 12) {                /* (the octaves around the note) */
++        int32_t x, y = y0 - i * 5 / 4;
++        for (x = 12; x <= 204; x += 4)
++            cv_pset(x, y, i ? T_LINE : T_DIM);
++        b[0] = i < 0 ? '-' : '+';
++        fmt_int(b + (i != 0), i < 0 ? -i : i);
++        pg_text_r(228, y + 4, b, T_DIM);
++    }
++    gr_ux_wave(y0, 10, 0, 0, T_RAISE, T_RAISE);
++    if (hot == P_E4)
++        pg_hline(12, 204, y0 - t->p[P_E4] * 5 / 4, T_ACCENT);
++    for (k = 0; k < 20u; k++) {                      /* (gr_spawn's random numbers: the detune and reverse, the spread) */
++        uint32_t r1 = gr_ux_hash(k * 2u + 7u), r2 = gr_ux_hash(k * 2u + 8u), rev = ((r1 >> 16) & 255u) < (uint32_t)t->p[P_E6];
++        int32_t d = t->p[P_E4] * 16 + (((int32_t)(r1 & 0xFFFFu) - 32768) * amt >> 15), dd = d + (int32_t)last_note * 16 - g.z->root16;
++        uint32_t st = (pow2_q16(clamp(dd, -1536, 576)) >> 8) * (g.z->rate >> 8), span;
++        int32_t y = y0 - d * 5 / 64 + ((int32_t)(k % 5u) - 2) * 3, pos, x0, x1;   /* (3 px apart: none hides another) */
++        uint16_t col = hot == P_E6 ? T_ACCENT : c;
++        st = st > GR_STEP_MAX ? GR_STEP_MAX : st < 256u ? 256u : st;
++        span = gr_ux_span(&g, st);
++        pos = gr_ux_pos(t, &g, span, r2, rev);
++        x0 = gr_ux_x(&g, rev ? (uint32_t)pos - span : (uint32_t)pos);
++        x1 = gr_ux_x(&g, rev ? (uint32_t)pos : (uint32_t)pos + span);
++        if (x1 < x0 + 4)
++            x1 = x0 + 4;
++        cv_rect(x0, y, x1 - x0, 2, col);
++        if (rev) {                                   /* (the head: the way it reads) */
++            cv_line_t(x0, y, x0 + 4, y - 4, col, 1);
++            cv_line_t(x0, y, x0 + 4, y + 4, col, 1);
++        } else {
++            cv_line_t(x1, y, x1 - 4, y - 4, col, 1);
++            cv_line_t(x1, y, x1 - 4, y + 4, col, 1);
++        }
++    }
++    sp = (int32_t)((uint32_t)t->p[P_E5] * 216u / 127u);
++    pc = 12 + t->p[P_E1] * 216 / 127;
++    a = pc - sp / 2 < 12 ? 12 : pc - sp / 2;
++    e = pc + sp / 2 > 228 ? 228 : pc + sp / 2;
++    cv_rect(a, 123, e - a + 1, 1, sc);
++    cv_rect(a, 120, 1, 7, sc);
++    cv_rect(e, 120, 1, 7, sc);
++    cv_rect(pc, 118, 1, 10, T_TEXT);
++    pg_text(pc + 4 > 190 ? pc - 34 : pc + 4, 136, "POS", T_DIM);
++    if (tone >= 120u)
++        str_cpy(b, "TONE: OPEN", 12);
++    else {
++        str_cpy(b, "TONE: LOW-PASS ", 16);
++        if (hz < 1000u) {
++            fmt_int(b + str_len(b), (int32_t)hz);
++            str_cpy(b + str_len(b), " HZ", 4);
++        } else {
++            fmt_fix(b + str_len(b), (int32_t)(hz / 100u), 1);
++            str_cpy(b + str_len(b), " KHZ", 5);
++        }
++    }
++    pg_text(12, 16, b, hot == P_E7 ? T_ACCENT : T_MID);
++}

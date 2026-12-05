@@ -1,0 +1,10 @@
+# NOISE EDIT 2 (MOVE): 50 ms of the engine's own output above; the cutoff over 8 s below (DRIFT, KEYTRK's C2 / C6)
+# ID ENGINE PAGE HOT_COL values (E0 MODE, E1 COLOR, E2 CUTOFF, E3 RES, E4 KEYTRK, E5 DENSITY/LEN, E6 DRIFT, E7 CRUSH/CLK)
+n2_wind           11 EDIT_2 -1 E0=0 E1=64 E2=70 E3=100 E4=127 E5=0 E6=70 E7=0 note=60
+n2_keytrk_0       11 EDIT_2  0 E0=0 E1=64 E2=70 E3=100 E4=0 E5=0 E6=70 E7=0 note=60
+n2_dens_hits      11 EDIT_2  1 E0=0 E1=64 E2=90 E3=30 E4=64 E5=70 E6=0 E7=0 note=60
+n2_drift_full     11 EDIT_2  2 E0=0 E1=100 E2=70 E3=112 E4=127 E5=0 E6=127 E7=0 note=60
+n2_crush          11 EDIT_2  3 E0=0 E1=30 E2=100 E3=20 E4=64 E5=0 E6=0 E7=90 note=60
+n2_rain_dust      11 EDIT_2  1 E0=1 E1=30 E2=88 E3=80 E4=64 E5=105 E6=40 E7=0 note=60
+n2_arcade_lfsr    11 EDIT_2  3 E0=2 E1=0 E2=127 E3=0 E4=127 E5=112 E6=0 E7=84 note=60
+n2_metal_meta     11 EDIT_2 -1 E0=3 E1=0 E2=100 E3=40 E4=100 E5=32 E6=0 E7=0 note=60

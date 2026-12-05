@@ -1,0 +1,10 @@
+# NOISE EDIT 1 (SOURCE): the sound's spectrum (30 Hz .. 16 kHz): the colour (dotted), through the filter (filled)
+# ID ENGINE PAGE HOT_COL values (E0 MODE, E1 COLOR, E2 CUTOFF, E3 RES, E4 KEYTRK, E5 DENSITY/LEN, E6 DRIFT, E7 CRUSH/CLK)
+n1_white_lp       11 EDIT_1 -1 E0=0 E1=0 E2=80 E3=0 E4=64 E5=0 E6=0 E7=0 note=60
+n1_pink_hot       11 EDIT_1  1 E0=0 E1=64 E2=80 E3=30 E4=64 E5=0 E6=0 E7=0 note=60
+n1_brown_hot      11 EDIT_1  1 E0=0 E1=127 E2=100 E3=30 E4=64 E5=0 E6=0 E7=0 note=60
+n1_cutoff_low     11 EDIT_1  2 E0=0 E1=64 E2=40 E3=30 E4=64 E5=0 E6=0 E7=0 note=60
+n1_res_bp         11 EDIT_1  3 E0=0 E1=64 E2=70 E3=127 E4=127 E5=0 E6=70 E7=0 note=60
+n1_dust_rain      11 EDIT_1  0 E0=1 E1=30 E2=88 E3=80 E4=64 E5=105 E6=40 E7=0 note=60
+n1_lfsr_arcade    11 EDIT_1  0 E0=2 E1=0 E2=127 E3=0 E4=127 E5=112 E6=0 E7=84 note=60
+n1_meta_metal     11 EDIT_1 -1 E0=3 E1=0 E2=100 E3=40 E4=100 E5=32 E6=0 E7=0 note=60

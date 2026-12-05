@@ -1,0 +1,224 @@
+diff --git a/firmware/src/ui_graph.c b/firmware/src/ui_graph.c
+index 6a13321..dbd3187 100644
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -1431,6 +1431,8 @@ static uint32_t graph_signature(void)
+     if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6)   /* the patch (PAT's algorithm, levels, FB) */
+         h ^= (fm6_pgen[(t - trk) % NTRK] + 1u) * 2246822519u;
+     if (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE) h ^= sample_wave.pos * 13u + sample_wave.key;
++    if (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_NOISE)   /* (proto) the knob just turned, the note */
++        h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u + (uint32_t)last_note * 40503u;
+     if (pg->graph == GR_STEPS || step_page(pg->graph) || pg->graph == GR_FEEL) {
+         uint32_t ph = song.playing ? t->seq_idx : 0xFFFFu;
+         if (pg->graph != GR_STEPS && ph / 16u != ui.bank)
+@@ -2690,6 +2692,11 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
+             else if ((pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE &&
+                      sample_wave.ready) graph_sample(c);   /* ((#21) SAMPLES: the sample's) */
+             else if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6) { cv_oy = 0; graph_fm6(t, c); }   /* EDIT 1 and 2 */
++            else if (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_NOISE) {   /* (proto) SOURCE, MOVE */
++                cv_oy = 0;
++                if (pg->id[0] == P_E0) graph_noise_src(t, c);
++                else graph_noise_move(t, c);
++            }
+             else if (analog_page(pg, t)) {           /* (Skiff U5) ANALOG's OSC and FLT */
+                 cv_oy = 0;
+                 if (pg->id[0] == P_E0) graph_osc(t, c);
+diff --git a/firmware/src/ui_pgraph.c b/firmware/src/ui_pgraph.c
+index bd1d905..096ec2c 100644
+--- a/firmware/src/ui_pgraph.c
++++ b/firmware/src/ui_pgraph.c
+@@ -560,3 +560,194 @@ static void graph_arp(const track_t *t, uint16_t c)
+         }
+     }
+ }
++
++/* ---- (design prototype) NOISE's EDIT pages (eng_noise.c noise_render), at the last note played, no modulation.
++ * EDIT 1 SOURCE: the sound's spectrum on the CUTOFF knob's axis (30 Hz .. 16 kHz): the source's colour (COLOR: white
++ * flat, pink -3 dB an octave, brown -6, blended in dB; LFSR: the held steps' sinc at its clock, lines where the
++ * register repeats; META: the key's harmonics under the steps' sinc) through the SVF (low-pass into band-pass by RES,
++ * its band-pass level 1.5 sqrt(damping) as the engine sets it, KEYTRK at the note), its peak at the top (the engine
++ * makes up the level); the colour alone a MID line; the cutoff's line and value.
++ * EDIT 2 MOVE: above, 50 ms of the engine's own output (noise_render run on a voice of the graph's own: the hits of
++ * DENSITY, CRUSH's hold and bits, the register's steps); below, the cutoff over 8 s: DRIFT's wander (the engine's
++ * rule, its own random numbers) at the note, KEYTRK's lines for C2 and C6. */
++static int32_t ux_log2u(uint64_t x)                  /* log2(x) of an integer x > 0, Q16 */
++{
++    static const uint32_t L[9] = {0, 11136, 21097, 30109, 38336, 45904, 52911, 59434, 65536};
++    int32_t e;
++    uint32_t f, i;
++    if (!x)
++        return -(64 << 16);
++    e = 63 - __builtin_clzll(x);
++    f = (e >= 16 ? (uint32_t)(x >> (e - 16)) : (uint32_t)(x << (16 - e))) - 65536u;
++    i = f >> 13;
++    return (e << 16) + (int32_t)(L[i] + (((L[i + 1u] - L[i]) * (f & 8191u)) >> 13));
++}
++static uint32_t nz_ux_hz16(int32_t p16) { return (7040u * pow2_q16(p16 - 69 * 16)) >> 16; }   /* Hz Q4 of a pitch */
++static int32_t nz_ux_cut(const track_t *t, int32_t note)   /* the cutoff (0 .. 127 << 8) at a note, no drift */
++{
++    return clamp((t->p[P_E2] << 8) + (((note * 16 - 60 * 16) * t->p[P_E4] * 151) >> 10), 0, 127 << 8);
++}
++/* 20 log10 |sinc(u)|, u Q16, dB Q8 (-60 dB at a null) */
++static int32_t nz_ux_sinc(uint64_t u)
++{
++    int32_t s;
++    if (u < 1024u)
++        return 0;
++    s = sine_i((uint32_t)(u << 15));
++    s = s < 0 ? -s : s;
++    if (!s)
++        return -60 * 256;
++    return (int32_t)(((int64_t)1541 * (ux_log2u((uint64_t)s) - (15 << 16) - ux_log2u(u) + (16 << 16) - 108235)) >> 16);
++}
++static void graph_noise_src(const track_t *t, uint16_t c)
++{
++    static const uint8_t NBITS[8] = {23, 20, 17, 15, 13, 11, 9, 7};
++    const int16_t *p = t->p;
++    uint32_t hot = ui.hot_t ? (uint32_t)cur_page()->id[ui.hot_col & 3u] : 0u, mode = (uint32_t)p[P_E0] & 3u;
++    uint32_t sel = ((uint32_t)p[P_E5] >> 4) & 7u, f16[218], sp16 = 0, env16 = 0;
++    int32_t res = p[P_E3], colr = p[P_E1] << 8, cut = nz_ux_cut(t, last_note), k = 8192 - res * 7800 / 127;
++    int32_t mix = res * 258, g = (int32_t)isqrt32((uint32_t)k << 12) * 24, x, py = 0, mx = -(1 << 30), tmx = -(1 << 30);
++    int32_t xc = 12 + (cut >> 8) * 216 / 127, l1k = ux_log2u(16000u);
++    int16_t db[217], tl[217];
++    uint16_t lc = hot == P_E3 ? T_ACCENT : c;
++    char b[40], v[12];
++    const char *unit;
++    if (mode >= NZ_LFSR) {                           /* (the clock: CLK above the note) */
++        uint32_t clk16 = nz_ux_hz16((int32_t)last_note * 16 + p[P_E7] * 16);
++        if (mode == NZ_LFSR) {
++            uint32_t frac, st = noise_steps((int32_t)last_note * 16 + p[P_E7] * 16, &frac);
++            clk16 = (uint32_t)((((uint64_t)st << 32) + frac) * 705600u >> 32);   /* (steps a sample, capped at 32) */
++            sp16 = clk16 / ((1u << NBITS[sel]) - 1u);
++            env16 = clk16;
++        } else {
++            sp16 = clk16;
++            env16 = clk16 * NOISE_SEQ[sel].len;
++        }
++    }
++    for (x = 0; x <= 217; x++)
++        f16[x] = (uint32_t)(((uint64_t)480u * pow2_q16(x * 1739 / 216)) >> 16);
++    for (x = 0; x <= 216; x++) {
++        int32_t lf = ux_log2u(f16[x]) - l1k, tilt, d, sd;
++        uint64_t r, r2, a, kr, num, den, b1;
++        if (colr <= 64 << 8)                         /* white -> pink */
++            tilt = (int32_t)(((int64_t)-771 * lf >> 16) * (colr * 2) >> 15);
++        else {                                       /* pink -> brown (its corner ~40 Hz) */
++            int32_t lb = ux_log2u(f16[x] < 640u ? 640u : f16[x]) - l1k, pk = (int32_t)((int64_t)-771 * lf >> 16);
++            tilt = pk + (int32_t)(((int64_t)-771 * lb >> 16) * ((colr - (64 << 8)) * 2) >> 15);
++        }
++        sd = tilt;
++        if (env16)
++            sd += nz_ux_sinc(((uint64_t)f16[x] << 16) / env16);
++        if (sp16 && f16[x + 1] / sp16 == f16[x] / sp16)
++            sd = -60 * 256;                          /* (no line of the repeating register in this column) */
++        /* the SVF at r = f / fc: |LP + mix (1.5 sqrt(k) BP - LP)|^2 = ((1 - mix)^2 + (mix g r)^2) / ((1 - r^2)^2 + (k r)^2) */
++        d = x * 127 * 256 / 216 - cut;
++        r = pow2_q16(d * 1376 / 25600);
++        r2 = (r * r) >> 16;
++        a = r2 > 65536u ? r2 - 65536u : 65536u - r2;
++        kr = ((uint64_t)k * 16u * r) >> 16;
++        b1 = ((((uint64_t)mix * 2u * (uint32_t)g) >> 16) * r) >> 16;
++        num = (((uint64_t)(32768 - mix) * 2u) * ((uint64_t)(32768 - mix) * 2u) >> 16) + (b1 >> 8) * (b1 >> 8) + 1u;
++        den = (a >> 8) * (a >> 8) + (kr >> 8) * (kr >> 8) + 1u;
++        db[x] = (int16_t)clamp(sd + (int32_t)((int64_t)771 * (ux_log2u(num) - ux_log2u(den)) >> 16), -90 * 256, 60 * 256);
++        tl[x] = (int16_t)tilt;
++        mx = db[x] > mx ? db[x] : mx;
++        tmx = tilt > tmx ? tilt : tmx;
++    }
++    cv_rect(xc, 8, 1, 116, hot == P_E2 ? T_ACCENT : T_DIM);
++    for (x = 0; x <= 216; x++) {                     /* (the sound: its peak at the top, 60 dB down at the foot) */
++        int32_t y = 30 + (mx - db[x]) * 94 / (60 * 256);
++        y = y > 124 ? 124 : y;
++        pg_under(12 + x, y, 30, 124, ux_mix(lc, T_SURF, 75));
++        if (x)
++            cv_line_t(12 + x - 1, py, 12 + x, y, lc, 2);
++        py = y;
++    }
++    if (mode != NZ_META)
++        for (x = 0; x <= 216; x += 3) {              /* (the colour alone, dotted) */
++            int32_t y = 30 + (tmx - tl[x]) * 94 / (60 * 256);
++            if (y <= 124)
++                cv_rect(12 + x, y, 2, 2, hot == P_E1 ? T_ACCENT : T_TEXT);
++        }
++    param_format(&ENG_NOISE.edit[2], cut >> 8, v, &unit);
++    str_cpy(b, v, 12);
++    str_cpy(b + str_len(b), " ", 2);
++    str_cpy(b + str_len(b), unit, 6);
++    if (xc < 170)
++        pg_text(xc + 5, 40, b, hot == P_E2 ? T_ACCENT : T_TEXT);
++    else
++        pg_text_r(xc - 4, 40, b, hot == P_E2 ? T_ACCENT : T_TEXT);
++    if (mode == NZ_ANLG) {
++        str_cpy(b, colr < 16 << 8 ? "WHITE" : colr < 48 << 8 ? "WHITE-PINK" : colr <= 80 << 8 ? "PINK" : colr < 112 << 8 ? "PINK-BROWN" : "BROWN", 12);
++        str_cpy(b + str_len(b), p[P_E5] ? " NOISE + HITS" : " NOISE", 16);
++    } else if (mode == NZ_DUST)
++        str_cpy(b, "DUST: RANDOM HITS", 30);
++    else if (mode == NZ_LFSR) {
++        str_cpy(b, "REGISTER ", 10);
++        str_cpy(b + str_len(b), N_NOISE_LONG[sel], 4);
++        str_cpy(b + str_len(b), sp16 >= 320u ? ": PITCHED" : ": NOISE", 10);
++    } else {
++        str_cpy(b, "A TONE OF ", 11);
++        fmt_int(b + str_len(b), NOISE_SEQ[sel].len);
++        str_cpy(b + str_len(b), " STEPS", 7);
++    }
++    pg_text(12, 16, b, hot == P_E0 ? T_ACCENT : T_MID);
++    str_cpy(b, res < 16 ? "LOW-PASS" : res > 110 ? "BAND-PASS" : "LP INTO BP", 12);
++    pg_text_r(228, 16, b, hot == P_E3 ? T_ACCENT : T_MID);
++    pg_text(12, 135, "30 HZ", T_DIM);
++    pg_text_r(228, 135, "16 KHZ", T_DIM);
++}
++static void graph_noise_move(const track_t *t, uint16_t c)
++{
++    /* (alternative) the cutoff across the keyboard (C1 .. C7, across; 30 Hz .. 16 kHz, up): KEYTRK its slope, DRIFT's
++     * reach a band around it (+-16 st x DRIFT^2), the last note a dot; DENSITY / CRUSH (LEN / CLK) in words */
++    const int16_t *p = t->p;
++    uint32_t hot = ui.hot_t ? (uint32_t)cur_page()->id[ui.hot_col & 3u] : 0u, mode = (uint32_t)p[P_E0] & 3u;
++    int32_t x, py = 0, dr = (((256 * p[P_E6] * p[P_E6]) >> 14) * 4785) >> 8;   /* DRIFT's reach, cutoff units */
++    uint16_t lc = hot == P_E4 ? T_ACCENT : c, bc = ux_mix(hot == P_E6 ? T_ACCENT : c, T_SURF, 70);
++    char b[48];
++    for (x = 0; x <= 6; x++) {                       /* (the C's) */
++        int32_t xx = 12 + x * 36;
++        cv_rect(xx, 30, 1, 94, T_LINE);
++        b[0] = 'C';
++        b[1] = (char)('1' + x);
++        b[2] = 0;
++        cv_text_in(xx - 10, 135 - AF_S.asc, 20, &AF_S, b, T_DIM, T_SURF);
++    }
++    for (x = 0; x <= 216; x++) {
++        int32_t note = 24 + x * 72 / 216, cut = nz_ux_cut(t, note);
++        int32_t y = 124 - cut * 94 / (127 << 8), yh = 124 - clamp(cut + dr, 0, 127 << 8) * 94 / (127 << 8);
++        int32_t yl = 124 - clamp(cut - dr, 0, 127 << 8) * 94 / (127 << 8);
++        if (dr)
++            cv_rect(12 + x, yh, 1, yl - yh + 1, bc);
++        if (x)
++            cv_line_t(12 + x - 1, py, 12 + x, y, lc, 2);
++        py = y;
++    }
++    {
++        int32_t xn = 12 + ((int32_t)last_note - 24) * 216 / 72, yn = 124 - nz_ux_cut(t, last_note) * 94 / (127 << 8);
++        if (xn >= 12 && xn <= 228)
++            cv_rrect(xn - 3, yn - 3, 7, 7, 3, T_TEXT, T_SURF);
++    }
++    if (mode <= NZ_DUST) {
++        uint32_t e = (uint32_t)p[P_E5] * 22u, r = 1u << (e >> 8);
++        r += (r * (e & 255u)) >> 8;
++        if (p[P_E5]) {
++            fmt_int(b, (int32_t)r);
++            str_cpy(b + str_len(b), " HITS A SECOND", 15);
++        } else
++            str_cpy(b, "NO HITS", 8);
++        if (p[P_E7]) {
++            str_cpy(b + str_len(b), ", HOLD ", 8);
++            fmt_int(b + str_len(b), 1 + p[P_E7] / 8);
++            str_cpy(b + str_len(b), ", ", 3);
++            fmt_int(b + str_len(b), 16 - p[P_E7] / 11);
++            str_cpy(b + str_len(b), " BITS", 6);
++        }
++    } else {
++        str_cpy(b, "CLOCK ", 7);
++        fmt_int(b + str_len(b), p[P_E7]);
++        str_cpy(b + str_len(b), " ST ABOVE THE KEY", 18);
++    }
++    pg_text(12, 16, b, hot == P_E5 || hot == P_E7 ? T_ACCENT : T_MID);
++}

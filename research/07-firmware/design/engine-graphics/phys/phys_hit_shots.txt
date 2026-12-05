@@ -1,0 +1,10 @@
+# PHYS EDIT 2 (EXCITE): the body and where it is hit, the hit over 20 ms, how much of it is heard
+# ID ENGINE PAGE HOT_COL values (E0 MODEL, E1 STRUCT, E2 BRIGHT, E3 DAMP, E4 POS, E5 ACCENT, E6 BOW, E7 EXCITE)
+p2_bell_tree      9 EDIT_2 -1 E0=0 E1=70 E2=100 E3=106 E4=12 E5=100 E6=0 E7=6 note=60
+p2_marimba_pos    9 EDIT_2  0 E0=0 E1=116 E2=38 E3=40 E4=124 E5=90 E6=0 E7=30 note=60
+p2_bowed_metal    9 EDIT_2  2 E0=0 E1=98 E2=70 E3=112 E4=10 E5=80 E6=90 E7=0 note=60
+p2_pluck_pos      9 EDIT_2  0 E0=1 E1=56 E2=72 E3=84 E4=40 E5=96 E6=0 E7=0 note=60
+p2_pluck_accent   9 EDIT_2  1 E0=1 E1=56 E2=72 E3=84 E4=100 E5=20 E6=0 E7=0 note=60
+p2_hand_drum      9 EDIT_2  2 E0=2 E1=112 E2=76 E3=56 E4=44 E5=100 E6=40 E7=24 note=60
+p2_drum_rim_exc   9 EDIT_2  3 E0=2 E1=0 E2=52 E3=40 E4=120 E5=100 E6=0 E7=90 note=48
+p2_drone_symp     9 EDIT_2 -1 E0=3 E1=127 E2=80 E3=88 E4=64 E5=100 E6=92 E7=0 note=48

@@ -1,0 +1,10 @@
+# GRAIN EDIT 2 (SPRAY): a cloud of 20 grains: where they read (across), their pitch (up), reversed ones point left
+# ID ENGINE PAGE HOT_COL values (E0 SOURCE, E1 POS, E2 SIZE, E3 DENSITY, E4 PITCH, E5 SPREAD, E6 RANDOM, E7 TONE)
+g2_cloudpad       8 EDIT_2 -1 E0=2 E1=50 E2=92 E3=88 E4=0 E5=40 E6=14 E7=100 note=60
+g2_pitch_up       8 EDIT_2  0 E0=2 E1=50 E2=92 E3=88 E4=12 E5=40 E6=14 E7=100 note=60
+g2_spread_0       8 EDIT_2  1 E0=2 E1=50 E2=60 E3=88 E4=0 E5=0 E6=14 E7=100 note=60
+g2_spread_full    8 EDIT_2  1 E0=2 E1=50 E2=60 E3=88 E4=0 E5=127 E6=14 E7=100 note=60
+g2_random_mid     8 EDIT_2  2 E0=2 E1=50 E2=60 E3=88 E4=0 E5=60 E6=70 E7=100 note=60
+g2_random_full    8 EDIT_2  2 E0=2 E1=50 E2=60 E3=88 E4=0 E5=60 E6=127 E7=100 note=60
+g2_tone_low       8 EDIT_2  3 E0=2 E1=50 E2=60 E3=88 E4=0 E5=60 E6=40 E7=20 note=60
+g2_glitch         8 EDIT_2 -1 E0=3 E1=64 E2=24 E3=112 E4=0 E5=100 E6=90 E7=127 note=60

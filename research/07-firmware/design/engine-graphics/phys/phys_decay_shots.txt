@@ -1,0 +1,10 @@
+# PHYS EDIT 1 (BODY): each partial a bar at its pitch (up, 1..16 x the note) as long as it rings (T60, log time)
+# ID ENGINE PAGE HOT_COL values (E0 MODEL, E1 STRUCT, E2 BRIGHT, E3 DAMP, E4 POS, E5 ACCENT, E6 BOW, E7 EXCITE)
+p1_bell_tree      9 EDIT_1 -1 E0=0 E1=70 E2=100 E3=106 E4=12 E5=100 E6=0 E7=6 note=60
+p1_marimba_struct 9 EDIT_1  1 E0=0 E1=116 E2=38 E3=40 E4=24 E5=90 E6=0 E7=30 note=60
+p1_modal_dark     9 EDIT_1  2 E0=0 E1=70 E2=10 E3=106 E4=12 E5=40 E6=0 E7=6 note=60
+p1_modal_damp     9 EDIT_1  3 E0=0 E1=70 E2=100 E3=50 E4=12 E5=100 E6=0 E7=6 note=60
+p1_pluck_string   9 EDIT_1  0 E0=1 E1=56 E2=72 E3=84 E4=40 E5=96 E6=0 E7=0 note=60
+p1_string_buzz    9 EDIT_1  1 E0=1 E1=10 E2=72 E3=60 E4=0 E5=96 E6=0 E7=0 note=60
+p1_hand_drum      9 EDIT_1 -1 E0=2 E1=112 E2=76 E3=56 E4=44 E5=100 E6=14 E7=24 note=60
+p1_drone_symp     9 EDIT_1 -1 E0=3 E1=127 E2=80 E3=88 E4=64 E5=100 E6=92 E7=0 note=48

@@ -1,0 +1,8 @@
+# GRAIN EDIT 1 (GRAIN): the source's waveform, POS, the grain window SIZE long, a second of grains (DENSITY)
+# ID ENGINE PAGE HOT_COL values (E0 SOURCE, E1 POS, E2 SIZE, E3 DENSITY, E4 PITCH, E5 SPREAD, E6 RANDOM, E7 TONE)
+g1alt_cloudpad       8 EDIT_1 -1 E0=2 E1=50 E2=92 E3=88 E4=0 E5=40 E6=14 E7=100 note=60
+g1alt_pos_hot        8 EDIT_1  1 E0=2 E1=20 E2=92 E3=88 E4=0 E5=40 E6=14 E7=100 note=60
+g1alt_size_big       8 EDIT_1  2 E0=2 E1=50 E2=127 E3=88 E4=0 E5=0 E6=14 E7=100 note=60
+g1alt_dens_high      8 EDIT_1  3 E0=2 E1=50 E2=40 E3=127 E4=0 E5=0 E6=14 E7=100 note=60
+g1alt_piano_src_hot  8 EDIT_1  0 E0=0 E1=20 E2=100 E3=80 E4=0 E5=50 E6=20 E7=90 note=60
+g1alt_sax_pitch12    8 EDIT_1 -1 E0=3 E1=60 E2=120 E3=90 E4=12 E5=20 E6=10 E7=80 note=60
