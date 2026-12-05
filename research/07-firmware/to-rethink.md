@@ -34,3 +34,21 @@ A thorough rethink of recording's UI and UX is planned. Start from these:
   and its look need a rethink.
 - **A visible beat.** The owner would like the downbeat to flash (the review's P5, "the beat has no mark"). Decide it
   together with the position's new look.
+
+## SEQ's marks (the review's P11, 2026-12-05)
+
+SEQ draws one concept several ways, and a fix means picking one visual language for all its views (the piano roll,
+the drum grid, the step tiles, PATTERN's graph, the SONG timeline):
+- **The playhead** has 5 looks (an ACCENT line on the roll, a TEXT bar over the grid, a white tile, a dash under
+  PATTERN's steps, a line on the timeline), **the cursor** 6.
+- **The lock mark** has 3 looks (a tile's corner square, a dash over a grid column, a mark on the roll), one of them
+  the playhead's glyph.
+- **The pattern tag** has 3 colours, one of them REC red.
+
+Done in the review: the repeat count is written one way, X2 (the SONG LENGTH card said "2 X").
+
+## Engine graphics (the review's P13, 2026-12-05)
+
+ANALOG, WHEEL, FM6 and VOICE have graphics of their own. PHASE, LOFI, TRIO, GRAIN, PHYS, DRUM, NOISE, SLICE and
+DRUM-X show the SKIFF sea, which says nothing about the knob turned. Each needs a drawing of what its knobs do (9
+engines): a design task of its own, not a fix.
