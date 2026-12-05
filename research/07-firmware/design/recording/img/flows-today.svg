@@ -1,0 +1,171 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1080' height='590' viewBox='0 0 1080 590'>
+<rect width='1080' height='590' fill='#f4f4f2'/>
+<text x='16' y='28' font-size='16' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='start'>The five flows today (drawn from the code)</text>
+<rect x='610' y='12' width='22' height='18' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='638' y='25' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='start'>a press</text>
+<rect x='725' y='12' width='22' height='18' rx='6' fill='#ffffff' stroke='#999' stroke-width='1.4'/>
+<text x='753' y='25' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='start'>what you see</text>
+<rect x='840' y='12' width='22' height='18' rx='6' fill='#fde4e4' stroke='#e8383b' stroke-width='1.4'/>
+<text x='868' y='25' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='start'>a trap today</text>
+<rect x='955' y='12' width='22' height='18' rx='6' fill='#e3f4e6' stroke='#3a9a4a' stroke-width='1.4'/>
+<text x='983' y='25' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='start'>better</text>
+<text x='16' y='74' font-size='12' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='start'>F1 Jam a loop live</text>
+<text x='16' y='88' font-size='12' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='start'>(transport stopped, on HOME)</text>
+<rect x='200' y='56' width='118' height='46' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='259.0' y='83.0' font-size='11' fill='#fff' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>REC</text>
+<line x1='318' y1='79' x2='334' y2='79' stroke='#777' stroke-width='1.5'/>
+<polygon points='340,79 333,75 333,83' fill='#777'/>
+<rect x='340' y='56' width='118' height='46' rx='6' fill='#ffffff' stroke='#999' stroke-width='1.4'/>
+<text x='399.0' y='76.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>count-in (if set),</text>
+<text x='399.0' y='90.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>then playing</text>
+<text x='399.0' y='116' font-size='9.5' fill='#555' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>REC took the place of</text>
+<text x='399.0' y='128' font-size='9.5' fill='#555' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>PLAY in the header</text>
+<line x1='458' y1='79' x2='474' y2='79' stroke='#777' stroke-width='1.5'/>
+<polygon points='480,79 473,75 473,83' fill='#777'/>
+<rect x='480' y='56' width='118' height='46' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='539.0' y='83.0' font-size='11' fill='#fff' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>play the keys</text>
+<line x1='598' y1='79' x2='614' y2='79' stroke='#777' stroke-width='1.5'/>
+<polygon points='620,79 613,75 613,83' fill='#777'/>
+<rect x='620' y='56' width='118' height='46' rx='6' fill='#ffffff' stroke='#999' stroke-width='1.4'/>
+<text x='679.0' y='69.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>notes land on T1,</text>
+<text x='679.0' y='83.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>quantised,</text>
+<text x='679.0' y='97.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>overdubbed</text>
+<line x1='738' y1='79' x2='754' y2='79' stroke='#777' stroke-width='1.5'/>
+<polygon points='760,79 753,75 753,83' fill='#777'/>
+<rect x='760' y='56' width='118' height='46' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='819.0' y='83.0' font-size='11' fill='#fff' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>REC</text>
+<line x1='878' y1='79' x2='894' y2='79' stroke='#777' stroke-width='1.5'/>
+<polygon points='900,79 893,75 893,83' fill='#777'/>
+<rect x='900' y='56' width='118' height='46' rx='6' fill='#fde4e4' stroke='#e8383b' stroke-width='1.4'/>
+<text x='959.0' y='76.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>disarmed, still</text>
+<text x='959.0' y='90.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>playing</text>
+<text x='959.0' y='116' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>one undo for the pass</text>
+<text x='959.0' y='128' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>(SAVE held)</text>
+<text x='16' y='178' font-size='12' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='start'>F2 Record a part from an</text>
+<text x='16' y='192' font-size='12' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='start'>external keyboard (MIDI ch</text>
+<text x='16' y='206' font-size='12' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='start'>3, ROUT CH1-6)</text>
+<rect x='200' y='160' width='118' height='46' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='259.0' y='187.0' font-size='11' fill='#fff' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>ALGORITHM to T3</text>
+<line x1='318' y1='183' x2='334' y2='183' stroke='#777' stroke-width='1.5'/>
+<polygon points='340,183 333,179 333,187' fill='#777'/>
+<rect x='340' y='160' width='118' height='46' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='399.0' y='187.0' font-size='11' fill='#fff' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>REC</text>
+<line x1='458' y1='183' x2='474' y2='183' stroke='#777' stroke-width='1.5'/>
+<polygon points='480,183 473,179 473,187' fill='#777'/>
+<rect x='480' y='160' width='118' height='46' rx='6' fill='#ffffff' stroke='#999' stroke-width='1.4'/>
+<text x='539.0' y='180.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>count-in, playing,</text>
+<text x='539.0' y='194.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>T3 records</text>
+<line x1='598' y1='183' x2='614' y2='183' stroke='#777' stroke-width='1.5'/>
+<polygon points='620,183 613,179 613,187' fill='#777'/>
+<rect x='620' y='160' width='118' height='46' rx='6' fill='#fde4e4' stroke='#e8383b' stroke-width='1.4'/>
+<text x='679.0' y='187.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>keyboard on ch 1?</text>
+<text x='679.0' y='220' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>ch 1 plays T1, not</text>
+<text x='679.0' y='232' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>T3; T1 isn&#x27;t armed,</text>
+<text x='679.0' y='244' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>so nothing records (a</text>
+<text x='679.0' y='256' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>MIDI dot on lane 1 is</text>
+<text x='679.0' y='268' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>the only clue)</text>
+<line x1='738' y1='183' x2='754' y2='183' stroke='#777' stroke-width='1.5'/>
+<polygon points='760,183 753,179 753,187' fill='#777'/>
+<rect x='760' y='160' width='118' height='46' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='819.0' y='187.0' font-size='11' fill='#fff' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>REC</text>
+<line x1='878' y1='183' x2='894' y2='183' stroke='#777' stroke-width='1.5'/>
+<polygon points='900,183 893,179 893,187' fill='#777'/>
+<rect x='900' y='160' width='118' height='46' rx='6' fill='#ffffff' stroke='#999' stroke-width='1.4'/>
+<text x='959.0' y='187.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>disarmed</text>
+<text x='16' y='282' font-size='12' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='start'>F3 Step-enter notes</text>
+<text x='16' y='296' font-size='12' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='start'>(stopped)</text>
+<rect x='200' y='264' width='118' height='46' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='259.0' y='291.0' font-size='11' fill='#fff' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>SEQ &gt; NOTES</text>
+<line x1='318' y1='287' x2='334' y2='287' stroke='#777' stroke-width='1.5'/>
+<polygon points='340,287 333,283 333,291' fill='#777'/>
+<rect x='340' y='264' width='118' height='46' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='399.0' y='291.0' font-size='11' fill='#fff' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>REC</text>
+<line x1='458' y1='287' x2='474' y2='287' stroke='#777' stroke-width='1.5'/>
+<polygon points='480,287 473,283 473,291' fill='#777'/>
+<rect x='480' y='264' width='118' height='46' rx='6' fill='#fde4e4' stroke='#e8383b' stroke-width='1.4'/>
+<text x='539.0' y='284.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>transport stays</text>
+<text x='539.0' y='298.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>stopped</text>
+<text x='539.0' y='324' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>on HOME the same REC</text>
+<text x='539.0' y='336' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>would start PLAY</text>
+<line x1='598' y1='287' x2='614' y2='287' stroke='#777' stroke-width='1.5'/>
+<polygon points='620,287 613,283 613,291' fill='#777'/>
+<rect x='620' y='264' width='118' height='46' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='679.0' y='291.0' font-size='11' fill='#fff' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>keys, PRESETS</text>
+<line x1='738' y1='287' x2='754' y2='287' stroke='#777' stroke-width='1.5'/>
+<polygon points='760,287 753,283 753,291' fill='#777'/>
+<rect x='760' y='264' width='118' height='46' rx='6' fill='#ffffff' stroke='#999' stroke-width='1.4'/>
+<text x='819.0' y='277.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>notes written at</text>
+<text x='819.0' y='291.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>the cursor, it</text>
+<text x='819.0' y='305.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>moves on</text>
+<line x1='878' y1='287' x2='894' y2='287' stroke='#777' stroke-width='1.5'/>
+<polygon points='900,287 893,283 893,291' fill='#777'/>
+<rect x='900' y='264' width='118' height='46' rx='6' fill='#fde4e4' stroke='#e8383b' stroke-width='1.4'/>
+<text x='959.0' y='291.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>PLAY</text>
+<text x='959.0' y='324' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>now the same arm</text>
+<text x='959.0' y='336' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>records live (count-</text>
+<text x='959.0' y='348' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>in first)</text>
+<text x='16' y='386' font-size='12' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='start'>F4 Record knob moves</text>
+<text x='16' y='400' font-size='12' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='start'>(motion)</text>
+<rect x='200' y='368' width='118' height='46' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='259.0' y='395.0' font-size='11' fill='#fff' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>REC</text>
+<line x1='318' y1='391' x2='334' y2='391' stroke='#777' stroke-width='1.5'/>
+<polygon points='340,391 333,387 333,395' fill='#777'/>
+<rect x='340' y='368' width='118' height='46' rx='6' fill='#ffffff' stroke='#999' stroke-width='1.4'/>
+<text x='399.0' y='395.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>playing, armed</text>
+<line x1='458' y1='391' x2='474' y2='391' stroke='#777' stroke-width='1.5'/>
+<polygon points='480,391 473,387 473,395' fill='#777'/>
+<rect x='480' y='368' width='118' height='46' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='539.0' y='395.0' font-size='11' fill='#fff' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>turn a knob</text>
+<line x1='598' y1='391' x2='614' y2='391' stroke='#777' stroke-width='1.5'/>
+<polygon points='620,391 613,387 613,395' fill='#777'/>
+<rect x='620' y='368' width='118' height='46' rx='6' fill='#fde4e4' stroke='#e8383b' stroke-width='1.4'/>
+<text x='679.0' y='388.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>the card lights as</text>
+<text x='679.0' y='402.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>any turn does</text>
+<text x='679.0' y='428' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>nothing says it is</text>
+<text x='679.0' y='440' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>being written; only</text>
+<text x='679.0' y='452' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>the selected track;</text>
+<text x='679.0' y='464' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>64 records shared</text>
+<line x1='738' y1='391' x2='754' y2='391' stroke='#777' stroke-width='1.5'/>
+<polygon points='760,391 753,387 753,395' fill='#777'/>
+<rect x='760' y='368' width='118' height='46' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='819.0' y='395.0' font-size='11' fill='#fff' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>REC</text>
+<line x1='878' y1='391' x2='894' y2='391' stroke='#777' stroke-width='1.5'/>
+<polygon points='900,391 893,387 893,395' fill='#777'/>
+<rect x='900' y='368' width='118' height='46' rx='6' fill='#ffffff' stroke='#999' stroke-width='1.4'/>
+<text x='959.0' y='388.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>AUTOMATION shows</text>
+<text x='959.0' y='402.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>the records</text>
+<text x='16' y='490' font-size='12' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='start'>F5 Record several tracks</text>
+<text x='16' y='504' font-size='12' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='start'>from a multi-channel MIDI</text>
+<text x='16' y='518' font-size='12' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='start'>source</text>
+<rect x='200' y='472' width='118' height='46' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='259.0' y='499.0' font-size='11' fill='#fff' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>T1, REC</text>
+<line x1='318' y1='495' x2='334' y2='495' stroke='#777' stroke-width='1.5'/>
+<polygon points='340,495 333,491 333,499' fill='#777'/>
+<rect x='340' y='472' width='118' height='46' rx='6' fill='#fde4e4' stroke='#e8383b' stroke-width='1.4'/>
+<text x='399.0' y='499.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>transport starts</text>
+<text x='399.0' y='532' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>arming from stop</text>
+<text x='399.0' y='544' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>always starts it (not</text>
+<text x='399.0' y='556' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>on NOTES)</text>
+<line x1='458' y1='495' x2='474' y2='495' stroke='#777' stroke-width='1.5'/>
+<polygon points='480,495 473,491 473,499' fill='#777'/>
+<rect x='480' y='472' width='118' height='46' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='539.0' y='499.0' font-size='11' fill='#fff' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>T3, REC; T5, REC</text>
+<line x1='598' y1='495' x2='614' y2='495' stroke='#777' stroke-width='1.5'/>
+<polygon points='620,495 613,491 613,499' fill='#777'/>
+<rect x='620' y='472' width='118' height='46' rx='6' fill='#fde4e4' stroke='#e8383b' stroke-width='1.4'/>
+<text x='679.0' y='492.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>header: a filled</text>
+<text x='679.0' y='506.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>ring</text>
+<text x='679.0' y='532' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>says &quot;the selected</text>
+<text x='679.0' y='544' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>one is armed&quot;, not</text>
+<text x='679.0' y='556' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>which others</text>
+<line x1='738' y1='495' x2='754' y2='495' stroke='#777' stroke-width='1.5'/>
+<polygon points='760,495 753,491 753,499' fill='#777'/>
+<rect x='760' y='472' width='118' height='46' rx='6' fill='#2b2b2b' stroke='#2b2b2b' stroke-width='1.4'/>
+<text x='819.0' y='499.0' font-size='11' fill='#fff' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>REC on T3</text>
+<line x1='878' y1='495' x2='894' y2='495' stroke='#777' stroke-width='1.5'/>
+<polygon points='900,495 893,491 893,499' fill='#777'/>
+<rect x='900' y='472' width='118' height='46' rx='6' fill='#fde4e4' stroke='#e8383b' stroke-width='1.4'/>
+<text x='959.0' y='499.0' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>all three disarmed</text>
+<text x='959.0' y='532' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>no way to drop just</text>
+<text x='959.0' y='544' font-size='9.5' fill='#e8383b' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>one</text>
+</svg>

@@ -1,0 +1,417 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='800' height='335' viewBox='0 0 800 335'>
+<rect x='0' y='0' width='800' height='335' rx='0' fill='#f4f4f2'/>
+<text x='16' y='26' fill='#222' font-size='15' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >Recommendation, the smaller signs (drawn)</text>
+<g transform='translate(20,40) scale(1.0)'>
+<rect x='0' y='0' width='240' height='240' rx='6' fill='#080808' stroke='#333' stroke-width='1'/>
+<polygon points='6,6 16,12 6,18' fill='#fffaff'/>
+<text x='22' y='15.5' fill='#fffaff' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >1.2</text>
+<text x='50' y='15.5' fill='#fffaff' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >124</text>
+<text x='72' y='15.5' fill='#8c8c8c' font-size='8' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >BPM</text>
+<rect x='98' y='4' width='41.0' height='16' rx='3' fill='#ff484a'/><text x='103' y='15.5' fill='#080808' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >REC 1</text>
+<rect x='226' y='8' width='10' height='7' rx='1' fill='none' stroke='#8c8c8c' stroke-width='1'/>
+<rect x='3' y='26' width='57' height='40' rx='2' fill='#181818'/>
+<text x='7' y='37' fill='#8c8c8c' font-size='8' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >CUTOFF</text>
+<text x='7' y='56' fill='#fffaff' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >355 HZ</text>
+<rect x='62' y='26' width='57' height='40' rx='2' fill='#181818'/>
+<text x='66' y='37' fill='#8c8c8c' font-size='8' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >RES</text>
+<text x='66' y='56' fill='#fffaff' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >79 %</text>
+<rect x='121' y='26' width='57' height='40' rx='2' fill='#3d9bff'/>
+<text x='125' y='37' fill='#080808' font-size='8' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >ATTACK</text>
+<text x='125' y='56' fill='#080808' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >1.0 MS</text>
+<circle cx='171' cy='34' r='3.5' fill='#ff484a'/>
+<rect x='121' y='63' width='57' height='3' rx='0' fill='#ff484a'/>
+<rect x='180' y='26' width='57' height='40' rx='2' fill='#181818'/>
+<text x='184' y='37' fill='#8c8c8c' font-size='8' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >RELEASE</text>
+<text x='184' y='56' fill='#fffaff' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >8.8 MS</text>
+<rect x='3' y='72' width='234' height='22' rx='1' fill='#ff5a36'/>
+<circle cx='13' cy='83.0' r='5.5' fill='#080808'/>
+<text x='28' y='86.5' fill='#080808' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >ACID</text>
+<rect x='120' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='127' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='134' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='141' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='148' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='155' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='162' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='169' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='176' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='183' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='190' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='197' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='204' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='211' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='218' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='225' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='3' y='97' width='234' height='18' rx='1' fill='#181818'/>
+<text x='10' y='110.0' fill='#2ad1b8' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >2</text>
+<text x='28' y='109.5' fill='#fffaff' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >PAD</text>
+<rect x='120' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='127' y='100' width='6' height='12' rx='0' fill='#2ad1b8'/>
+<rect x='134' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='141' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='148' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='155' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='162' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='169' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='176' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='183' y='100' width='6' height='12' rx='0' fill='#2ad1b8'/>
+<rect x='190' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='197' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='204' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='211' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='218' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='225' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='3' y='118' width='234' height='18' rx='1' fill='#181818'/>
+<text x='10' y='131.0' fill='#ffc000' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >3</text>
+<text x='28' y='130.5' fill='#fffaff' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >PULSE LD</text>
+<rect x='120' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='127' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='134' y='121' width='6' height='12' rx='0' fill='#ffc000'/>
+<rect x='141' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='148' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='155' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='162' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='169' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='176' y='121' width='6' height='12' rx='0' fill='#ffc000'/>
+<rect x='183' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='190' y='121' width='6' height='12' rx='0' fill='#ffc000'/>
+<rect x='197' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='204' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='211' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='218' y='121' width='6' height='12' rx='0' fill='#ffc000'/>
+<rect x='225' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='3' y='139' width='234' height='18' rx='1' fill='#181818'/>
+<text x='10' y='152.0' fill='#8f7dff' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >4</text>
+<text x='28' y='151.5' fill='#fffaff' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >DRUM KIT</text>
+<rect x='120' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='127' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='134' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='141' y='142' width='6' height='12' rx='0' fill='#8f7dff'/>
+<rect x='148' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='155' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='162' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='169' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='176' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='183' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='190' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='197' y='142' width='6' height='12' rx='0' fill='#8f7dff'/>
+<rect x='204' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='211' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='218' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='225' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='3' y='160' width='234' height='18' rx='1' fill='#181818'/>
+<text x='10' y='173.0' fill='#ff6fae' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >5</text>
+<text x='28' y='172.5' fill='#fffaff' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >PIANO</text>
+<rect x='120' y='163' width='6' height='12' rx='0' fill='#ff6fae'/>
+<rect x='127' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='134' y='163' width='6' height='12' rx='0' fill='#ff6fae'/>
+<rect x='141' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='148' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='155' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='162' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='169' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='176' y='163' width='6' height='12' rx='0' fill='#ff6fae'/>
+<rect x='183' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='190' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='197' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='204' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='211' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='218' y='163' width='6' height='12' rx='0' fill='#ff6fae'/>
+<rect x='225' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='3' y='181' width='234' height='18' rx='1' fill='#181818'/>
+<text x='10' y='194.0' fill='#b8e05a' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >6</text>
+<text x='28' y='193.5' fill='#fffaff' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >DRUM KIT</text>
+<rect x='120' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='127' y='184' width='6' height='12' rx='0' fill='#b8e05a'/>
+<rect x='134' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='141' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='148' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='155' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='162' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='169' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='176' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='183' y='184' width='6' height='12' rx='0' fill='#b8e05a'/>
+<rect x='190' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='197' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='204' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='211' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='218' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='225' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<text x='8' y='232' fill='#8c8c8c' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >HOLD HOME: SHIFT</text>
+</g>
+<text x='140.0' y='296.0' fill='#333' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='normal' text-anchor='middle' >R1  a knob written while recording: a</text>
+<text x='140.0' y='309.0' fill='#333' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='normal' text-anchor='middle' >red dot and a red gauge</text>
+<g transform='translate(280,40) scale(1.0)'>
+<rect x='0' y='0' width='240' height='240' rx='6' fill='#080808' stroke='#333' stroke-width='1'/>
+<polygon points='6,6 16,12 6,18' fill='#fffaff'/>
+<text x='22' y='15.5' fill='#fffaff' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >1.2</text>
+<text x='50' y='15.5' fill='#fffaff' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >124</text>
+<text x='72' y='15.5' fill='#8c8c8c' font-size='8' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >BPM</text>
+<rect x='98' y='4' width='41.0' height='16' rx='3' fill='#ff484a'/><text x='103' y='15.5' fill='#080808' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >REC 1</text>
+<rect x='226' y='8' width='10' height='7' rx='1' fill='none' stroke='#8c8c8c' stroke-width='1'/>
+<rect x='3' y='26' width='57' height='40' rx='2' fill='#181818'/>
+<text x='7' y='37' fill='#8c8c8c' font-size='8' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >CUTOFF</text>
+<text x='7' y='56' fill='#fffaff' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >355 HZ</text>
+<rect x='62' y='26' width='57' height='40' rx='2' fill='#181818'/>
+<text x='66' y='37' fill='#8c8c8c' font-size='8' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >RES</text>
+<text x='66' y='56' fill='#fffaff' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >79 %</text>
+<rect x='121' y='26' width='57' height='40' rx='2' fill='#3d9bff'/>
+<text x='125' y='37' fill='#080808' font-size='8' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >ATTACK</text>
+<text x='125' y='56' fill='#080808' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >1.0 MS</text>
+<rect x='180' y='26' width='57' height='40' rx='2' fill='#181818'/>
+<text x='184' y='37' fill='#8c8c8c' font-size='8' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >RELEASE</text>
+<text x='184' y='56' fill='#fffaff' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >8.8 MS</text>
+<rect x='3' y='72' width='234' height='22' rx='1' fill='#ff5a36'/>
+<circle cx='13' cy='83.0' r='5.5' fill='#080808'/>
+<text x='28' y='86.5' fill='#080808' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >ACID</text>
+<rect x='120' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='127' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='134' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='141' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='148' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='155' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='162' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='169' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='176' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='183' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='190' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='197' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='204' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='211' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='218' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='225' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='3' y='97' width='234' height='18' rx='1' fill='#181818'/>
+<text x='10' y='110.0' fill='#2ad1b8' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >2</text>
+<text x='28' y='109.5' fill='#fffaff' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >PAD</text>
+<rect x='120' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='127' y='100' width='6' height='12' rx='0' fill='#2ad1b8'/>
+<rect x='134' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='141' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='148' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='155' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='162' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='169' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='176' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='183' y='100' width='6' height='12' rx='0' fill='#2ad1b8'/>
+<rect x='190' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='197' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='204' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='211' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='218' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='225' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='3' y='118' width='234' height='18' rx='1' fill='#181818'/>
+<text x='10' y='131.0' fill='#ffc000' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >3</text>
+<text x='28' y='130.5' fill='#fffaff' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >PULSE LD</text>
+<rect x='120' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='127' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='134' y='121' width='6' height='12' rx='0' fill='#ffc000'/>
+<rect x='141' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='148' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='155' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='162' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='169' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='176' y='121' width='6' height='12' rx='0' fill='#ffc000'/>
+<rect x='183' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='190' y='121' width='6' height='12' rx='0' fill='#ffc000'/>
+<rect x='197' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='204' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='211' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='218' y='121' width='6' height='12' rx='0' fill='#ffc000'/>
+<rect x='225' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='3' y='139' width='234' height='18' rx='1' fill='#181818'/>
+<text x='10' y='152.0' fill='#8f7dff' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >4</text>
+<text x='28' y='151.5' fill='#fffaff' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >DRUM KIT</text>
+<rect x='120' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='127' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='134' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='141' y='142' width='6' height='12' rx='0' fill='#8f7dff'/>
+<rect x='148' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='155' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='162' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='169' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='176' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='183' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='190' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='197' y='142' width='6' height='12' rx='0' fill='#8f7dff'/>
+<rect x='204' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='211' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='218' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='225' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='3' y='160' width='234' height='18' rx='1' fill='#181818'/>
+<text x='10' y='173.0' fill='#ff6fae' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >5</text>
+<text x='28' y='172.5' fill='#fffaff' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >PIANO</text>
+<rect x='120' y='163' width='6' height='12' rx='0' fill='#ff6fae'/>
+<rect x='127' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='134' y='163' width='6' height='12' rx='0' fill='#ff6fae'/>
+<rect x='141' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='148' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='155' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='162' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='169' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='176' y='163' width='6' height='12' rx='0' fill='#ff6fae'/>
+<rect x='183' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='190' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='197' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='204' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='211' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='218' y='163' width='6' height='12' rx='0' fill='#ff6fae'/>
+<rect x='225' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='3' y='181' width='234' height='18' rx='1' fill='#181818'/>
+<text x='10' y='194.0' fill='#b8e05a' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >6</text>
+<text x='28' y='193.5' fill='#fffaff' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >DRUM KIT</text>
+<rect x='120' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='127' y='184' width='6' height='12' rx='0' fill='#b8e05a'/>
+<rect x='134' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='141' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='148' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='155' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='162' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='169' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='176' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='183' y='184' width='6' height='12' rx='0' fill='#b8e05a'/>
+<rect x='190' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='197' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='204' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='211' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='218' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='225' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<text x='8' y='232' fill='#8c8c8c' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >HOLD HOME: SHIFT</text>
+</g>
+<text x='400.0' y='296.0' fill='#333' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='normal' text-anchor='middle' >R2  today: the same turn, nothing says</text>
+<text x='400.0' y='309.0' fill='#333' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='normal' text-anchor='middle' >it is written</text>
+<g transform='translate(540,40) scale(1.0)'>
+<rect x='0' y='0' width='240' height='240' rx='6' fill='#080808' stroke='#333' stroke-width='1'/>
+<polygon points='6,6 16,12 6,18' fill='#fffaff'/>
+<text x='22' y='15.5' fill='#ff484a' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >ERASING T1</text>
+<rect x='226' y='8' width='10' height='7' rx='1' fill='none' stroke='#8c8c8c' stroke-width='1'/>
+<rect x='3' y='26' width='57' height='40' rx='2' fill='#181818'/>
+<text x='7' y='37' fill='#8c8c8c' font-size='8' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >CUTOFF</text>
+<text x='7' y='56' fill='#fffaff' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >355 HZ</text>
+<rect x='62' y='26' width='57' height='40' rx='2' fill='#181818'/>
+<text x='66' y='37' fill='#8c8c8c' font-size='8' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >RES</text>
+<text x='66' y='56' fill='#fffaff' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >79 %</text>
+<rect x='121' y='26' width='57' height='40' rx='2' fill='#181818'/>
+<text x='125' y='37' fill='#8c8c8c' font-size='8' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >ATTACK</text>
+<text x='125' y='56' fill='#fffaff' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >1.0 MS</text>
+<rect x='180' y='26' width='57' height='40' rx='2' fill='#181818'/>
+<text x='184' y='37' fill='#8c8c8c' font-size='8' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >RELEASE</text>
+<text x='184' y='56' fill='#fffaff' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >8.8 MS</text>
+<rect x='3' y='72' width='234' height='22' rx='1' fill='#ff5a36'/>
+<circle cx='13' cy='83.0' r='5.5' fill='#080808'/>
+<text x='28' y='86.5' fill='#080808' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >ACID</text>
+<rect x='120' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='127' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='134' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='141' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='148' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='155' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='162' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='169' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='176' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='183' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='190' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='197' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='204' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='211' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='218' y='75' width='6' height='16' rx='0' fill='#080808'/>
+<rect x='225' y='75' width='6' height='16' fill='#000' fill-opacity='0.22'/>
+<rect x='3' y='97' width='234' height='18' rx='1' fill='#181818'/>
+<text x='10' y='110.0' fill='#2ad1b8' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >2</text>
+<text x='28' y='109.5' fill='#fffaff' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >PAD</text>
+<rect x='120' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='127' y='100' width='6' height='12' rx='0' fill='#2ad1b8'/>
+<rect x='134' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='141' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='148' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='155' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='162' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='169' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='176' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='183' y='100' width='6' height='12' rx='0' fill='#2ad1b8'/>
+<rect x='190' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='197' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='204' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='211' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='218' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='225' y='100' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='3' y='118' width='234' height='18' rx='1' fill='#181818'/>
+<text x='10' y='131.0' fill='#ffc000' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >3</text>
+<text x='28' y='130.5' fill='#fffaff' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >PULSE LD</text>
+<rect x='120' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='127' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='134' y='121' width='6' height='12' rx='0' fill='#ffc000'/>
+<rect x='141' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='148' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='155' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='162' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='169' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='176' y='121' width='6' height='12' rx='0' fill='#ffc000'/>
+<rect x='183' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='190' y='121' width='6' height='12' rx='0' fill='#ffc000'/>
+<rect x='197' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='204' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='211' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='218' y='121' width='6' height='12' rx='0' fill='#ffc000'/>
+<rect x='225' y='121' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='3' y='139' width='234' height='18' rx='1' fill='#181818'/>
+<text x='10' y='152.0' fill='#8f7dff' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >4</text>
+<text x='28' y='151.5' fill='#fffaff' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >DRUM KIT</text>
+<rect x='120' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='127' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='134' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='141' y='142' width='6' height='12' rx='0' fill='#8f7dff'/>
+<rect x='148' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='155' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='162' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='169' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='176' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='183' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='190' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='197' y='142' width='6' height='12' rx='0' fill='#8f7dff'/>
+<rect x='204' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='211' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='218' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='225' y='142' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='3' y='160' width='234' height='18' rx='1' fill='#181818'/>
+<text x='10' y='173.0' fill='#ff6fae' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >5</text>
+<text x='28' y='172.5' fill='#fffaff' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >PIANO</text>
+<rect x='120' y='163' width='6' height='12' rx='0' fill='#ff6fae'/>
+<rect x='127' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='134' y='163' width='6' height='12' rx='0' fill='#ff6fae'/>
+<rect x='141' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='148' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='155' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='162' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='169' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='176' y='163' width='6' height='12' rx='0' fill='#ff6fae'/>
+<rect x='183' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='190' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='197' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='204' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='211' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='218' y='163' width='6' height='12' rx='0' fill='#ff6fae'/>
+<rect x='225' y='163' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='3' y='181' width='234' height='18' rx='1' fill='#181818'/>
+<text x='10' y='194.0' fill='#b8e05a' font-size='9' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >6</text>
+<text x='28' y='193.5' fill='#fffaff' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >DRUM KIT</text>
+<rect x='120' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='127' y='184' width='6' height='12' rx='0' fill='#b8e05a'/>
+<rect x='134' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='141' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='148' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='155' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='162' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='169' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='176' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='183' y='184' width='6' height='12' rx='0' fill='#b8e05a'/>
+<rect x='190' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='197' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='204' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='211' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='218' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<rect x='225' y='184' width='6' height='12' rx='0' fill='#2a2a2a'/>
+<text x='8' y='232' fill='#8c8c8c' font-size='8.5' font-family='Menlo,Consolas,monospace' font-weight='bold' text-anchor='start' >HOLD HOME: SHIFT</text>
+</g>
+<text x='660.0' y='296.0' fill='#333' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='normal' text-anchor='middle' >R3  EDIT held while recording: erase</text>
+<text x='660.0' y='309.0' fill='#333' font-size='10' font-family='Menlo,Consolas,monospace' font-weight='normal' text-anchor='middle' >under the playhead</text>
+</svg>

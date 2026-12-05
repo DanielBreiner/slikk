@@ -1,0 +1,46 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='880' height='390' viewBox='0 0 880 390'>
+<rect width='880' height='390' fill='#f4f4f2'/>
+<text x='16' y='28' font-size='16' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='start'>Today as states (drawn from the code)</text>
+<rect x='40' y='70' width='190' height='80' rx='10' fill='#ffffff' stroke='#555' stroke-width='1.4'/>
+<text x='135.0' y='92' font-size='13' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>NOT ARMED</text>
+<text x='135.0' y='110' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>keys play; REC LED dark</text>
+<rect x='360' y='60' width='220' height='100' rx='10' fill='#fff3f3' stroke='#555' stroke-width='1.4'/>
+<text x='470.0' y='82' font-size='13' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>ARMED, STOPPED</text>
+<text x='470.0' y='100' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>header: filled ring (selected) or</text>
+<text x='470.0' y='113' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>outlined (another); lanes outlined;</text>
+<text x='470.0' y='126' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>on NOTES: keys write steps;</text>
+<text x='470.0' y='139' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>elsewhere: nothing</text>
+<rect x='360' y='240' width='220' height='90' rx='10' fill='#ffd9d9' stroke='#555' stroke-width='1.4'/>
+<text x='470.0' y='262' font-size='13' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>ARMED, PLAYING</text>
+<text x='470.0' y='280' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>header ring; lanes filled; mixer</text>
+<text x='470.0' y='293' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>squares; keys, MIDI, the selected</text>
+<text x='470.0' y='306' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>track&#x27;s knobs record</text>
+<rect x='700' y='150' width='150' height='70' rx='10' fill='#fff3f3' stroke='#555' stroke-width='1.4'/>
+<text x='775.0' y='172' font-size='13' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>COUNT-IN</text>
+<text x='775.0' y='190' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>the page covered; PLAY</text>
+<text x='775.0' y='203' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>stops</text>
+<line x1='230' y1='98' x2='352.0' y2='98.0' stroke='#666' stroke-width='1.4'/>
+<polygon points='360,98 352.0,102.0 352.0,94.0' fill='#666'/>
+<text x='295.0' y='92.0' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>REC on NOTES</text>
+<line x1='230' y1='132' x2='354.34314575050763' y2='256.34314575050763' stroke='#666' stroke-width='1.4'/>
+<polygon points='360,262 351.5147186257614,259.17157287525384 357.17157287525384,253.51471862576145' fill='#666'/>
+<text x='295.0' y='197.0' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'></text>
+<text x='330' y='175' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='end'>REC elsewhere (stopped: starts PLAY,</text>
+<text x='330' y='189' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='end'>count-in first), or while playing</text>
+<line x1='580' y1='110' x2='692.8445824720006' y2='166.42229123600035' stroke='#666' stroke-width='1.4'/>
+<polygon points='700,170 691.0557280900008,170.0 694.6334368540005,162.8445824720007' fill='#666'/>
+<text x='640.0' y='140.0' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>PLAY</text>
+<line x1='700' y1='210' x2='587.1554175279994' y2='266.4222912360003' stroke='#666' stroke-width='1.4'/>
+<polygon points='580,270 585.3665631459995,262.84458247200064 588.9442719099992,270.0' fill='#666'/>
+<text x='640.0' y='240.0' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>last beat</text>
+<line x1='360' y1='300' x2='235.14089809581176' y2='151.12953234500634' stroke='#666' stroke-width='1.4'/>
+<polygon points='230,145 238.20566426831493,148.55908329710044 232.0761319233086,153.69998139291224' fill='#666'/>
+<text x='295.0' y='222.5' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'></text>
+<text x='200' y='250' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='end'>REC on an armed track:</text>
+<text x='200' y='264' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='end'>EVERY track off</text>
+<line x1='580' y1='300' x2='598.8686291501015' y2='167.91959594928935' stroke='#666' stroke-width='1.4'/>
+<polygon points='600,160 602.8284271247461,168.48528137423858 594.9088311754568,167.3539105243401' fill='#666'/>
+<text x='590.0' y='230.0' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'></text>
+<text x='660' y='300' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='start'>PLAY: stop, stays armed</text>
+<text x='40' y='372' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='start'>REC on a not-armed track while another is armed: adds it (and, stopped, starts PLAY). The arm survives stops and page changes; projects don&#x27;t keep it.</text>
+</svg>

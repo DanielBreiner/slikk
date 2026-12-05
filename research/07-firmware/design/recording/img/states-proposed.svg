@@ -1,0 +1,61 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1100' height='400' viewBox='0 0 1100 400'>
+<rect width='1100' height='400' fill='#f4f4f2'/>
+<text x='16' y='28' font-size='16' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='start'>The recommendation as states (drawn)</text>
+<rect x='40' y='70' width='190' height='74' rx='10' fill='#ffffff' stroke='#555' stroke-width='1.4'/>
+<text x='135.0' y='92' font-size='13' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>OFF</text>
+<text x='135.0' y='110' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>REC dark; keys play, MIDI</text>
+<text x='135.0' y='123' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>plays; TAKE and FREE TAKE log</text>
+<rect x='340' y='70' width='200' height='74' rx='10' fill='#fff3f3' stroke='#555' stroke-width='1.4'/>
+<text x='440.0' y='92' font-size='13' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>READY</text>
+<text x='440.0' y='110' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>stopped; REC blinks; chip</text>
+<text x='440.0' y='123' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>outlined &quot;REC 3&quot;; on NOTES: STEP,</text>
+<text x='440.0' y='136' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>keys write steps</text>
+<rect x='650' y='70' width='180' height='74' rx='10' fill='#fff3f3' stroke='#555' stroke-width='1.4'/>
+<text x='740.0' y='92' font-size='13' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>COUNT-IN</text>
+<text x='740.0' y='110' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>beats counted; names the</text>
+<text x='740.0' y='123' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>tracks; notes in the last 1/8</text>
+<text x='740.0' y='136' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>kept</text>
+<rect x='650' y='250' width='180' height='74' rx='10' fill='#ffd9d9' stroke='#555' stroke-width='1.4'/>
+<text x='740.0' y='272' font-size='13' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>RECORDING</text>
+<text x='740.0' y='290' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>REC lit; chip filled; lanes</text>
+<text x='740.0' y='303' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>red discs; knobs written</text>
+<rect x='40' y='250' width='190' height='74' rx='10' fill='#ffffff' stroke='#555' stroke-width='1.4'/>
+<text x='135.0' y='272' font-size='13' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>PLAYING</text>
+<text x='135.0' y='290' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>REC dark; the take log runs</text>
+<text x='135.0' y='303' font-size='10' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>(SHIFT + SAVE: TAKE)</text>
+<line x1='230' y1='98' x2='332.0' y2='98.0' stroke='#666' stroke-width='1.4'/>
+<polygon points='340,98 332.0,102.0 332.0,94.0' fill='#666'/>
+<text x='285.0' y='92.0' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>REC</text>
+<line x1='340' y1='120' x2='238.0' y2='120.0' stroke='#666' stroke-width='1.4'/>
+<polygon points='230,120 238.0,116.0 238.0,124.0' fill='#666'/>
+<text x='285.0' y='136.0' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>REC</text>
+<line x1='540' y1='100' x2='642.0' y2='100.0' stroke='#666' stroke-width='1.4'/>
+<polygon points='650,100 642.0,104.0 642.0,96.0' fill='#666'/>
+<text x='595.0' y='94.0' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>PLAY</text>
+<text x='595' y='120' font-size='9.5' fill='#444' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='middle'>(count-in set)</text>
+<line x1='740' y1='144' x2='740.0' y2='242.0' stroke='#666' stroke-width='1.4'/>
+<polygon points='740,250 736.0,242.0 744.0,242.0' fill='#666'/>
+<text x='746' y='201.0' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='start'>last beat</text>
+<line x1='510' y1='144' x2='653.4666721514334' y2='245.38311498701296' stroke='#666' stroke-width='1.4'/>
+<polygon points='660,250 651.1582296449399,248.64977891129624 655.7751146579269,242.11645106272968' fill='#666'/>
+<text x='585.0' y='197.0' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'></text>
+<text x='520' y='200' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='end'>PLAY (no count-in)</text>
+<line x1='690' y1='250' x2='546.5333278485666' y2='148.61688501298704' stroke='#666' stroke-width='1.4'/>
+<polygon points='540,144 548.8417703550601,145.35022108870376 544.2248853420731,151.88354893727032' fill='#666'/>
+<text x='615.0' y='197.0' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'></text>
+<text x='640' y='180' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='start'>PLAY: stop</text>
+<line x1='230' y1='272' x2='642.0' y2='272.0' stroke='#666' stroke-width='1.4'/>
+<polygon points='650,272 642.0,276.0 642.0,268.0' fill='#666'/>
+<text x='440.0' y='266.0' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>REC: records now</text>
+<line x1='650' y1='302' x2='238.0' y2='302.0' stroke='#666' stroke-width='1.4'/>
+<polygon points='230,302 238.0,298.0 238.0,306.0' fill='#666'/>
+<text x='440.0' y='318.0' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='middle'>REC: off, plays on</text>
+<line x1='100' y1='144' x2='100.0' y2='242.0' stroke='#666' stroke-width='1.4'/>
+<polygon points='100,250 96.0,242.0 104.0,242.0' fill='#666'/>
+<text x='106' y='201.0' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='start'>PLAY</text>
+<line x1='160' y1='250' x2='160.0' y2='152.0' stroke='#666' stroke-width='1.4'/>
+<polygon points='160,144 164.0,152.0 156.0,152.0' fill='#666'/>
+<text x='166' y='201.0' font-size='10.5' fill='#222' font-family='Helvetica,Arial,sans-serif' font-weight='bold' text-anchor='start'>PLAY: stop</text>
+<text x='40' y='362' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='start'>What records: the selected track (FOLLOW), or the tracks pinned in the REC layer. MIDI: each track its channel (ROUT CH1-6) or every channel the selected (SEL).</text>
+<text x='40' y='380' font-size='11' fill='#1c1c1c' font-family='Helvetica,Arial,sans-serif' font-weight='normal' text-anchor='start'>REC never starts the transport; REC held + PLAY is one gesture for &quot;record from here now&quot;. Owner&#x27;s call: keep today&#x27;s one-press REC-starts-PLAY as an option?</text>
+</svg>
