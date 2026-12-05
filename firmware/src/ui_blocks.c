@@ -117,6 +117,9 @@ static void head_problem(const char *a, const char *b, uint32_t k)
     cv_blit(0, Y_HEAD);
 }
 static int head_nosample(void) { uint32_t c; return snd_missing(TSEL, &c) != 0; }
+/* ((the review's P5, the user's pick) BPM LOCK OFF on HOME: SELECT turns the tempo there, the unusual state (LOCK ON is
+ * the default, so it is the one marked, not ON) */
+static int head_bpm_free(void) { return ui.home && !song.g[G_CLOCK] && !(ui_prefs & PREF_BPM_LOCK); }
 static void draw_head_blocks(void)
 {
     const track_t *t = TSEL;
@@ -156,7 +159,7 @@ static void draw_head_blocks(void)
           (uint32_t)batt_shown() * 7777u + 0xB10C5u +
           str_hash(9u + (uint32_t)ui.home, head_title(pn)) +   /* (the title) */
           (mark ? str_hash(3u + song.sel, mk) : 0u) + project_mark() * 104729u +
-          (uint32_t)ui.clk_wait * 0x51u + (uint32_t)song.g[G_CLOCK] * 0x3Bu + (uint32_t)head_nosample() * 0x2E5u +
+          (uint32_t)ui.clk_wait * 0x51u + (uint32_t)head_bpm_free() * 0x9E37u + (uint32_t)song.g[G_CLOCK] * 0x3Bu + (uint32_t)head_nosample() * 0x2E5u +
           (s_n ? s_n * 31u + 240u * s_at / s_n * 7919u + s_k : 0u);
     ui.roll_bpm = song.g[G_BPM];                      /* (no rolling digits: none left to finish in another style) */
     ui.roll[ROLL_BPM].from[0] = 0;
@@ -182,6 +185,8 @@ static void draw_head_blocks(void)
     GFX_HOOK_ALIGN(0, 0, 0, HEAD_MY + AF_M.asc, AL_B, "BPM on its value's baseline");
     x = cv_text(x + 3, HEAD_MY + AF_M.asc - AF_S.asc, &AF_S, song.g[G_CLOCK] ? (song.g[G_CLOCK] == 1 ? "USB" : "TRS") :
                 "BPM", ui.clk_wait ? T_REC : T_MID);  /* ((fork) the clock it follows; red: PLAY found no pulses */
+    if (head_bpm_free())                              /* ((the review's P5) BPM LOCK OFF on HOME: the knob after it, */
+        x += 2 + cv_icon_mid(x + 2, H_HEAD / 2, 16, ICON_X_KNOB, T_MID, T_BG);   /* SELECT turns the tempo */
     lx = x;                                            /* (where the transport's half ends) */
     if (msg && !ui.msg_t) {                           /* a layer: its title at the right, as the mockup's PERFORM BAR, */
         char h[24];                                    /* in words ([GLO] SET: GLO SET); PERFORM: when a switch comes */
