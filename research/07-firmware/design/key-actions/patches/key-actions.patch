@@ -1,0 +1,842 @@
+diff --git a/firmware/src/ui_draw.c b/firmware/src/ui_draw.c
+index 88c4d6d..911d15e 100644
+--- a/firmware/src/ui_draw.c
++++ b/firmware/src/ui_draw.c
+@@ -662,11 +662,23 @@ static void draw_foot(void)
+         uint32_t all, off = step_off(&all, 16);         /* ((2.0, #44) a chain's pages counted on: PAGE 5/8) */
+         str_cpy(b, "PAGE ", sizeof b);
+         fmt_kn(b + 5, (int32_t)(off + ui.bank) + 1, (int32_t)all);
++#if KA != 4
+         x = cv_text(8, ly, &AF_S, b, T_THEME) + 10;   /* (Skiff) the page, then the keys, on the line */
++#endif
++#if KA == 4
++        {   /* (PROTOTYPE KA 4) the keys that aren't steps, each by a locator: the page keys, then ACC */
++            uint32_t on = black_held(GK_ACC);
++            x = 8 + ka_loc(8, ly + 2, (1u << ka_black(GK_PGDN)) | (1u << ka_black(GK_PGUP)), T_TEXT) + 4;
++            x = cv_text(x, ly, &AF_S, b, T_THEME) + 10;
++            x += ka_loc(x, ly + 2, 1u << ka_black(GK_ACC), on ? T_ACCENT : T_TEXT) + 4;
++            cv_text(x, ly, &AF_S, on ? "ACCENT" : "ACC", on ? T_ACCENT : T_MID);
++        }
++#else
+         if (black_held(GK_ACC))
+             cv_text(x, ly, &AF_S, "ACCENT", T_THEME);
+         else
+             cv_key_hint(x, ly - KC_TY, KC_KEYS, "STEPS", 1, T_BG);
++#endif
+     } else if (tiles && !ui_hints_off) {               /* (Skiff 2.0) NOTES, FEEL: PRESETS the cursor (SHIFT + PRESETS, the
+                                                         * selection: SHIFT's map); NOTES' keys (REC off: they pick, on:
+                                                         * they write); PATTERN's PRESETS */
+diff --git a/firmware/src/ui_graph.c b/firmware/src/ui_graph.c
+index 6a13321..6ec4ad6 100644
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -1,5 +1,6 @@
+ /* SPDX-License-Identifier: GPL-3.0-only
+  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
++#include "ui_keys.c"                               /* (PROTOTYPE, design/key-actions) */
+ #ifndef SKIFF_TL
+ #define SKIFF_TL 1                                   /* (fork, model C) SEQ > SONG as a timeline */
+ #endif
+@@ -506,8 +507,72 @@ static void graph_roll(const track_t *t, uint16_t c)
+  * names (BD SD CP CH OH TM RS CB; CG CL CY on the other kits). A hit is a rounded square (accented: the
+  * accent; a RATCH step's: its 2..4 parts as bars), an empty step a dot (brighter on the beats and on the selected lane); the selected lane is
+  * underlaid RAISE, the cursor framed in TEXT; a TEXT bar over the step playing */
++#if KA == 1
++/* (PROTOTYPE KA 1, design/key-actions) the grid over its keys: step i's column at x 15 i, right over white key i
++ * (16 x 15 = 240); the lanes a row each, 12 px apart, no names at the left: the names are on the black keys
++ * that pick them, in the strip under the grid (the lanes top to bottom = the black keys left to right) */
++static void graph_grid_ka1(const track_t *t, uint16_t c)
++{
++    uint32_t l, i, len = (uint32_t)t->p[P_SLEN], base = ui.bank * 16u, k, pages = (len + 15u) / 16u;
++    uint64_t locks = motion_lock_steps(trk_index(t));
++    for (i = 0; i < 16u && base + i < len; i++)
++        if ((locks >> (base + i)) & 1u)
++            cv_rect(15 * (int32_t)i + 3, 0, 9, 2, T_THEME);
++    for (l = 0; l < NLANE; l++) {
++        int32_t y = 4 + (int32_t)l * 12;
++        int sel = l == ui.lane;
++        uint16_t row = sel ? T_RAISE : T_SURF;
++        if (sel)
++            cv_rrect(0, y - 1, 240, 12, 2, T_RAISE, T_SURF);
++        for (i = 0; i < 16u && base + i < len; i++) {
++            const step_t *st = &t->step[base + i];
++            uint32_t b = 1u << l;
++            int32_t x = 15 * (int32_t)i + 2;
++            if (step_lanes(st) & b)
++                cv_rrect(x, y, 10, 10, 2, (step_accents(st) & b) ? T_THEME : c, row);
++            else
++                cv_rect(x + 4, y + 4, 2, 2, i % 4u == 0u || sel ? T_MID : T_DIM);
++        }
++        if (sel) {
++            int32_t a = (int32_t)sel_lo() - (int32_t)base, b = (int32_t)sel_hi() - (int32_t)base;
++            a = a < 0 ? 0 : a;
++            b = b > 15 ? 15 : b;
++            if (a <= b && base + (uint32_t)a < len)
++                cv_frame(15 * a + 1, y - 1, (b - a) * 15 + 12, 12, T_TEXT);
++        }
++    }
++    if (song.playing && t->seq_idx < len && t->seq_idx / 16u == ui.bank)
++        cv_rect(15 * (int32_t)(t->seq_idx % 16u) + 2, 101, 10, 2, T_TEXT);
++    ka_clear();
++    for (i = 0; i < 16u; i++) {                       /* the white keys: the steps; the selected lane's hits lit */
++        static const char *const BEAT[4] = {"1", "5", "9", "13"};
++        k = ka_white(i);
++        if (base + i >= len) {
++            ka_set(k, 0, ICON_NONE, KS_DEAD);
++            continue;
++        }
++        ka_set(k, i % 4u ? 0 : BEAT[i / 4u], ICON_NONE,
++               (step_lanes(&t->step[base + i]) >> ui.lane) & 1u ? KS_ON : KS_IDLE);
++        if (!ka[k].w)
++            ka[k].ic = ICON_NONE;
++    }
++    for (l = 0; l < NLANE; l++)                        /* the black keys 1..8: the lanes */
++        ka_set(ka_black(l), drum_lane_abbr(t, l), ICON_NONE,
++               l == ui.lane ? KS_HOT : (drum_mute[trk_index(t)] >> l) & 1u ? KS_DIM : KS_IDLE);
++    ka_set(ka_black(GK_ACC), 0, ICON_ACCENT, black_held(GK_ACC) ? KS_HOT : KS_IDLE);
++    ka_set(ka_black(GK_PGDN), 0, ICON_X_LEFT, pages > 1u ? KS_IDLE : KS_DIM);
++    ka_set(ka_black(GK_PGUP), 0, ICON_X_RIGHT, pages > 1u ? KS_IDLE : KS_DIM);
++    ka_strip(105, 20, 11);
++}
++#endif
+ static void graph_grid(const track_t *t, uint16_t c)
+ {
++#if KA == 1
++    if (1) {
++        graph_grid_ka1(t, c);
++        return;
++    }
++#endif
+     uint32_t l, i, len = (uint32_t)t->p[P_SLEN], base = ui.bank * 16u;
+     uint64_t locks = motion_lock_steps(trk_index(t));
+     int32_t y0 = 4;
+diff --git a/firmware/src/ui_keys.c b/firmware/src/ui_keys.c
+new file mode 100644
+index 0000000..27adddb
+--- /dev/null
++++ b/firmware/src/ui_keys.c
+@@ -0,0 +1,217 @@
++/* SPDX-License-Identifier: GPL-3.0-only */
++/* PROTOTYPE (research/07-firmware/design/key-actions): the keys as buttons, drawn where they are on the unit.
++ * Included by ui_graph.c. Not firmware: kept as a patch in that folder.
++ *
++ * KA picks the concept (cc -DKA=n):
++ *   0  today's screens (nothing here is used)
++ *   1  THE STRIP: the 27 keys to scale, 15 px a white key (16 x 15 = 240: the screen's width is the keyboard's),
++ *      the black keys a row above, each key its job (a short word, an icon, or letters stacked)
++ *   2  THE HALVES: two rows of 8 white keys (the left half, then the right half), each under its black keys, as
++ *      D2's panel draws the buttons: 28 px a white key, room for 3 letters
++ *   3  THE ZOOM: only the keys in use (or one octave, where a job repeats in every octave), as big as the panel
++ *      allows, with a locator line saying where on the keyboard they are
++ *   4  NAMED KEYS: today's cells, but every key named with its octave (F3, F4) and a locator glyph in the footer
++ * Every key has one state (the same grammar as D2's cells):
++ *   KS_DEAD  no job here: an outline, nothing in it (the key does nothing, and is silent)
++ *   KS_IDLE  a job: a SURF tile, its word in TEXT
++ *   KS_ON    a state that is on (a hit, a muted track, the cycling letter): THEME, INK
++ *   KS_HOT   the one active thing (the selected lane, the root, a held effect): ACCENT
++ *   KS_DIM   a job that can't be done now: SURF, DIM */
++#ifndef KA
++#define KA 0
++#endif
++enum { KS_DEAD, KS_IDLE, KS_ON, KS_HOT, KS_DIM };
++#define KA_IC_SPACE 0xE8u                                /* drawn here: a space's bracket */
++#define KA_IC_BKSP 0xE9u                                 /* drawn here: delete-back (a tag pointing left, an x in it) */
++typedef struct {
++    const char *w;                                       /* its word (0: none) */
++    uint8_t ic;                                          /* its icon (ICON_NONE: none) */
++    uint8_t st;                                          /* KS_* */
++    uint8_t trk;                                         /* 1 + a track: the word in the track's colour */
++} kact_t;
++static kact_t ka[27];
++static void ka_clear(void)
++{
++    uint32_t k;
++    for (k = 0; k < 27u; k++)
++        ka[k] = (kact_t){0, ICON_NONE, KS_DEAD, 0};
++}
++static void ka_set(uint32_t k, const char *w, uint32_t ic, uint32_t st)
++{
++    if (k < 27u)
++        ka[k] = (kact_t){w, (uint8_t)ic, (uint8_t)st, 0};
++}
++static uint32_t ka_white(uint32_t p)                     /* white place 0..15 -> key id */
++{
++    static const uint8_t W[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};
++    return W[p & 15u];
++}
++static uint32_t ka_black(uint32_t q)                     /* black place 0..10 -> key id */
++{
++    static const uint8_t B[11] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25};
++    return B[q < 11u ? q : 10u];
++}
++static void ka_name(char *b, uint32_t k)                 /* "F3", "C#5" */
++{
++    static const char *const N[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
++    uint32_t m = 53u + k;
++    str_cpy(b, N[m % 12u], 3);
++    b[str_len(b) + 1] = 0;
++    b[str_len(b)] = (char)('0' + m / 12u - 1u);
++}
++static uint16_t ka_fill(uint32_t st, uint16_t *ink)
++{
++    switch (st) {
++    case KS_HOT: *ink = T_BG; return T_ACCENT;
++    case KS_ON: *ink = T_INK; return T_THEME;
++    case KS_IDLE: *ink = T_TEXT; return cv_bg == T_SURF ? T_RAISE : T_SURF;   /* (a tile: on a SURF panel, RAISE) */
++    case KS_DIM: *ink = T_DIM; return cv_bg == T_SURF ? T_RAISE : T_SURF;
++    default: *ink = T_DIM; return T_BG;
++    }
++}
++static void ka_glyph(int32_t x, int32_t y, uint32_t ic, uint16_t ink)   /* the two drawn glyphs, 11 x 9 at x, y */
++{
++    if (ic == KA_IC_SPACE) {
++        cv_rect(x, y + 4, 1, 4, ink);
++        cv_rect(x, y + 7, 11, 1, ink);
++        cv_rect(x + 10, y + 4, 1, 4, ink);
++    } else {
++        cv_line(x, y + 4, x + 3, y + 1, ink);
++        cv_line(x, y + 4, x + 3, y + 7, ink);
++        cv_rect(x + 3, y + 1, 9, 1, ink);
++        cv_rect(x + 3, y + 7, 9, 1, ink);
++        cv_rect(x + 11, y + 1, 1, 7, ink);
++        cv_line(x + 5, y + 2, x + 8, y + 5, ink);
++        cv_line(x + 8, y + 2, x + 5, y + 5, ink);
++    }
++}
++/* one key's cell: x, y, w, h; its word if it fits, else its icon, else its letters stacked (as high as the cell
++ * allows), else the word cut. tall: the icon over the word when both fit */
++static void ka_cell(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t k)
++{
++    const kact_t *a = &ka[k];
++    uint16_t ink, fill = ka_fill(a->st, &ink);
++    uint16_t wink = a->trk && a->st == KS_IDLE ? T_TRK(a->trk - 1u) : ink;
++    int32_t ww = a->w ? text_w(&AF_S, a->w) : 0, has_ic = a->ic != ICON_NONE;
++    uint32_t isz = w >= 24 && h >= 34 ? 16u : 12u;     /* (a big cell: the 16 px icon, where there is one) */
++    if (has_ic && a->ic < KA_IC_SPACE) {               /* (an icon with no drawing at this size: none) */
++        has_ic = icon_cell(&isz, a->ic) >= 0;
++        if (!has_ic && w >= 25 && h >= 25) {           /* (only a 24 px one, as FX's: alone, the word dropped) */
++            isz = 24u;
++            has_ic = icon_cell(&isz, a->ic) >= 0 && isz == 24u;
++            if (has_ic)
++                ww = 999;
++        }
++    }
++    if (a->st == KS_DEAD) {
++        cv_frame(x, y, w, h, T_LINE);
++        return;
++    }
++    cv_rrect(x, y, w, h, w < 18 ? 2 : 3, fill, cv_bg);
++    if (has_ic && a->w && ww <= w && h >= 26) {    /* icon over word */
++        int32_t is = (int32_t)isz, t = y + (h - is - 3 - AF_S_CAP_H) / 2;
++        if (a->ic >= KA_IC_SPACE && a->ic <= KA_IC_BKSP)
++            ka_glyph(x + (w - 11) / 2, t + 2, a->ic, ink);
++        else
++            cv_icon_in(x, t, w, is, isz, a->ic, ink, fill);
++        cv_text_in(x, t + is + 3 - AF_S_CAP_Y, w, &AF_S, a->w, wink, fill);
++    } else if (a->w && ww <= w) {
++        cv_text_in(x, y + CAP_IN(S, h), w, &AF_S, a->w, wink, fill);
++    } else if (has_ic) {
++        if (a->ic >= KA_IC_SPACE && a->ic <= KA_IC_BKSP)
++            ka_glyph(x + (w - 11) / 2, y + (h - 9) / 2, a->ic, ink);
++        else
++            cv_icon_in(x, y, w, h, isz, a->ic, ink, fill);
++    } else if (a->w) {
++        uint32_t n = str_len(a->w), i, rows = (uint32_t)(h - 2) / 9u;
++        if (n <= rows) {                               /* stacked, a letter a row */
++            int32_t t = y + (h - 9 * (int32_t)n + 2) / 2 - AF_S_CAP_Y;
++            for (i = 0; i < n; i++) {
++                char c[2] = {a->w[i], 0};
++                cv_text_in(x, t + 9 * (int32_t)i, w, &AF_S, c, wink, fill);
++            }
++        } else {
++            cv_text_fit(x + 1, y + CAP_IN(S, h), &AF_S, a->w, wink, fill, w - 2);
++        }
++    }
++}
++
++/* KA 1, the strip: white place p at x 15 p (14 wide), the black keys centred on the gap between their two white keys,
++ * 13 wide, a row above (hb high); the white row hw high, 2 px under it */
++#define KA_STRIP_W 15
++static void ka_strip(int32_t y, int32_t hb, int32_t hw)
++{
++    uint32_t k;
++    for (k = 0; k < 27u; k++) {
++        if (key_black(k)) {
++            int32_t cx = KA_STRIP_W * ((int32_t)key_place(k - 1u) + 1);
++            ka_cell(cx - 7, y, 13, hb, k);
++        } else {
++            ka_cell(KA_STRIP_W * (int32_t)key_place(k), y + hb + 2, 14, hw, k);
++        }
++    }
++}
++/* KA 2, the halves: white places 0..7 then 8..15, 28 px apart from x 8 (26 wide), each band's black keys above them
++ * (24 wide, centred on the gap); F#4, between the halves, at the first half's right end. Returns the height */
++static int32_t ka_halves(int32_t y, int32_t hb, int32_t hw, int32_t gap)
++{
++    uint32_t k;
++    int32_t band = hb + 2 + hw + gap;
++    for (k = 0; k < 27u; k++) {
++        if (key_black(k)) {
++            int32_t wp = (int32_t)key_place(k - 1u), b = wp >= 8, cx = 8 + 28 * (wp - 8 * b + 1) - 1;
++            int32_t x = cx - 12, w = 24;
++            if (x + w > 240)
++                w = 240 - x;
++            ka_cell(x, y + band * b, w, hb, k);
++        } else {
++            int32_t p = (int32_t)key_place(k), b = p >= 8;
++            ka_cell(8 + 28 * (p - 8 * b), y + band * b + hb + 2, 26, hw, k);
++        }
++    }
++    return 2 * band - gap;
++}
++/* the locator: the 16 white keys as 15 px ticks across the screen (2 px high), the ones in p0..p1 TEXT, the others
++ * LINE; their names at the ends */
++static void ka_where(int32_t y, uint32_t p0, uint32_t p1)
++{
++    uint32_t p;
++    for (p = 0; p < 16u; p++)
++        cv_rect(15 * (int32_t)p, y, 14, 2, p >= p0 && p <= p1 ? T_TEXT : T_LINE);
++}
++/* KA 3, the zoom: white places p0..p1 across the width, their black keys between them (a black key only when both
++ * its white neighbours are shown) */
++static void ka_zoom(int32_t y, int32_t hb, int32_t hw, uint32_t p0, uint32_t p1)
++{
++    uint32_t k;
++    int32_t n = (int32_t)(p1 - p0) + 1, pitch = 236 / n, x0 = 2 + (236 - pitch * n) / 2;
++    for (k = 0; k < 27u; k++) {
++        if (key_black(k)) {
++            uint32_t wp = key_place(k - 1u);
++            int32_t cx, bw = pitch * 3 / 4;
++            if (wp < p0 || wp >= p1)
++                continue;
++            cx = x0 + pitch * ((int32_t)(wp - p0) + 1) - 1;
++            ka_cell(cx - bw / 2, y, bw, hb, k);
++        } else {
++            uint32_t p = key_place(k);
++            if (p < p0 || p > p1)
++                continue;
++            ka_cell(x0 + pitch * (int32_t)(p - p0), y + hb + 2, pitch - 2, hw, k);
++        }
++    }
++}
++/* KA 4: a key's locator glyph, 47 x 7: the 16 white keys 3 px apart (2 x 4 px, the lower row), the black ones 3 px
++ * over the gaps (the upper row, 2 px); the keys in mask ink, the others LINE. Returns its width */
++static int32_t ka_loc(int32_t x, int32_t y, uint32_t mask, uint16_t ink)
++{
++    uint32_t i;
++    for (i = 0; i < 27u; i++) {
++        int32_t on = (int32_t)((mask >> i) & 1u);
++        if (key_black(i))
++            cv_rect(x + 3 * ((int32_t)key_place(i - 1u) + 1) - 2, y, 3, 2, on ? ink : T_LINE);
++        else
++            cv_rect(x + 3 * (int32_t)key_place(i), y + 3, 2, 4, on ? ink : T_LINE);
++    }
++    return 47;
++}
+diff --git a/firmware/src/ui_layer.c b/firmware/src/ui_layer.c
+index 7cc3b2d..54ca3bd 100644
+--- a/firmware/src/ui_layer.c
++++ b/firmware/src/ui_layer.c
+@@ -938,7 +938,11 @@ static void lcell(int32_t x, int32_t y, int32_t h, const char *note, uint32_t ic
+         cv_text_r(x + lc_w - 3, y + CAP_IN(S, h), &AF_S, name, ink, fill);
+     }
+ }
++#if KA == 4
++static void bnote(char *n, uint32_t t) { ka_name(n, ka_black(t)); }   /* (PROTOTYPE KA 4) F#3 .. F#4 */
++#else
+ static void bnote(char *n, uint32_t t) { n[0] = B_NOTE[t]; n[1] = '#'; n[2] = 0; }
++#endif
+ /* (Skiff phase 6) the GLO and FX maps with six tracks (design/mock_p6.py glo, fx): cells 36 px wide, 3 apart from x 4
+  * (L6_X), on the rows of four tracks' maps. A SOLO: its key, the track's number big right of it, SOLO under them,
+  * HOLD's corner; GLO's ALL FILL TAP under the SOLOs, two columns wide: the key and its icon, the word under them (M);
+@@ -982,12 +986,15 @@ static void l6_mute(uint32_t k, uint32_t st, uint32_t icon)   /* (Skiff U2, R10)
+ {
+     int32_t x = L6_X(k), y = LM_Y, b[4], cut = icon != ICON_MUTE;
+     uint16_t ink, fill = lc_fill(st, &ink), idle = fill == T_RAISE;
+-    char n[3], d[2] = {(char)('1' + k), 0};
++    char n[4], d[2] = {(char)('1' + k), 0};
+     bnote(n, k);
+     fill = lc_box(x, y, L6_W, LM_H, fill);
+     GFX_HOOK_ALIGN(0, y, 0, y + LM_H, AL_V, "layer key cell icon / name centred up/down");
+     if (!cut)
+         cv_text_on(x + 3, y + CAP_IN(S, LM_H), &AF_S, n, idle ? T_MID : ink, fill);
++#if KA == 4
++    cut = 1, icon = ICON_NONE;                             /* (PROTOTYPE KA 4: "F#3" takes the speaker's room) */
++#endif
+     /* the speaker's ink from x + 18 (its ink its lint box: no room for its empty margins), the gate's from x + 11;
+      * the number in M (every style: no room for a cushion), the track's colour, its ink ending at x + 34 */
+     icon_ink(12, icon, b);
+@@ -1000,8 +1007,58 @@ static void l6_mute(uint32_t k, uint32_t st, uint32_t icon)   /* (Skiff U2, R10)
+     cv_text_on(x + 34 - b[2], y + CAP_IN(M, LM_H), &AF_M, d, idle ? T_TRK(k) : ink, fill);
+ }
+ 
++#if KA
++/* (PROTOTYPE, design/key-actions) FX's map as the keys: the white keys F3 .. E5 its 14 effects, the black keys
++ * F#3 .. F#4 the six tracks' MUTE; the rest nothing (silent) */
++static const char *const KA_FX[PF_M1] = {"1/8", "16", "32", "REV", "LPF", "HPF", "STOP", "FRZ", "UP", "DOWN",
++                                         "GATE", "DUB", "FLNG", "VNYL"};
++static const char *const KA_FXL[PF_M1] = {"REPEAT 1/8", "REPEAT 1/16", "REPEAT 1/32", "REVERSE", "LOW-PASS",
++                                          "HIGH-PASS", "TAPE STOP", "FREEZE", "OCTAVE UP", "OCTAVE DOWN", "GATE",
++                                          "DUB", "FLANGER", "VINYL"};
++static void ka_fx_map(int words)
++{
++    uint32_t held = perf_kill ? 0u : perf_held | perf_latched, act = perf_act, ok = perf_avail(), e;
++    static const char *const TN[NTRK] = {"1", "2", "3", "4", "5", "6"};
++    ka_clear();
++    for (e = 0; e < PF_M1; e++) {
++        uint32_t st = !((ok >> e) & 1u) ? KS_DIM : !((held >> e) & 1u) ? KS_IDLE : (act >> e) & 1u ? KS_HOT : KS_ON;
++        ka_set(ka_white(e), words || e >= 8u ? KA_FX[e] : e < 3u ? PF_DIV[e] : 0, PF_ICON[e], st);
++    }
++    for (e = 0; e < NTRK; e++) {
++        int m = trk[e].p[P_MUTE] || trk_cut(e);
++        ka_set(ka_black(e), TN[e], ICON_NONE, m ? KS_ON : KS_IDLE);
++        ka[ka_black(e)].trk = (uint8_t)(e + 1u);
++    }
++}
++#endif
+ static void layer_fx(void)
+ {
++#if KA == 1
++    if (1) {                                            /* the strip, at the panel's foot; over it what is on */
++        uint32_t held = perf_kill ? 0u : perf_held | perf_latched, e, n = 0;
++        char b[40] = "";
++        ka_fx_map(0);
++        for (e = 0; e < PF_M1 && n < 2u; e++)
++            if ((held >> e) & 1u) {
++                if (n++)
++                    str_cpy(b + str_len(b), " + ", 4);
++                str_cpy(b + str_len(b), KA_FXL[e], sizeof b - str_len(b));
++            }
++        cv_text_on(8, 8, &AF_S, n ? "ON" : "HOLD A WHITE KEY: AN EFFECT", T_MID, cv_bg);
++        if (n)
++            cv_text_fit(8, 24, &AF_M, b, T_ACCENT, cv_bg, 224);
++        else
++            cv_text_on(8, 24, &AF_S, "A BLACK KEY: MUTE ITS TRACK", T_MID, cv_bg);
++        ka_strip(54, 30, 46);
++        return;
++    }
++#elif KA == 2
++    if (1) {
++        ka_fx_map(1);
++        ka_halves(2, 20, 36, 4);
++        return;
++    }
++#endif
+     uint32_t held = perf_kill ? 0u : perf_held | perf_latched, act = perf_act, ok = perf_avail(), e;
+     char n[3] = {0, 0, 0};
+     lc_w = LF_W;
+@@ -1010,7 +1067,15 @@ static void layer_fx(void)
+             GFX_HOOK_ALIGN(0, 0, 240, 0, AL_H | AL_CELLS | AL_N(LF_ROW), "FX cells' row centred");
+         uint32_t st = !((ok >> e) & 1u) ? LS_DIM : !((held >> e) & 1u) ? LS_OFF : (act >> e) & 1u ? LS_HELD : LS_WAIT;
+         n[0] = W_NOTE[e];
++#if KA == 4
++        {   /* (PROTOTYPE KA 4) the key with its octave: F3, F4 */
++            char kn[4];
++            ka_name(kn, ka_white(e));
++            lcell(LF_X(e % LF_ROW), e < LF_ROW ? 5 : LC_Y2, LC_H, kn, PF_ICON[e], 0, st);
++        }
++#else
+         lcell(LF_X(e % LF_ROW), e < LF_ROW ? 5 : LC_Y2, LC_H, n, PF_ICON[e], e < 3u ? PF_DIV[e] : 0, st);
++#endif
+     }
+     lc_w = LC_W;
+     for (e = 0; e < NTRK; e++)                          /* ((2.0, D 1A) the black keys 1..6 as GLO's: MUTE, a hold */
+@@ -1018,6 +1083,37 @@ static void layer_fx(void)
+ }
+ static void layer_glo(void)
+ {
++#if KA == 2 || KA == 1
++    if (1) {   /* (PROTOTYPE, design/key-actions) GLO's map as the keys. KA_GLO_MOVE: each track's SOLO on the white
++                * key left of its MUTE (a pair a track), ALL FILL TAP the next three white keys */
++#ifndef KA_GLO_MOVE
++#define KA_GLO_MOVE 0
++#endif
++        static const char *const TN[NTRK] = {"1", "2", "3", "4", "5", "6"};
++        static const uint8_t SOLO_NOW[NTRK] = {0, 1, 2, 3, 4, 5}, SOLO_MOVED[NTRK] = {0, 1, 2, 4, 5, 7};
++        const uint8_t *so = KA_GLO_MOVE ? SOLO_MOVED : SOLO_NOW;
++        uint32_t e, w0 = KA_GLO_MOVE ? 8u : 6u;
++        ka_clear();
++        for (e = 0; e < NTRK; e++) {
++            uint32_t m = trk[e].p[P_MUTE] || trk_cut(e);
++            ka_set(ka_white(so[e]), TN[e], ICON_NONE, (perf_solo >> e) & 1u ? KS_HOT : KS_IDLE);
++            ka[ka_white(so[e])].trk = (uint8_t)(e + 1u);
++            ka_set(ka_black(e), TN[e], ICON_MUTE, m ? KS_ON : KS_IDLE);
++            ka[ka_black(e)].trk = (uint8_t)(e + 1u);
++        }
++        ka_set(ka_white(w0), "ALL", ICON_MUTE, KS_IDLE);
++        ka_set(ka_white(w0 + 1u), "FILL", ICON_DRUM, seq_fill ? KS_HOT : KS_IDLE);
++        ka_set(ka_white(w0 + 2u), "TAP", ICON_TEMPO, song.g[G_CLOCK] ? KS_DIM : KS_IDLE);
++        if (KA == 2) {
++            ka_halves(2, 26, 30, 4);
++        } else {
++            ka_strip(40, 30, 46);
++            cv_text_on(8, 8, &AF_S, "WHITE: SOLO WHILE HELD", T_MID, cv_bg);
++            cv_text_on(8, 22, &AF_S, "BLACK: MUTE", T_MID, cv_bg);
++        }
++        return;
++    }
++#endif
+     uint32_t e;
+     for (e = 0; e < NTRK; e++) {                        /* (Skiff phase 6) SOLO 1..6 while held: F G A B C D (GLO_W); */
+         l6_solo(e, (perf_solo >> e) & 1u ? LS_HELD : LS_OFF);   /* MUTE 1..6, latched: F# G# A# C# D# F# ((2.0) */
+@@ -1029,6 +1125,29 @@ static void layer_glo(void)
+ }
+ static void layer_scl(void)                             /* KNOB 2's scales, 4 x 4, the one now selected */
+ {
++#if KA == 3
++    if (1) {   /* (PROTOTYPE KA 3, design/key-actions) a key sets the ROOT by its name, in any octave: one octave,
++                * zoomed, each key its note; the root ACCENT, the scale's other notes THEME. (The scale itself is
++                * KNOB 2's, on its card: no tiles) */
++        static const char *const NN[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
++        const track_t *t = TSEL;
++        uint32_t k, mask = scale_mask(t), r = (uint32_t)t->p[P_ROOT];
++        char b[24];
++        ka_clear();
++        for (k = 0; k < 27u; k++) {
++            uint32_t pc = (k + 5u) % 12u, deg = (pc + 12u - r) % 12u;
++            ka_set(k, NN[pc], ICON_NONE, deg == 0u ? KS_HOT : (mask >> deg) & 1u ? KS_ON : KS_IDLE);
++        }
++        str_cpy(b, "ROOT: ANY ", sizeof b);
++        str_cpy(b + str_len(b), NN[r % 12u], 3);
++        str_cpy(b + str_len(b), " KEY", 5);
++        cv_text_on(8, 6, &AF_M, b, T_TEXT, cv_bg);
++        cv_text_on(8, 26, &AF_S, "THE SAME IN EVERY OCTAVE", T_MID, cv_bg);
++        ka_zoom(44, 34, 38, 4, 10);
++        ka_where(118, 0, 15);
++        return;
++    }
++#endif
+     uint32_t i, sc = (uint32_t)TSEL->p[P_SCALE];
+     for (i = 0; i < 16u && i <= (uint32_t)TP[P_SCALE].max; i++) {
+         int32_t x = LC_X(i % 4u), y = 5 + 33 * (int32_t)(i / 4u);   /* ((the relayout v3) 28 px cells, 33 apart) */
+@@ -1231,6 +1350,33 @@ static void layer_seq(void)
+ #define LR_H 28                                          /* ((the relayout v3) 28 px rows, 33 apart from 5) */
+ static void layer_rec(void)
+ {
++#if KA == 3
++    if (1) {   /* (PROTOTYPE KA 3) only the four keys in use, F3 .. B3, as wide as the screen: each key's job and
++                * its value over it; the locator under them (the keyboard's left end) */
++        static const char *const LB[4] = {"CLEAR", "CLICK", "COUNT", "LEVEL"};
++        static const uint8_t IC[4] = {ICON_CLEAR, ICON_TEMPO, ICON_TIME, ICON_LEVEL};
++        uint32_t i;
++        char b[16];
++        ka_clear();
++        for (i = 0; i < 4u; i++) {
++            int32_t x = 2 + 59 * (int32_t)i;
++            const char *v;
++            if (i == 0u) {
++                b[0] = 'T';
++                b[1] = (char)('1' + song.sel);
++                str_cpy(b + 2, rec_clearable() ? " HOLD" : " EMPTY", sizeof b - 2);
++                v = b;
++            } else
++                v = rl_name(i - 1u, rp_get(RL_F[i - 1u]));
++            cv_text_in(x, 6, 57, &AF_S, LB[i], T_MID, cv_bg);
++            cv_text_in(x, 22, 57, &AF_M, v, i == 0u && !rec_clearable() ? T_DIM : T_TEXT, cv_bg);
++            ka_set(ka_white(i), LB[i], IC[i], i == 0u && !rec_clearable() ? KS_DIM : KS_IDLE);
++        }
++        ka_zoom(46, 14, 48, 0, 3);
++        ka_where(116, 0, 3);
++        return;
++    }
++#endif
+     uint32_t r, v;
+     char n[3] = {0, 0, 0}, b[16];
+     for (r = 0; r < 4u; r++) {
+@@ -1415,109 +1561,134 @@ static void draw_layer(void)
+     }
+ }
+ 
+-/* (Skiff U5, A1; DESIGN.md: every SHIFT combo is on it) HOME held alone (ui.shift): what every control does on this
+- * page, 4 rows of 3 cells under the page's cards, drawn as the layer maps (design/mock_u5.py): this page's own jobs
+- * TEXT, the ones the same everywhere MID, SHIFT's combos lit; the footer: LET GO: MENU and the page */
++/* (prototype, the SHIFT map's overhaul: research/07-firmware/design/shift-map) HOME held alone (ui.shift): what SHIFT
++ * does on this page. One table for every design: a job per control, 0 none; own: the page's own (not everywhere's).
++ * Only SHIFT's real combos are in it (ui_input.c shift_held callers); the other holds are in SM_HOLDS */
++enum { C_PRESETS, C_SELECT, C_ALGO, C_OCTM, C_OCTP, C_K1, C_K2, C_K3, C_K4,
++       C_FX, C_SEL, C_ENV, C_LFO, C_EDIT, C_GLO, C_HOME, C_SAVE, C_ARP, C_SEQ, C_PLAY, C_REC, C_N };
++static const char *const SM_NAME[C_N] = {"PRESETS", "SELECT", "ALGO", "OCT-", "OCT+", "KNOB 1", "KNOB 2", "KNOB 3",
++                                         "KNOB 4", "FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP",
++                                         "SEQ", "PLAY", "REC"};
+ typedef struct {
+-    const char *key, *job;
+-    uint8_t kind;                                    /* 0 everywhere, 1 this page's, 2 a SHIFT combo */
++    const char *job[C_N];
++    uint8_t own[C_N];
++    uint8_t sel, tl;                                 /* NOTES or FEEL (the selection's); SONG's bars */
+ } smap_t;
+ static void shift_map(smap_t *m)
+ {
+-    uint32_t g = ui.home ? GR_NONE : cur_page()->graph, sel = !ui.home && (step_page(g) || g == GR_FEEL),
+-             drum = drum_track(TSEL);
+-    static const char SND[] = "SOUND";              /* (PRESETS' job on most pages: not this page's own) */
+-    const sheet_t *sh = sheet_of(g);
+-    const char *pj = ui.home || g == GR_BROWSE ? SND : sel ? "STEP" : g == GR_STEPS ? "DIR" : g == GR_DELAY || g == GR_FXDLY ? "MODE" :
+-                     g == GR_INS ? "MIX" :            /* ((2.5) INSERT 2's page before) */
+-                     g == GR_USER || g == GR_SLOTS ? "SLOT" : g == GR_BANK ? "PATTERN" : g == GR_EVENTS ? "ROW" :
+-                     g == GR_SONG ? "ENTRY" : sh ? sh->pj : g == GR_SLICES ? "SLICE" : SND;
+-    static const smap_t ALL[9] = {{"BUTTONS", "PAGES", 0}, {"HOLD ONE", "ITS LAYER", 0}, {"HOLD SAVE", "UNDO", 0},
+-                                  {"+ SAVE", "TAKE", 2}, {"+ REC", "REC SET", 2}, {"+ BUTTON", "LOCK", 2},
+-                                  {"+ PRESETS", "RANGE", 2}, {"+ OCT-", "COPY", 2}, {"+ OCT+", "PASTE", 2}};   /* ((2.0)
+-                                                     * NOTES, FEEL: the selection's, ui_input.c sel_shift, sel_copy) */
+-    uint32_t i;
+-    m[0] = (smap_t){"PRESETS", pj, (uint8_t)(pj != SND)};
+-    if (!(ui_prefs & PREF_BPM_LOCK) && !sh)
+-        m[1] = (smap_t){"SELECT", "TEMPO", 0};      /* ((the review's B5) everywhere's job, not the page's own */
+-    else if (ui.home)
+-        m[1] = (smap_t){"GLO + SELECT", "TEMPO", 0};
+-    else
+-        m[1] = (smap_t){"SELECT", sh ? "ROWS" : "PAGE", (uint8_t)(sh != 0)};
+-    m[2] = (smap_t){"ALGO", "TRACK", 0};
+-    m[3] = (smap_t){"KEYS", drum ? "DRUMS" : "NOTES", 0};
+-    m[4] = !ui.home && act_cols() ? (smap_t){"OCT+", "DO IT", 1} : (smap_t){"OCT- +", "OCTAVE", 0};
+-    m[5] = (smap_t){"PLAY", song.playing ? "STOP" : "START", 0};   /* (what it would do now) */
+-    if (step_page(g) && !drum) {                     /* ((2.0) NOTES: the keys pick, with REC write) */
+-        m[3] = (smap_t){"KEYS", "PICK", 1};
+-        m[4] = (smap_t){"KEYS + REC", "WRITE", 1};
+-        m[5] = (smap_t){"EDIT + REC", "CLEAR", 1};
+-    } else if (step_page(g)) {                       /* (the grid: the keys its steps) */
+-        m[3] = (smap_t){"KEYS", "STEPS", 1};
+-        m[4] = (smap_t){"EDIT + REC", "CLEAR", 1};
+-    }
+-    for (i = 0; i < 6u; i++)
+-        m[6 + i] = ALL[i < 3u && sel ? 6u + i : i];
+-    if (sel)                                         /* ((2.0) there SHIFT + EDIT deletes, ui_input.c sel_delete) */
+-        m[11] = (smap_t){"+ EDIT", "DELETE", 2};
+-    if (g == GR_SONG && SKIFF_TL) {                  /* ((fork, model C) SONG's bars: song_tl.c) */
+-        m[0] = (smap_t){"PRESETS", "BAR", 1};
+-        m[3] = (smap_t){"+ ALGO", "ZOOM", 2};          /* (zoom: ui_graph.c tl_zoom; the keys as anywhere) */
+-        m[4] = (smap_t){"+ KNOB 3", "BY STEP", 2};     /* ((fork, LENGTH) ui_input.c song_len_fine; OCTAVE as
+-                                                     * anywhere) */
+-        m[6] = (smap_t){"+ PLAY", "FROM BAR", 2};
+-        m[7] = (smap_t){"+ PRESETS", "BARS", 2};
+-        m[8] = (smap_t){"+ OCT-", "COPY", 2};
+-        m[9] = (smap_t){"+ OCT+", "PASTE", 2};
+-        m[10] = (smap_t){"HOLD SAVE", "UNDO", 0};
+-        m[11] = (smap_t){"+ EDIT", "CUT", 2};
+-    } else if (g == GR_SONG) {                       /* ((2.5) SONG: + PLAY the song from the entry, + EDIT empties it) */
+-        m[6] = (smap_t){"+ PLAY", "FROM HERE", 2};
+-        m[11] = (smap_t){"+ EDIT", "CLEAR", 2};
++    static const uint8_t LOCKS[] = {C_FX, C_SEL, C_EDIT, C_GLO, C_ARP, C_SEQ};
++    uint32_t g = ui.home ? GR_NONE : cur_page()->graph, i;
++    memset(m, 0, sizeof *m);
++    m->sel = !ui.home && (step_page(g) || g == GR_FEEL);
++    m->tl = !ui.home && g == GR_SONG && SKIFF_TL;
++    m->job[C_SAVE] = song.playing ? "TAKE" : "FREE TAKE";   /* (what it would do now) */
++    for (i = 0; i < sizeof LOCKS; i++)
++        m->job[LOCKS[i]] = "LOCK";
++    m->job[C_REC] = "REC SET";
++    if (m->sel) {
++        m->job[C_PRESETS] = "RANGE", m->job[C_OCTM] = "COPY", m->job[C_OCTP] = "PASTE", m->job[C_EDIT] = "DELETE";
++        m->own[C_PRESETS] = m->own[C_OCTM] = m->own[C_OCTP] = m->own[C_EDIT] = 1;
++    } else if (m->tl) {
++        m->job[C_PRESETS] = "BARS", m->job[C_OCTM] = "COPY", m->job[C_OCTP] = "PASTE", m->job[C_EDIT] = "CUT";
++        m->job[C_PLAY] = "FROM BAR", m->job[C_ALGO] = "ZOOM", m->job[C_K3] = "BY STEP";
++        m->own[C_PRESETS] = m->own[C_OCTM] = m->own[C_OCTP] = m->own[C_EDIT] = 1;
++        m->own[C_PLAY] = m->own[C_ALGO] = m->own[C_K3] = 1;
+     }
+-#if BOARD_SMK37
+-    {   /* (SMK-37 Pro, SMK37_UX.md question 10) the controls by the SMK's printed names: K2 SELECT, K3 ALGORITHM, K4
+-         * PRESETS, PARA EDIT, BT SAVE, SEQ REC REC, KNOB BANK SHIFT. PLAY stays PLAY: the SMK prints a play sign there,
+-         * which the screen's fonts don't have */
+-        static const char *const FM[] = {"PRESETS", "SELECT", "GLO + SELECT", "ALGO", "EDIT + REC", "HOLD SAVE",
+-                                         "+ SAVE", "+ REC", "KEYS + REC", "+ PRESETS", "+ EDIT", "+ ALGO"};
+-        static const char *const SMK[] = {"K4", "K2", "GLOBE + K2", "K3", "PARA + SEQ REC", "HOLD BT",
+-                                          "+ BT", "+ SEQ REC", "KEYS + SEQ REC", "+ K4", "+ PARA", "+ K3"};
+-        uint32_t j;
+-        for (i = 0; i < 12u; i++)
+-            for (j = 0; j < NELEM(FM); j++)
+-                if (str_eq(m[i].key, FM[j]))
+-                    m[i].key = SMK[j];
++}
++/* (prototype D2, "the panel") the FM-1's controls where they are: KNOB 1..4 under their cards (when one has a job),
++ * the 12 buttons in their two rows, then the left side's encoders and OCT- OCT+. A control with a SHIFT job: its
++ * name (MID) over the job (TEXT) on a SURF well; the page's own: a lit well (TEXT, INK); none: its name only, DIM.
++ * HOME: held (ACCENT), SHIFT */
++static void sm_cell(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t c, const smap_t *m, int knob)
++{
++    const char *j = m->job[c];
++    uint16_t bg = c == C_HOME ? T_ACCENT : !j ? T_BG : m->own[c] ? T_TEXT : T_SURF;
++    uint16_t nm = c == C_HOME ? T_INK : !j ? T_DIM : m->own[c] ? T_INK : T_MID;
++    uint16_t jb = c == C_HOME || m->own[c] ? T_INK : T_TEXT;
++    if (!j && c != C_HOME)
++        cv_frame(x, y, w, h, T_LINE);
++    else
++        cv_rect(x, y, w, h, bg);
++    if (knob) {                                      /* (an encoder: a ring before its name) */
++        cv_text_fit(x + 2, y - 2, &AF_S, SM_NAME[c], nm, bg, w - 3);
++    } else
++        cv_text_fit(x + 2, y - 2, &AF_S, SM_NAME[c], nm, bg, w - 3);
++    if (c == C_HOME)
++        j = "SHIFT";
++    if (j) {                                         /* (a job of two words that doesn't fit: a line each) */
++        const char *sp = j;
++        while (*sp && *sp != ' ')
++            sp++;
++        if (*sp && text_w(&AF_S, j) > w - 4) {
++            char a[12];
++            uint32_t n = (uint32_t)(sp - j) < sizeof a - 1u ? (uint32_t)(sp - j) : sizeof a - 1u;
++            memcpy(a, j, n);
++            a[n] = 0;
++            cv_text_fit(x + 2, y + 8, &AF_S, a, jb, bg, w - 3);
++            cv_text_fit(x + 2, y + 18, &AF_S, sp + 1, jb, bg, w - 3);
++        } else
++            cv_text_fit(x + 2, y + 11, &AF_S, j, jb, bg, w - 3);
+     }
+-#endif
+ }
+ static void draw_shift(void)
+ {
+-    smap_t m[12];
++    static const uint8_t ROW1[6] = {C_FX, C_SEL, C_ENV, C_LFO, C_EDIT, C_GLO};
++    static const uint8_t ROW2[6] = {C_HOME, C_SAVE, C_ARP, C_SEQ, C_PLAY, C_REC};
++    static const uint8_t LEFT[5] = {C_SELECT, C_PRESETS, C_ALGO, C_OCTM, C_OCTP};
++    smap_t m;
+     char ti[20];
+-    uint32_t i, band, sig = 0x5A1F7u + ui.page * 7919u + ui.home * 31u + song.sel * 977u + ux.gen * 13u + ui_prefs * 3u + song.playing * 104729u;
++    uint32_t i, band, kn = 0, sig = 0x5A1F7u + ui.page * 7919u + ui.home * 31u + song.sel * 977u + ux.gen * 13u + ui_prefs * 3u + song.playing * 104729u;
++    int32_t y0;
+     if (!ui.force && sig == ui.layer_sig)
+         return;
+     ui.layer_sig = sig;
+-    shift_map(m);
++    shift_map(&m);
++    m.job[C_SAVE] = "TAKE";                          /* (a cell's width: TAKE, stopped too) */
++    for (i = C_K1; i <= C_K4; i++)
++        kn |= m.job[i] != 0;
+     for (CV_BANDS(band, 240u, graph_h())) {
+         cv_begin_at(240, graph_h(), band, T_BG);
+         cv_bg = T_BG;
+-        for (i = 0; i < 12u; i++) {
+-            int32_t x = 4 + 78 * (int32_t)(i % 3u), y = 4 + 33 * (int32_t)(i / 3u);   /* ((the relayout v3) 30 px */
+-            uint16_t bg = m[i].kind == 2u ? T_TEXT : T_SURF;                          /* cells, 3 apart) */
+-            cv_rect(x, y, 74, 30, bg);
+-            cv_text_on(x + 5, y + 12 - AF_S.asc, &AF_S, m[i].key, m[i].kind == 2u ? T_INK : T_MID, bg);
+-            cv_text_fit(x + 5, y + 26 - AF_M.asc, &AF_M, m[i].job, m[i].kind == 2u ? T_INK : m[i].kind ? T_TEXT : T_MID, bg, 66);
++        y0 = 4;
++        if (kn) {                                    /* the knobs: under their cards */
++            for (i = 0; i < 4u; i++)
++                if (m.job[C_K1 + i]) {
++                    cv_rect(4 + 58 * (int32_t)i, 0, 54, 14, m.own[C_K1 + i] ? T_TEXT : T_SURF);
++                    cv_text_fit(7 + 58 * (int32_t)i, 1, &AF_S, m.job[C_K1 + i], m.own[C_K1 + i] ? T_INK : T_TEXT,
++                                m.own[C_K1 + i] ? T_TEXT : T_SURF, 50);
++                }
++            y0 = 17;
++        }
++        for (i = 0; i < 6u; i++) {
++            sm_cell(1 + 40 * (int32_t)i, y0, 38, 32, ROW1[i], &m, 0);
++            sm_cell(1 + 40 * (int32_t)i, y0 + 34, 38, 32, ROW2[i], &m, 0);
++        }
++        {                                            /* the left side: SELECT PRESETS ALGO, OCT- OCT+ (as wide as
++                                                      * their names) */
++            static const uint8_t LW[5] = {48, 54, 44, 42, 42};
++            int32_t x = 1;
++            for (i = 0; i < 5u; i++) {
++                sm_cell(x, y0 + 70, LW[i], 32, LEFT[i], &m, i < 3u);
++                x += LW[i] + 2;
++            }
+         }
++#if KA
++        {   /* (PROTOTYPE, design/key-actions) the keys under the panel, as on the unit, in the keys' grammar: a
++             * proposed SHIFT + black key 1..6 = select that track (the black keys 1..6 are the tracks in every
++             * layer); the white keys have no SHIFT job (outlines) */
++            static const char *const TN[NTRK] = {"1", "2", "3", "4", "5", "6"};
++            int32_t ys = y0 + 106, hw = 8, hb = 138 - ys - 2 - hw;
++            ka_clear();
++            for (i = 0; i < NTRK; i++) {
++                ka_set(ka_black(i), TN[i], ICON_NONE, i == song.sel ? KS_HOT : KS_IDLE);
++                ka[ka_black(i)].trk = (uint8_t)(i + 1u);
++            }
++            ka_strip(ys, hb, hw);
++        }
++#endif
+         cv_blit(0, Y_GRAPH + band);
+     }
+     cv_begin(240, foot_h(), T_BG);
+-#if BOARD_SMK37
+-    if (!((fm1_in.buttons >> panel.btn[B_HOME]) & 1u))   /* (KNOB BANK's SHIFT: let go, nothing) */
+-        cv_free_hint(8, foot_line_y(), "SHIFT", T_MID, T_BG, 110);
+-    else
+-#endif
+     cv_free_hint(8, foot_line_y(), "LET GO: MENU", T_MID, T_BG, 110);
+     if (ui.home)
+         str_cpy(ti, "HOME", sizeof ti);
+diff --git a/firmware/src/ui_name.c b/firmware/src/ui_name.c
+index 808325f..5a2d2f5 100644
+--- a/firmware/src/ui_name.c
++++ b/firmware/src/ui_name.c
+@@ -348,6 +348,30 @@ static void nm_draw_field(void)
+         cv_rrect(NM_CX(NM_LEN) + 1, 18, 3, 22, 1, T_ACCENT, T_SURF);
+     cv_blit(0, Y_LABEL);
+ }
++#if KA
++/* (PROTOTYPE, design/key-actions) NAME's keys as the keys: the map, then the drawing of the concept KA */
++static void nm_keys_map(void)
++{
++    uint32_t k;
++    ka_clear();
++    for (k = 0; k < 27u; k++) {
++        if (!key_black(k)) {
++            uint32_t p = key_place(k);
++            static char one[16][2];                        /* (nm_group's 123: one buffer for all) */
++            one[p][0] = NM_NUM[p];
++            ka_set(k, nm.num ? one[p] : nm_group(p), ICON_NONE, nm.key == p + 1u ? KS_ON : KS_IDLE);
++            continue;
++        }
++        switch (nm_black(k)) {
++        case NB_LEFT: ka_set(k, 0, ICON_X_LEFT, KS_IDLE); break;
++        case NB_RIGHT: ka_set(k, 0, ICON_X_RIGHT, KS_IDLE); break;
++        case NB_SPACE: ka_set(k, 0, KA_IC_SPACE, KS_IDLE); break;
++        case NB_DEL: ka_set(k, 0, KA_IC_BKSP, KS_IDLE); break;
++        default: ka_set(k, nm.num ? "ABC" : "123", ICON_NONE, KS_IDLE); break;
++        }
++    }
++}
++#endif
+ static void nm_draw_panel(void)
+ {
+     static const char *const FN[5] = {"F#", "G#", "A#", "C#", "D#"};
+@@ -372,6 +396,14 @@ static void nm_draw_panel(void)
+         cv_text_on(10, 8, &AF_S, nm.num ? "ONE TAP, ONE CHARACTER" : "TAP AGAIN: NEXT LETTER", T_MID, gd);
+     }
+     cv_text_r(230, 8, &AF_S, nm.num ? "123" : "ABC", T_THEME, gd);
++#if KA == 1 || KA == 2
++    nm_keys_map();
++    if (KA == 1)
++        ka_strip(36, 30, 46);
++    else
++        ka_halves(32, 22, 22, 6);
++    (void)FN;
++#else
+     GFX_HOOK_ALIGN(3, 0, 237, 0, AL_H | AL_CELLS | AL_N(8), "name keys' row in the panel");
+     for (i = 0; i < 16u; i++) {                        /* the white keys: the left octave, then the right one */
+         int32_t x = 9 + 28 * (int32_t)(i % 8u), y = i < 8u ? 31 : 54;   /* (x 9 .. 231: centred) */
+@@ -382,7 +414,7 @@ static void nm_draw_panel(void)
+         GFX_HOOK_ALIGN(x, y, x + 26, y + 20, AL_HV, "name white key letters centred");
+         cv_text_in(x, y + CAP_IN(S, 20), 26, &AF_S, gr, act ? T_INK : T_TEXT, f);
+     }
+-    for (i = 0; i < 5u; i++) {                         /* the black keys, by name */
++    for (i = 0; i < (KA == 3 ? 0u : 5u); i++) {        /* the black keys, by name */
+         int32_t x = 9 + 45 * (int32_t)i, y = 80;
+         if (!i)
+             GFX_HOOK_ALIGN(3, 0, 237, 0, AL_H | AL_CELLS | AL_N(5), "name keys' row in the panel");
+@@ -397,6 +429,19 @@ static void nm_draw_panel(void)
+             cv_text_in(x, y + 18, 42, &AF_S, i == NB_SPACE ? "SPACE" : i == NB_DEL ? "DEL" : nm.num ? "ABC" : "123",
+                       T_INK, T_KEY);
+     }
++#if KA == 3
++    {   /* (PROTOTYPE KA 3) the black keys: one octave, zoomed, its white keys outlines (they type, above) */
++        uint32_t k;
++        nm_keys_map();
++        for (k = 0; k < 27u; k++)
++            if (!key_black(k))
++                ka[k].st = KS_DEAD;
++        ka_zoom(80, 24, 10, 4, 10);
++        cv_text_on(10, 117, &AF_S, "EVERY OCTAVE", T_DIM, gd);
++        (void)FN;
++    }
++#endif
++#endif
+     cv_blit(0, NM_PANEL_Y);
+ }
+ static void nm_draw_foot(void)
