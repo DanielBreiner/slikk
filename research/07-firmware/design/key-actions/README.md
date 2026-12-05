@@ -1,4 +1,4 @@
-# The keys as buttons: drawing them where they are (design, first version, 2026-12-05)
+# The keys as buttons: drawing them where they are (design, first version and round 2, 2026-12-05)
 
 A new pattern for every screen where the piano keys act as buttons. The owner's request: *"Right now it is not
 clear at all which key does what: the screen just says 'C' or 'F' and you have to find the key yourself. The worst
@@ -26,10 +26,14 @@ section (section 11).
   row of steps or slots, **K3** for small maps. Add four rules: one grammar of key states, fixed home positions, a
   clear "keys are buttons now" signal, and footers that point at the drawing. K4 is not recommended.
 - The SHIFT map: D2's panel with a K1 keyboard row under it. That makes it one picture of the whole unit.
+- **Round 2** (section R2, the owner's feedback): **one keyboard map** built on the labels printed on the black keys.
+  OP1..OP6 = the six tracks, MONO / POLY = ◀ ▶, the unlabelled 11th key = HOLD FOR MORE (and SHIFT + it = MENU),
+  G5 = DELETE. Letting go of HOME never opens MENU. SHIFT + a layer button always LOCKS; DELETE, COPY, PASTE move to
+  SHIFT + G5, E5, F5. The LEDs say the same as the screen, and breath marks only the one key to press next.
 
 Contents: [1 Today](#1-today-where-the-keys-are-buttons) · [2 Problems](#2-the-problems) ·
 [3 How it is used](#3-how-it-is-used) · [4 Rules for every design](#4-rules-for-every-design) ·
-[5 Concepts](#5-the-concepts) · [6 Comparison](#6-comparison) · [7 Recommendation](#7-recommendation) ·
+[5 Concepts](#5-the-concepts) · [R2 Round 2](#r2-round-2-the-owners-feedback) · [6 Comparison](#6-comparison) · [7 Recommendation](#7-recommendation) ·
 [8 Open questions](#8-open-questions-for-the-owner) · [9 Implementation](#9-implementation-plan) ·
 [10 Bugs found](#10-bugs-and-oddities-found-on-the-way) · [11 SMK-37](#11-the-smk-37-an-afterthought) ·
 [12 Files](#12-files-and-how-to-reproduce)
@@ -38,7 +42,7 @@ Contents: [1 Today](#1-today-where-the-keys-are-buttons) · [2 Problems](#2-the-
 - **Real render, firmware today:** the screen library's renderer (`tests/ui_render.c`) on the code as it is (ux/research
   at deb6eeb). Shown at 2x.
 - **Real render, prototype:** the same renderer with [patches/key-actions.patch](patches/key-actions.patch) applied,
-  compiled with `-DKA=1..4` to pick the concept. These are the real fonts, colours and pixels of the 240x240 screen.
+  compiled with `-DKA=1..5` to pick the concept (5 = round 2). These are the real fonts, colours and pixels of the 240x240 screen.
 - **Drawing:** an SVG made by hand (from code, [tools/drawings.py](tools/drawings.py)). It explains an idea. It is not a
   screen.
 
@@ -201,6 +205,9 @@ follow the same states: DEAD dark, IDLE breathing, ON and HOT lit. That is close
 ![Home positions](img/drawing-home-positions.svg)
 
 *Drawing. A proposal. Most of it already holds by accident; the rule makes it a promise.*
+
+> **Round 2 revises this** (section R2.2): ◀ ▶ move to C#5 D#5 (printed MONO POLY), HOLD moves to F#5 (no label),
+> and G5 becomes DELETE.
 
 - **Black keys 1..6 (F#3 G#3 A#3 C#4 D#4 F#4) are the six tracks.** FX, GLO and PERFORM already mute there.
 - **Black keys 1..8 (F#3..A#4) are the lanes on a DRUM track.** The grid, EDIT and SEQ TOOLS already pick or mute
@@ -369,6 +376,267 @@ SONG (10.5.2). On SONG, D2's extra knob row leaves only 9 px for the black keys:
 - **Cost:** after D2 (about 2 days in the SHIFT document), the keys add about half a day; SHIFT + black key = track
   adds half a day with tests.
 
+## R2. Round 2: the owner's feedback
+
+The owner read the first version and asked for five things:
+1. Use the **key LEDs** to help the hand find the key, together with the screen.
+2. **One keyboard map** for the whole unit: the same key does the same job everywhere.
+3. Use the **labels printed on the black keys** (OP1 .. POLY) as landmarks.
+4. Move **easy actions onto the keys**. Fix two traps: SHIFT + EDIT means LOCK on some pages and DELETE on others, and
+   holding HOME too long opens MENU by accident.
+5. New prototypes for all of it, a table of every action that moves, and an updated recommendation, questions and
+   plan.
+
+This section answers them. Where it differs from sections 4.5, 7, 8 and 9, this section wins; those sections now
+point here. The prototype is **KA 5** (`-DKA=5`) in the same patch.
+
+**In short.**
+- The black keys get their jobs **from their printed labels**. OP1..OP6 are the six tracks (and the six FM
+  operators in EDIT). MONO and POLY, the pair of two at the right, are **◀ ▶**. The 11th key has no label: it is
+  **HOLD FOR MORE**, and **SHIFT + it opens MENU**. G5, the last key, is **DELETE**.
+- **Letting go of HOME never opens anything.** MENU moves to SHIFT + the unlabelled key.
+- **SHIFT + a layer button always LOCKS it, EDIT too.** DELETE, COPY and PASTE move to SHIFT + G5, E5, F5.
+- **LEDs say the same as the screen:** dark = no job, mid = can press, lit = on, and breath is kept for the **one**
+  key to press next. A muted track glows instead of going dark.
+
+### R2.1 The printed black-key labels
+
+![The master map with the printed labels](img/drawing-master-map.svg)
+
+*Drawing. The master map. Grey, above the black keys: the labels printed on the unit. On each key: its job in round 2.*
+
+**What is printed.** Left to right over the 11 black keys:
+
+| Black key | F#3 | G#3 | A#3 | C#4 | D#4 | F#4 | G#4 | A#4 | C#5 | D#5 | F#5 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Printed | OP1 | OP2 | OP3 | OP4 | OP5 | OP6 | PIT | GLO | MONO | POLY | (none) |
+| Group on the unit | 3 | 3 | 3 | 2 | 2 | 3 | 3 | 3 | 2 | 2 | 3 (alone) |
+
+**Where they come from.** They are the **stock M-VAVE firmware's** jobs for the black keys while you edit a sound:
+- OP1..OP6 pick the FM operator. Community research confirms this: a Felucca user "liked the stock firmware's
+  operator row" (Felucca #49, [requests.md](../../../02-community/requests.md)), and Skiff #62 asks for black keys
+  OP1–OP6 to pick operators "as on stock" ([pain-points.md](../../../02-community/pain-points.md)).
+- MONO and POLY set the voice mode. Skiff has the same parameter (`params.c` `N_VOICE`: POLY, MONO, LEG, UNI).
+- GLO is almost surely glide (portamento); Skiff has `P_GLIDE`. PIT is probably pitch (a pitch envelope or bend
+  range). **Neither is confirmed**: there is no stock manual in the repository. See open question R2-2.
+- On the unit "GLO" is also the name of a **button** (Skiff's global layer). The key's GLO and the button's GLO mean
+  different things. Round 2 never uses the GLO key for anything global, so the clash stays harmless.
+
+**How they are used today.** Not at all. No Skiff screen gives a black key its printed job. EDIT on a melodic track
+swallows all 11 black keys (bug 8). The community calls this out: "Assignments ignore the printed labels" is a
+frequent complaint (pain-points 4.8, 7 users), and a user keeps the FM-1 "in a drawer" because firmwares ignore the
+labels. Skiff's printable key strip (`docs/keystrip.pdf`) covers the keys' Skiff jobs, but it hides the labels.
+
+**How round 2 uses them.**
+- **As names.** The key map draws the label over each black key, as on the unit (the grey row in every KA 5
+  render). The eye matches "OP4" on screen to "OP4" on the pad.
+- **As landmarks.** OP1..OP6 is a run of six: tracks 1..6. MONO POLY is the only pair of two at the right end:
+  easy to feel, and a pair is a natural ◀ ▶. The unlabelled key sits alone at the far right: easy to find without
+  looking.
+- **As jobs, where the job fits.** EDIT gives them their printed meaning: OP1..OP6 open the operator page on an FM6
+  track, GLO turns glide on and off, MONO and POLY set the voice. That is the one place where MONO / POLY are not
+  ◀ ▶ (rule R2.2.3).
+
+### R2.2 One keyboard map
+
+**The rules.** Every screen where the keys are buttons follows them. A screen may leave a key with no job; it may
+never give a key a different job.
+
+1. **OP1..OP6 = the six tracks.** In a layer: mute (hold: cut), as FX, GLO and PERFORM do today. Under SHIFT: select
+   the track. In EDIT on an FM6 track: the operator 1..6.
+2. **OP1..GLO (black 1..8) = the eight drum lanes** on a DRUM track. As today on the grid, EDIT and SEQ TOOLS.
+3. **MONO / POLY (C#5 D#5) = ◀ ▶**: pages, the cursor. Exception: EDIT, where they set the voice as printed.
+4. **The unlabelled key (F#5) = HOLD FOR MORE**: the white keys' second meaning (the grid's ACCENT, NAME's digits).
+   **SHIFT + it = MENU.**
+5. **G5, the last key = DELETE**: NAME's backspace, SEQ TOOLS' CLEAR, REC's CLEAR (hold). **SHIFT + G5 = delete /
+   cut** the selection. Exception: where the white keys are a row of 16 (the DRUM grid, PERFORM), G5 is slot 16.
+6. **White keys = the page's content from F3**, left to right. A small map starts at F3.
+7. **OCT- = back / cancel / undo, OCT+ = OK / keep.** Unchanged.
+8. **SHIFT + a layer button = LOCK it.** Every layer button, EDIT included, on every page.
+
+Compared with round 1's home positions (section 4.5): ◀ ▶ move from D#5 F#5 to C#5 D#5, and HOLD moves from C#5 to
+F#5. Round 1 chose by position only; the labels make the pair of two the obvious arrows and leave the 11th key free.
+
+**Per-screen maps.** "—" = no job (dark and silent).
+
+| Screen | White keys | OP1..OP6 | PIT | GLO | MONO / POLY | F#5 (none) | G5 |
+|---|---|---|---|---|---|---|---|
+| **NAME** | F3..C5 letters, D5 SPACE, E5 F5 punctuation | — | — | — | ◀ ▶ cursor | 123 (digits) | DELETE |
+| **DRUM grid** | steps 1..16 | lanes 1..6 | lane 7 | lane 8 | ◀ ▶ page | ACC (hold) | step 16 |
+| **FX** (held) | 14 effects F3..E5 | mute T1..T6 | — | — | — | — | — |
+| **GLO SET** | SOLO under each MUTE (F3 G3 A3 C4 D4 F4); ALL FILL TAP on G4 A4 B4 | mute T1..T6 | — | — | — | — | — |
+| **EDIT SET** | engines from F3, INIT next | operator 1..6 (FM6); DRUM: lane mute 1..6 | DRUM: lane 7 | glide on / off; DRUM: lane 8 | MONO / POLY voice (not on DRUM) | — | — |
+| **SEQ TOOLS** | tools from F3 | DRUM: lane | DRUM: lane | DRUM: lane | — | — | CLEAR |
+| **REC SET** | F3 CLICK, G3 COUNT-IN, A3 CLICK LVL | — | — | — | — | — | CLEAR (hold) |
+| **PERFORM** | entries or scenes 1..16 | mute T1..T6 | — | — | — | — | slot 16 |
+| **SEL SET** | the root by note name: the keys are notes here, the map is off | | | | | | |
+| **SHIFT** (HOME held) | E5 COPY, F5 PASTE | select T1..T6 | — | — | — | **MENU** | DELETE / CUT |
+| **NOTES, SLICES** | the keys play: no map | | | | | | |
+
+![SHIFT in round 2](img/drawing-shift-map.svg)
+
+*Drawing. SHIFT's keys in round 2.*
+
+### R2.3 SHIFT, LOCK, DELETE and MENU
+
+**The two traps today.**
+- **SHIFT + EDIT** is LOCK on most pages but DELETE on NOTES and FEEL, and CUT on SONG (`ui_input.c` ~2345). The
+  same press locks a layer on one page and deletes notes on the next. The SHIFT map shows it, but the hand learns
+  the wrong habit.
+- **Holding HOME is SHIFT, but holding past the HOLD time (400 ms by default) and letting go opens MENU**
+  (`home_long`, `ui_input.c` ~2300 and ~2479). The SHIFT map appears at 250 ms; nothing on screen changes at 400 ms.
+  So the owner holds SHIFT to read the map, lets go without pressing anything, and lands in MENU.
+
+![Holding HOME, before and after](img/drawing-home-menu.svg)
+
+*Drawing. Holding HOME today and in round 2.*
+
+**The fix.**
+- **LOCK = SHIFT + a layer button, always.** EDIT becomes like the other seven.
+- **DELETE = SHIFT + G5** (SONG: CUT). The last key, at the right end, like backspace at the top right of a computer
+  keyboard. The same key is DELETE in NAME and CLEAR in SEQ TOOLS and REC.
+- **COPY = SHIFT + E5, PASTE = SHIFT + F5.** They sit next to DELETE: the editing corner. SHIFT + OCT- / OCT+ go
+  back to plain OCT- / OCT+ (rule 7).
+- **MENU = SHIFT + the unlabelled key (F#5).** Letting go of HOME **never** opens anything. The map's footer says
+  "COG KEY: MENU", and the key's cell shows the cog.
+- **Under SHIFT the keys are buttons:** the ones with a SHIFT job act, the rest are silent. Today the keys play
+  while HOME is held.
+
+**Other ways to open MENU,** looked at and not chosen:
+
+| Way | Good | Bad |
+|---|---|---|
+| **SHIFT + F#5** (chosen) | deliberate; shown on the map; a key, so no timing | two hands (HOME is on the panel, F#5 at the right) |
+| Double tap of HOME | one hand | invisible; the first tap already goes HOME, so MENU opens over a page change |
+| A long hold (1.5 s) that opens MENU **while held**, with a bar filling | one button; letting go still does nothing | still a timing gesture; reading the map for 1.5 s opens it |
+| SHIFT + OCT+ | one hand, near HOME | OCT+ means OK; "SHIFT + OK = MENU" is not obvious |
+
+![SHIFT in round 2, real render](img/r2-shift.png)
+
+*Left: real render, firmware today (SHIFT on NOTES, 10.1.2). Then real render, prototype KA 5: SHIFT on NOTES, SONG,
+DRUM LANES. D2's panel on top (EDIT now says LOCK, OCT- and OCT+ are empty), the keys under it: tracks 1..6 on
+OP1..OP6 (the selected one lit), the cog on F#5, and COPY, PASTE, DELETE (SONG: CUT, the bin) on E5 F5 G5. They are
+dim when nothing is selected. The footer: "COG KEY: MENU".*
+
+### R2.4 Every action that moves
+
+| Action | Today | Round 2 | Why |
+|---|---|---|---|
+| MENU | let go of HOME after the hold | SHIFT + F#5 | no MENU by accident; a key you mean to press |
+| LOCK the EDIT layer | SHIFT + EDIT, except on NOTES, FEEL, SONG | SHIFT + EDIT, everywhere | one meaning per button |
+| DELETE notes / steps (NOTES, FEEL) | SHIFT + EDIT | SHIFT + G5 | G5 is DELETE everywhere |
+| CUT a song entry (SONG) | SHIFT + EDIT | SHIFT + G5 | the same |
+| COPY (NOTES, FEEL) | SHIFT + OCT- | SHIFT + E5 | OCT- stays BACK; the editing corner |
+| PASTE (NOTES, FEEL) | SHIFT + OCT+ | SHIFT + F5 | OCT+ stays OK; the editing corner |
+| Select a track | ALGORITHM (stays) | also SHIFT + OP1..OP6 | the labels; one press, no turning (new) |
+| NAME cursor ◀ ▶ | F# keys / A# keys (every octave) | MONO / POLY | the arrows' pair everywhere |
+| NAME SPACE | G# keys | D5 (white) | the black keys keep one job each |
+| NAME DELETE | C# keys | G5 | DELETE everywhere |
+| NAME ABC / 123 | D# keys | F#5 | "for more" |
+| NAME digit groups (123 456 789 0-.) | D5..G5 | 123 mode only (F#5); in ABC mode those keys are SPACE, -._ , /#+ , DELETE | 12 letter keys, then the editing keys |
+| DRUM grid ACC | C#5 (held) | F#5 (held) | "for more" |
+| DRUM grid page ◀ ▶ | D#5 / F#5 | MONO / POLY | the arrows' pair |
+| GLO SOLO T1..T6 | F3..D4 | F3 G3 A3 C4 D4 F4 (under its MUTE) | a track is a column of two keys (round 1) |
+| GLO ALL FILL TAP | E4 F4 G4 | G4 A4 B4 | out of the way of the pairs (round 1) |
+| SEQ TOOLS CLEAR | its first tool key | G5 | DELETE everywhere |
+| REC SET CLEAR (hold) | F3 | G5 (hold) | DELETE everywhere; CLICK, COUNT-IN, CLICK LVL move up to F3 G3 A3 |
+| EDIT, melodic track: black keys | swallowed | OP1..6 operator, GLO glide, MONO / POLY voice | the printed labels (new jobs) |
+
+Nothing else moves. FX, PERFORM and the DRUM grid's steps and lanes stay where they are.
+
+### R2.5 The LEDs
+
+**What the FM-1 can do.** One single-colour LED under every key and every button (`hal/fm1_input.h`). Five levels a
+key, and the UI sets them every frame:
+
+| Level | How (fm1_input.h) | Looks |
+|---|---|---|
+| dark | none | off |
+| glow | `fm1_led_dim`, a short pulse (DIM HI ~3%, DIM LO less) | barely on |
+| mid | `fm1_led_mid`, lit 1 frame in 8 (DIM LO: 12) | steady, ~12% |
+| breath | `fm1_led_breath`, dark .. ~60% and back, ~1.1 s, **all breathing keys in step** | slow pulse |
+| lit | `fm1_led` | full |
+
+A blink is free: the UI can switch a key between lit and dark at any rate (the stock firmware blinks OCT to show the
+octave, and a Sloop user asked for it, Sloop #134 in [requests.md](../../../02-community/requests.md)). Per-LED levels
+(0..64) exist only in the power-on sweep (`hal/fm1_led_anim.h`), which runs once at boot for ~0.7 s.
+
+**What Skiff does today.**
+- While the keys play: every key glows (DIM HI), so the keyboard is visible in the dark.
+- Layers (`layer_leds`): a key that "can" breathes, a key that is "on" is lit, the rest are dark. FX has 14 breathing
+  keys, EDIT up to 15.
+- NAME: all 27 keys lit; the key cycling letters breathes.
+- The DRUM grid: hits lit, beats mid, the page keys lit when there is more than one page.
+- SCALE LEDS: the root lit, the scale's notes mid.
+
+**The problems.** Breath means "you can press me" on a dozen keys at once, so it stops meaning anything. NAME lights
+every key, so the LEDs say nothing. A muted track's key goes dark, the same as a key with no job (bug 1). The ACC and
+page keys are lit as if they were on.
+
+**The design: the LED says the same as the cell.**
+
+![The LEDs per screen](img/drawing-leds.svg)
+
+*Drawing. LED levels for NAME, the DRUM grid, FX and SHIFT in round 2. Compare each with its render: NAME and the grid
+in R2.6, FX in R2.6, SHIFT in R2.3.*
+
+| Cell on screen (`ka_cell`) | LED | Example |
+|---|---|---|
+| DEAD: an outline | dark | GLO's unused keys |
+| a job that is off (a muted track, an empty lane) | **glow** | track 3 muted on FX |
+| IDLE: a raised tile | **mid** | an effect you can hold |
+| ON / HOT: inverted or coloured | **lit** | the effect playing, the selected track |
+| the one key to press next | **breath** | NAME's cycling key ("tap again: next") |
+| a key that keeps time | **blink** on the beat | GLO's TAP |
+
+**Landmarks.** On every map, the right-hand cluster (MONO, POLY, the unlabelled key, G5) is at mid when it has a job,
+and the track keys are mid or lit. Since these keys are always in the same place with the same job, the hand learns
+to look for a lit key at the right end and a run of six on the left.
+
+**Groups by function.** One colour means groups can be told apart only by level and by place. Two ways:
+- By place, as the master map does: tracks are always OP1..OP6, the arrows always MONO POLY.
+- **A sweep when a map opens** (optional): the boot animation run over the map's keys for ~150 ms, left to right, so
+  the eye sees the active zone. Cost: the sweep engine runs only at boot today; it would have to run at any time,
+  and the keys show no state while it runs. See open question R2-6.
+
+**While the keys play** (NOTES): keep today's glow on all keys. Option: the selected track's black key at mid, as a
+"you are on track 2" landmark (open question R2-7).
+
+### R2.6 The screens in round 2
+
+![NAME in round 2](img/r2-name.png)
+
+*Real render, firmware today (NAME typing, 15.1.2); real render, prototype KA 2 (round 1); real render, prototype KA 5
+(round 2), typing and in 123 mode. In KA 5 the labels OP1 .. POLY are drawn over the black keys. The 12 letter keys are
+F3..C5. SPACE, two punctuation keys and DELETE sit on D5..G5. MONO / POLY are the cursor, the unlabelled key is 123.
+The other black keys are empty (dark).*
+
+![The DRUM grid in round 2](img/r2-drum.png)
+
+*Real render, firmware today (10.1.4); real render, prototype KA 1 (round 1); real render, prototype KA 5 (round 2).
+KA 5 is KA 1 with ACC on the unlabelled key and the page arrows on MONO / POLY.*
+
+![FX in round 2](img/r2-fx.png)
+
+*Real render, firmware today (FX held); real render, prototype KA 2 (round 1); real render, prototype KA 5
+(round 2). Nothing moves on FX; KA 5 adds the printed labels, so "OP3" is the key that mutes track 3.*
+
+![GLO in round 2](img/r2-glo.png)
+
+*Real render, firmware today (12.2.2); real render, prototype KA 2 with the move (round 1); real render, prototype KA 5
+(round 2): each track's SOLO under its MUTE, ALL FILL TAP on G4 A4 B4, the labels drawn.*
+
+![EDIT in round 2](img/r2-edit.png)
+
+*Real render, firmware today (EDIT, 12.4.1); real render, prototype KA 5, peek and active. Engines on the white keys
+from F3 with their icons (the current one blue), INIT after them. The black keys get their printed jobs: OP1..OP6 the
+FM6 operators (grey: this track is not FM6 in the peek), GLO glide OFF, MONO lit "ON" (the current voice). PIT has
+no job.*
+
+**What the prototype does not do.** It draws only. No LEDs, no input: MENU, the SHIFT keys, GLO's move and EDIT's
+black keys are not wired. SEQ TOOLS, REC SET and PERFORM were not rendered in KA 5; the table in R2.2 gives their
+maps.
+
 ## 6. Comparison
 
 | | Today | K1 strip | K2 halves | K3 zoom | K4 named |
@@ -416,6 +684,20 @@ point at the drawing and never use a bare letter.
 3. The layers in K2, GLO's move, SEL and REC in K3. About 2.5 days.
 4. The SHIFT map: D2 plus the strip, once D2 is built.
 
+**Round 2 update.** The widget and the sizes stay. Add:
+- **The master map** (R2.2) as the fifth rule, replacing round 1's home positions: OP1..OP6 tracks, OP1..GLO lanes,
+  MONO / POLY ◀ ▶ (EDIT: the voice), the unlabelled key HOLD FOR MORE, G5 DELETE.
+- **The printed labels drawn over the black keys** in every K2 map (KA 5). In K1 (the strip) there is no room: the
+  labels go only where a black key's job comes from them.
+- **SHIFT:** LOCK on every layer button, EDIT included; SHIFT + G5 / E5 / F5 = DELETE / COPY / PASTE; SHIFT + OP1..OP6
+  = the track; **SHIFT + F#5 = MENU, and letting go of HOME opens nothing.**
+- **The LEDs from the same `ka[]` states** (R2.5): dark, glow (a job that is off), mid (can press), lit (on), breath
+  only for the one next key, blink for a key that keeps time.
+- **EDIT's black keys get their printed jobs**: operators on FM6, glide, mono / poly.
+
+New order of the staged path: **0. MENU and SHIFT + EDIT first** (about 1 day, no drawing needed: the owner's
+daily trap), then 1..4 as above with the master map, then the LEDs (about 1 day).
+
 ## 8. Open questions for the owner
 
 1. **K2 or K1 for NAME?** K2 (recommended) keeps the 3-letter groups readable. K1 is exact but stacks the letters.
@@ -436,6 +718,24 @@ point at the drawing and never use a bare letter.
 9. **The LEDs.** Should the LEDs follow the screen's states exactly (DEAD dark, IDLE breathing, ON/HOT lit)? Today a
    muted track's black key is dark on FX and GLO, like a dead key (section 10).
 
+**Round 2 questions.**
+
+- **R2-1. The MONO / POLY exception.** They are ◀ ▶ everywhere but set the voice in EDIT. Is one exception
+  acceptable, or should EDIT's voice go to a knob and MONO / POLY stay arrows even there?
+- **R2-2. What do PIT and GLO do on the stock firmware?** Glide for GLO is likely; PIT is unknown. Can the owner check
+  on a stock unit? PIT has no job in round 2.
+- **R2-3. MENU on SHIFT + F#5** needs two hands. Fine for a rare action, or should a double tap of HOME open MENU too?
+- **R2-4. Keys under SHIFT.** Round 2 makes every key silent while HOME is held. Does anyone play with HOME held
+  today? (A key pressed by mistake while reaching for HOME would then do a SHIFT job: only the six track keys and the
+  four right-hand keys have one.)
+- **R2-5. NAME's digits** leave ABC mode (only 123 mode, on F#5). Typing "SONG 2" then needs a mode switch. Fine?
+- **R2-6. The LED sweep when a map opens.** Worth running the boot animation at any time (~150 ms, no states shown
+  while it runs)? It is the only way to show "the active zone" at a glance with one colour.
+- **R2-7. A landmark LED while the keys play:** the selected track's black key at mid on NOTES? It helps orientation
+  but shows a map state where the keys are notes.
+- **R2-8. Round 1's question 4** (SHIFT + black key = track) is now answered yes; question 8 (NAME's black keys) is
+  answered by the master map; question 9 (LEDs follow the screen) is answered by R2.5.
+
 ## 9. Implementation plan
 
 **Files.**
@@ -453,6 +753,37 @@ point at the drawing and never use a bare letter.
 | `DESIGN.md`, `docs/` controls | the home positions and the state grammar as rules | 0.25 day |
 
 **About 7..8 days in all**, or 1.5 days for the first step (NAME).
+
+**Round 2 additions.**
+
+| Where | What | Effort |
+|---|---|---|
+| `ui_input.c` ~2300, ~2479 (`home_long`) | drop MENU on release; `home_long` goes. HOME held stays SHIFT | 0.25 day |
+| `ui_input.c` key press path, `seq.c` `keyboard_block` | under SHIFT the keys are buttons: OP1..OP6 select the track, F#5 MENU, E5 / F5 `sel_copy` / `sel_paste`, G5 the delete / cut that SHIFT + EDIT does today; all call `shift_mark()`; every key silent while SHIFT is held | 0.75 day |
+| `ui_input.c` ~2345 (SHIFT + EDIT), ~2664 (SHIFT + OCT- / OCT+) | SHIFT + EDIT = LOCK only; SHIFT + OCT- / OCT+ = plain OCT | 0.25 day |
+| `ui_name.c` | NAME's keys on the master map (R2.4): `nm_black_key` and the white groups | 0.5 day |
+| `ui_graph.c`, `ui_input.c` grid | ACC on F#5, pages on C#5 D#5 (`GK_ACC`, `GK_PGDN`, `GK_PGUP`) | 0.25 day |
+| `ui_layer.c` `layer_key` (EDIT, REC, SEQ TOOLS) | EDIT's black keys (operator page, `P_GLIDE`, `P_VOICE`); REC and SEQ CLEAR on G5 | 0.75 day |
+| `ui_keys.c` | the print row over the black keys (KA 5's `ka_print`) | done in the prototype |
+| `ui_input.c` `ui_leds`, `layer_leds`, `grid_leds`, `name_leds` | the LED grammar of R2.5 from `ka[]` | 1 day |
+| SHIFT map | the KA 5 branch of `draw_shift` (keys under D2's panel, "COG KEY: MENU") | in "the SHIFT map" above |
+| `DESIGN.md`, `docs/keystrip.pdf`, README › Controls | the master map; the key strip shows the printed labels and the Skiff job together | 0.5 day |
+
+About **4.5 days more**. The MENU and SHIFT + EDIT fix alone is about 1 day.
+
+**Round 2 tests.**
+- MENU: HOME held past HOLD and let go opens nothing; SHIFT + F#5 opens MENU, plays nothing, and the release of HOME
+  after it is no HOME tap.
+- SHIFT + EDIT locks EDIT on NOTES, FEEL and SONG too; SHIFT + G5 deletes on NOTES / FEEL and cuts on SONG (the
+  existing delete and cut tests move to the new key).
+- SHIFT + E5 / F5 copy and paste (the existing SHIFT + OCT tests move); SHIFT + OCT- / OCT+ change the octave.
+- SHIFT + OP1..OP6 select the track; no key plays while SHIFT is held.
+- NAME (`tests/ui_test.c` 2681-2740): rewrite for MONO / POLY cursor, G5 delete, F#5 123, D5 space.
+- The grid's ACC and page keys (`grid_leds` 1191-1323 and the grid input tests).
+- GLO's move; EDIT's black keys (glide toggles `P_GLIDE`, MONO / POLY set `P_VOICE`, OP*n* opens operator *n* on FM6
+  only).
+- LEDs: a muted track glows on FX and GLO; only one key breathes on any map.
+- `tests/ui_golden.txt`: regenerate.
 
 **Tests to update.**
 - `tests/ui_test.c` 2681-2740 (NAME's black keys by octave, `nm_black_key`): unchanged if NAME's keys stay; rewrite
@@ -474,7 +805,7 @@ point at the drawing and never use a bare letter.
    the cards" idea), so the strip keeps 30 px.
 
 **Applying the prototype.** `git apply research/07-firmware/design/key-actions/patches/key-actions.patch`, then
-`python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4`. The patch is against ux/research at
+`python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4 5`. The patch is against ux/research at
 deb6eeb. It **includes D2's patch** (the SHIFT map renders build on it), so KA=0 is today's firmware except the SHIFT
 map. It is a prototype: no LEDs, no input changes (GLO's move is drawn only), no tests.
 
@@ -504,10 +835,24 @@ None is fixed here.
 11. Already in the UI review (P9 and "FX and SEQ TOOLS repeat key letters"): the same letter for two keys on FX, GLO
     and SEQ TOOLS (`W_NOTE`, `ui_layer.c:866`); calibration's "ANY KEY: CANCEL".
 
+Found in round 2:
+
+12. **MENU opens when HOME is let go after the HOLD time, but nothing on screen shows the switch.** The SHIFT map
+    shows at 250 ms; `home_long` arms at HOLD (400 ms by default, `panel.c` `HOLD_MS`). Between 250 and 400 ms a
+    release does nothing; after it, MENU opens (`ui_input.c` ~2300, ~2479). This is the owner's trap (R2.3).
+13. **`home_long`'s comment says "held past 0.7 s"** (`ui_input.c:2256`), but it is the HOLD setting, 300..600 ms.
+14. **SHIFT + EDIT has two meanings:** LOCK, or DELETE / CUT on NOTES, FEEL and SONG (`ui_input.c` ~2345).
+15. **Breath is on every available key at once** (`layer_leds`: FX up to 14 keys, EDIT up to 15), all in step, so it
+    no longer points at anything.
+16. **No screen uses the printed black-key labels**, and EDIT on a melodic track swallows all 11 black keys while
+    the unit prints OP1..OP6, GLO, MONO, POLY on them.
+
 ## 11. The SMK-37 (an afterthought)
 
 The SMK-37 already stands its 16 pads (2 rows of 8) in for the FM-1's 16 white keys whenever the keys show a map
 (`smk_ui.c`, `keys_own`). Its keybed's keys 5..31 are the FM-1's 27 keys.
+- **Round 2's master map** leans on the black keys and the FM-1's printed labels. The pads have no black keys, and
+  the labels are the FM-1's own: on the SMK only the screen's drawn labels would tell the jobs.
 - **K2 carries over best.** Its two bands of 8 are the pads' two rows: pad *n* is the white key under band position
   *n*. The black keys exist only on the keybed. On the SMK, K2's black row is "the keybed's black keys", and its white
   row is "the pads, or the keybed's white keys".
@@ -526,22 +871,24 @@ The SMK-37 already stands its 16 pads (2 rows of 8) in for the FM-1's 16 white k
 | [tools/render.py](tools/render.py) | builds `tests/ui_render.c` with `-DKA=n` (and extra `-D` flags after `--`) and renders every screen to `build/ka/k<n>/ppm/` |
 | [tools/make_sheets.sh](tools/make_sheets.sh) | the PNG sheets in img/ from those renders |
 | [tools/sheet.py](tools/sheet.py) | lays renders side by side at 2x, no Pillow (from the SHIFT document, `DIR:ID` relative to the first folder) |
-| [tools/drawings.py](tools/drawings.py) | the two SVG drawings |
+| [tools/drawings.py](tools/drawings.py) | the SVG drawings (two from round 1, four from round 2) |
 | img/today-*.png | real renders, firmware today |
 | img/*-concepts.png | real renders, prototype (first column of each: today) |
+| img/r2-*.png | round 2: real renders, today, round 1 and KA 5 side by side |
 | img/drawing-*.svg | drawings |
 
 **Steps:**
 1. `build/gen` must exist: copy it from the main checkout if the worktree lacks it (the generators need Pillow).
 2. `python3 tools/screens/library.py` renders today's screens to `build/screens/ppm` (used for today's SHIFT map).
 3. `git apply research/07-firmware/design/key-actions/patches/key-actions.patch`
-4. `python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4` and
+4. `python3 research/07-firmware/design/key-actions/tools/render.py 0 1 2 3 4 5` and
    `python3 research/07-firmware/design/key-actions/tools/render.py 2 -- -DKA_GLO_MOVE=1`
 5. `sh research/07-firmware/design/key-actions/tools/make_sheets.sh`
 6. `git checkout -- firmware && rm firmware/src/ui_keys.c` to restore the firmware.
 7. `python3 research/07-firmware/design/key-actions/tools/drawings.py research/07-firmware/design/key-actions/img`
 
 Not done in this version:
-- No LEDs, no input: GLO's move and SHIFT + black key are drawn only.
-- EDIT SET, SEQ TOOLS and PERFORM were not prototyped; the recommendation applies K2 / K1 to them by analogy.
+- No LEDs, no input: GLO's move, SHIFT's keys, MENU and EDIT's black keys are drawn only.
+- SEQ TOOLS, REC SET (in KA 5) and PERFORM were not prototyped; the recommendation applies K2 / K1 and the master map
+  to them by analogy. EDIT SET is prototyped in KA 5 only.
 - No SMK-37 renders.
