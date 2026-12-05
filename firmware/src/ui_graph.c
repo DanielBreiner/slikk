@@ -2312,9 +2312,10 @@ static void mix_strip(uint32_t c, uint32_t sel, uint32_t st, uint32_t mute, uint
         cv_rect(MS_W - 11, 10, 7, 7, ib ? T_INK : T_REC);
     else if (st == 2u)
         cv_frame(MS_W - 11, 10, 7, 7, ib ? T_INK : T_ACCENT);
-    else if (st == 3u) {
+    if (mute) {                                      /* (B7) muted: its M, left of a REC badge when it has one */
         GFX_HOOK_ALIGN(0, 3, 0, 27, AL_V, "mixer strip number on its line");
-        cv_text_r(MS_W - 4, 3 + CAP_IN(S, 24), &AF_S, "M", ib ? T_INK : hot == 4u ? T_ACCENT : T_MID, g);
+        cv_text_r(st == 3u ? MS_W - 4 : MS_W - 14, 3 + CAP_IN(S, 24), &AF_S, "M",
+                  ib ? T_INK : hot == 4u ? T_ACCENT : T_MID, g);
     }
     for (i = 0; b[i] && b[i] != ' ' && i < 7; i++)    /* the sound's first word */
         nm[i] = b[i];
