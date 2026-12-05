@@ -2525,23 +2525,24 @@ static int test_layer(void)
     a_bar();
     bad += check("FX + G4 / A4: OCT UP / DN held, silent, no MIDI; K4 turns; B4 GATE, E5 VINYL; F5 nothing; FX let go: K4 "
                  "back to 0 over a bar", ok && !perf_k[3] && mo_w == mo);
-    /* REVERB > TYPE ((U3, N4) GLO's family, global): ROOM / SPRING on KNOB 1, kept by a project */
+    /* REVERB > TYPE ((U3, N4) GLO's family, global): ROOM / SPRING on KNOB 2 ((the review's P8) as on FX > REVERB), kept
+     * by a project */
     ui_power_on();
     go_page(GR_REVERB);
-    ok = cur_page()->fam == FAM_GLO && cur_page()->id[0] == G_RTYPE && cur_page()->id[1] == G_RSIZE &&
-         cur_page()->id[2] == G_RDAMP && song.g[G_RTYPE] == 0;
-    turn(EN_K1, 1);
+    ok = cur_page()->fam == FAM_GLO && cur_page()->id[1] == G_RTYPE && cur_page()->id[2] == G_RSIZE &&
+         cur_page()->id[3] == G_RDAMP && song.g[G_RTYPE] == 0;
+    turn(EN_K2, 1);
     ok &= song.g[G_RTYPE] == 1 && str_eq(GP[G_RTYPE].names[song.g[G_RTYPE]], "SPRING");
-    turn(EN_K1, 5);
+    turn(EN_K2, 5);
     ok &= song.g[G_RTYPE] == 2 && str_eq(GP[G_RTYPE].names[song.g[G_RTYPE]], "HALL");   /* ((phase 9) the last) */
-    turn(EN_K1, -1);
+    turn(EN_K2, -1);
     ok &= song.g[G_RTYPE] == 1;
     song.playing = 0;
     project_save(2);
-    turn(EN_K1, -1);
+    turn(EN_K2, -1);
     ok &= song.g[G_RTYPE] == 0;
     project_load(2);
-    bad += check("REVERB page: TYPE ROOM -> SPRING -> HALL on KNOB 1 (SIZE, DAMP beside it); a project keeps SPRING",
+    bad += check("REVERB page: TYPE ROOM -> SPRING -> HALL on KNOB 2 (SIZE, DAMP beside it); a project keeps SPRING",
                  ok && song.g[G_RTYPE] == 1);
     go_title("CHORUS");
     bad += check("  CHORUS page (GLO's): RATE DEPTH (U3: were CRT CDP), (phase 9) MODE FEEDBACK",
@@ -8008,7 +8009,7 @@ static int test_way_back_2a(void)
     bad += check("  MOMENTARY: LFO let go, the value comes back over a bar, half way at half a bar", ok);
     go_page(GR_REVERB); frame();
     btn_down(B_LFO); frame();
-    turn(EN_K1, 1);
+    turn(EN_K2, 1);                                     /* ((P8) TYPE on KNOB 2) */
     ok = song.g[G_RTYPE] == 1;
     btn_up(B_LFO); frame();
     bad += check("  .. a list's value (REVERB TYPE) at once", ok && song.g[G_RTYPE] == 0 && !mom.n);

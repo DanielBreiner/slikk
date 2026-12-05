@@ -1399,6 +1399,10 @@ static const char *page_head(void)
     if (pg->scope == SC_ENGINE)                         /* ((Skiff U4, L5) EDIT: the engine's own name (OSC, KIT), the
                                                          * footer only where it is (n/m); the footer said it before) */
         return ENGINES[TSEL->eng_req % NENGINES]->page_title[pg->id[0] != P_E0];
+    if (pg->graph == GR_FXDLY || pg->graph == GR_FXREV)   /* ((the review's P8) FX > DELAY, REVERB: the track's SEND
+                                                         * into the one bus every track shares: TIME FDBK COLOR, TYPE
+                                                         * SIZE DAMP are GLO's, and the title says so */
+        return pg->graph == GR_FXDLY ? "SHARED DELAY" : "SHARED REVERB";
     if (!(step_page(pg->graph) || pg->graph == GR_FEEL))
         return pg->title;
     off = step_off(&all, 1);                            /* ((2.0, #44) a chain's steps counted on: NOTES 69) */

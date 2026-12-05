@@ -479,7 +479,7 @@ static int momentary(void)
     go_page(GR_REVERB); frame();
     g0 = song.g[G_RSIZE];
     btn_down(B_LFO); frame();
-    kt(EN_K2, 9);
+    kt(EN_K3, 9);                                       /* ((the review's P8) SIZE on K3, as on FX > REVERB */
     ok = song.g[G_RSIZE] != g0;
     btn_up(B_LFO); frame();
     bad += check("  a global FX value (REVERB SIZE) too: back on release", ok && song.g[G_RSIZE] == g0);
