@@ -675,7 +675,7 @@ static void draw_foot(void)
         } else {
             x = cv_key_hint(8, ly - KC_TY, KC_PRESETS, "STEP", 1, T_BG) + 10;   /* (the SMK-37's K4: gfx.c kc_name) */
             if (pg->graph == GR_ROLL && sel_note(t))   /* ((2.5, the user's 4A) a note there: how it goes, for */
-                cv_free_hint(x, ly, (song.rec >> song.sel) & 1u ? "[EDIT] DELETE" : "SHIFT + [EDIT] DELETE", T_MID,
+                cv_free_hint(x, ly, (song.rec >> song.sel) & 1u ? "[EDIT] DELETE" : "SHIFT + G5: DELETE", T_MID,
                              T_BG, foot_hint_r(ti) - x);   /* KEYS'; armed: EDIT alone, the cursor's step) */
             else if (pg->graph == GR_ROLL)
                 cv_key_hint(x, ly - KC_TY, KC_KEYS, (song.rec >> song.sel) & 1u ? "WRITE" : "PICK", 1, T_BG);

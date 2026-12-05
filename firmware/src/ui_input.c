@@ -152,7 +152,8 @@ static uint32_t oct_leds(void)
 
 /* the key LEDs on the grid, bit k = key k: the white keys show where the selected lane hits on the page
  * shown (its accents while ACC is held), the step playing inverted (a light walks over them); the black keys
- * the lane selected, ACC while held, the page keys while there is more than one page */
+ * the lane selected, ACC while held (design/key-actions R2.5: the page keys and ACC not held at the mid level, as
+ * their cells: grid_beats) */
 static uint32_t grid_leds(void)
 {
     const track_t *t = TSEL;
@@ -165,7 +166,7 @@ static uint32_t grid_leds(void)
             on = i < len && ((acc ? step_accents(&t->step[i]) : step_lanes(&t->step[i])) & b) != 0u;
             on ^= (uint32_t)(p == ph);
         } else {
-            on = p < NLANE ? p == ui.lane : p == GK_ACC ? acc : len > 16u;
+            on = p < NLANE ? p == ui.lane : p == GK_ACC && acc;
         }
         m |= on << k;
     }
@@ -176,7 +177,8 @@ static uint32_t grid_leds(void)
  * fm1_led_mid): the first step of each group of four on the page shown, steps 1 5 9 13 of 16 ("5111 5111 5111 5111"),
  * within LEN, where grid_leds shows no hit (the lane's, its accents while ACC is held) and not the playhead. Always
  * groups of four from the pattern's first step, whatever LEN or DIV (a 3/4 or a DIV 1/8 pattern too): the steps are
- * counted, not the time */
+ * counted, not the time. And at that level: ACC not held, the page keys (MONO POLY) while there is more than one
+ * page */
 static uint32_t grid_beats(void)
 {
     const track_t *t = TSEL;
@@ -184,7 +186,11 @@ static uint32_t grid_beats(void)
     uint32_t ph = song.playing && t->seq_idx < len && t->seq_idx / 16u == ui.bank ? t->seq_idx % 16u : 0xFFu;
     for (k = 0; k < 27u; k++) {
         uint32_t p = key_place(k), i = ui.bank * 16u + p;
-        if (key_black(k) || p % 4u || i >= len || p == ph)
+        if (key_black(k)) {
+            m |= (uint32_t)(p == GK_ACC ? !acc : (p == GK_PGDN || p == GK_PGUP) && len > 16u) << k;
+            continue;
+        }
+        if (p % 4u || i >= len || p == ph)
             continue;
         m |= (uint32_t)(((acc ? step_accents(&t->step[i]) : step_lanes(&t->step[i])) & b) == 0u) << k;
     }
@@ -192,13 +198,13 @@ static uint32_t grid_beats(void)
 }
 
 /* the DRUM grid's keys that do something, bit k = key k (they glow with the idle LEDs, ui_leds): the page's steps
- * within LEN, the lane keys, ACC, the page keys while there is more than one page */
+ * within LEN, the lane keys (ACC and the page keys: grid_beats) */
 static uint32_t grid_glow(void)
 {
     uint32_t k, m = 0, len = (uint32_t)TSEL->p[P_SLEN];
     for (k = 0; k < 27u; k++) {
         uint32_t p = key_place(k);
-        m |= (uint32_t)(!key_black(k) ? ui.bank * 16u + p < len : p < NLANE || p == GK_ACC || len > 16u) << k;
+        m |= (uint32_t)(!key_black(k) ? ui.bank * 16u + p < len : p < NLANE) << k;
     }
     return m;
 }
@@ -290,7 +296,7 @@ static uint32_t step_leds(void)
  * dark; 0: the keys held and the notes playing, over the idle glow */
 static int keys_own(void)
 {
-    return (name_on() && !ui.menu) || ui.layer || grid_on()
+    return (name_on() && !ui.menu) || ui.layer || ui.shift || grid_on()
 #if FELUCCA_SLICE
            || (!ui.menu && !name_on() && slice_page_on())
 #endif
@@ -331,14 +337,27 @@ static uint32_t scale_leds(uint32_t *root)
 
 /* the key LEDs, bit k = key k: NAME's keys, the layer's map, the DRUM grid, else the keys held and the notes
  * the selected track's sequencer, ARP and MIDI IN play, on NOTES while stopped the cursor step's notes (#89; and
- * on SLICES the keys of the selected slice) */
-static uint32_t key_leds(uint32_t *br)                 /* (*br: a layer's keys that breathe, layer_leds) */
+ * on SLICES the keys of the selected slice). A map's other levels (design/key-actions R2.5, the LED says what the
+ * cell does: ui_keys.c ka_leds) in key_mid (the mid level: a job) and key_glow (glowing: a job off, or not now) */
+static uint32_t key_mid, key_glow;
+static uint32_t key_leds(uint32_t *br)                 /* (*br: a map's key to press next, breathing) */
 {
     uint32_t c;
     if (br)
         *br = 0;
-    c = name_on() && !ui.menu ? name_leds(br) : ui.layer ? layer_leds(br) : grid_on() ? grid_leds() :
-                 (fm1_in.notes & ~kb_layer) | play_leds() | step_leds();
+    key_mid = key_glow = 0;
+    if (name_on() && !ui.menu)
+        c = name_leds(br, &key_mid, &key_glow);
+    else if (ui.layer)
+        c = layer_leds(br, &key_mid, &key_glow);
+    else if (ui.shift)                                  /* (SHIFT's map: its keys, ui_layer.c) */
+        c = shift_leds(&key_mid, &key_glow);
+    else if (grid_on()) {
+        c = grid_leds();
+        key_glow = grid_glow();
+        key_mid = grid_beats() & ~c;
+    } else
+        c = (fm1_in.notes & ~kb_layer) | play_leds() | step_leds();
 #if FELUCCA_SLICE
     if (!ui.layer && !ui.menu && !name_on() && slice_page_on())
         c |= slice_leds();                              /* SLICES: and the keys of the selected slice */
@@ -386,7 +405,7 @@ static void ui_leds(void)
 {
     uint8_t nl[FM1_NCOL] = {0}, nd[FM1_NCOL] = {0}, own[FM1_NCOL] = {0}, og[FM1_NCOL] = {0}, nb[FM1_NCOL] = {0};
     uint8_t nm[FM1_NCOL] = {0}, sg[FM1_NCOL] = {0}, sm[FM1_NCOL] = {0};
-    uint32_t k, c, g, br, beat, sc, sr = 0;
+    uint32_t k, c, g, br, beat, sc, sr = 0, jm;
     uint32_t fam = cur_fam(), mode = settings_leds;
     int keys_map = keys_own();
     static uint8_t ready;
@@ -412,12 +431,16 @@ static void ui_leds(void)
     led_put(nb, panel.btn[B_OCTUP], (int)(k & OCT_BREATH));
     led_put(nb, panel.btn[B_OCTDN], (k & OCT_BREATH_DN) != 0u);
     c = key_leds(&br);
-    g = !keys_map ? 0u : grid_on() && !ui.layer && !name_on() ? grid_glow() : 0u;   /* (key_leds: the grid's map) */
-    beat = g ? grid_beats() & ~c : 0u;                  /* (the grid's empty beat starts: brighter than the glow) */
+    g = keys_map ? key_glow : 0u;                       /* (a map's keys glowing: key_leds) */
+    beat = grid_on() && !ui.layer && !ui.shift && !name_on() ? key_mid : 0u;   /* (the grid's empty beat starts,
+                                                         * its ACC and page keys: brighter than the glow, as before
+                                                         * in DIM HI / LO) */
+    jm = keys_map && !beat ? key_mid : 0u;              /* (another map's jobs: the mid level in every mode) */
     sc = keys_map ? 0u : scale_leds(&sr);               /* SCALE LEDS: the scale's keys mid, the root's lit (#108) */
     for (k = 0; k < 27u; k++) {
         uint32_t in = (sc >> k) & 1u, rt = (sr >> k) & 1u, idle = !((c >> k) & 1u);
         led_put(nm, LED_KEY0 + k, (int)((beat >> k) & 1u));
+        led_put(sm, LED_KEY0 + k, (int)((jm >> k) & 1u));
         led_put(keys_map ? own : nl, LED_KEY0 + k, (int)(((c | (mode == LEDS_INV ? 0u : sr)) >> k) & 1u));
         led_put(keys_map ? og : nd, LED_KEY0 + k, keys_map ? (int)((g >> k) & 1u) : !sc || (mode == LEDS_INV && rt));
         led_put(nb, LED_KEY0 + k, (int)((br >> k) & 1u));
@@ -1098,11 +1121,11 @@ static void grid_edit(uint32_t slot, int32_t steps)
     run_done(t);
 }
 
-/* SHIFT + OCT- on NOTES or FEEL: the selected notes copied (picked: those; none: every one starting in it, with its
+/* SHIFT + E5 on NOTES or FEEL: the selected notes copied (picked: those; none: every one starting in it, with its
  * step's hits), each as long as it is, from the first one's step (two bars at most: longer ones cut), their steps'
  * values along; kept unfolded (a start, its tied steps). (2.0) On NOTES' DRUM grid: the LANE card's lane alone, its
- * hits and their accents, from its first hit; SHIFT + OCT- again on the same steps and lane: every lane (again: the
- * lane). SHIFT + OCT+: pasted at the cursor into what is there (the notes into the chords and the notes going on there:
+ * hits and their accents, from its first hit; SHIFT + E5 again on the same steps and lane: every lane (again: the
+ * lane). SHIFT + F5: pasted at the cursor into what is there (the notes into the chords and the notes going on there:
  * 4 a step, no pitch twice, no tie onto hits; a step with no start of its own takes the copied one's values; a lane's
  * hits onto the grid's LANE); anything in the way: nothing pasted, said. One undo; the steps pasted are the selection
  * after. (Two bars: the pool's 8 KiB spare, tools/build.py) */
@@ -1246,7 +1269,7 @@ static void step_clear_ties(track_t *t, uint32_t i)
         if ((gone >> j) & 1u)
             (void)motion_clear_locks(t, j);
 }
-/* SHIFT + EDIT on NOTES or FEEL, REC armed or not: the picked notes deleted, none picked every note starting in the
+/* SHIFT + G5 on NOTES or FEEL, REC armed or not: the picked notes deleted, none picked every note starting in the
  * selection (its hits too), each with the steps it goes on; a step left with nothing is cleared with its locks, and ties
  * holding no note in it go too. A run of them is one undo */
 static void sel_delete(track_t *t)
@@ -1685,7 +1708,7 @@ static void lists_undo(const char *label)
     undo.keep = 0;
     memcpy(undo.step, &lists, sizeof lists);
 }
-/* (2.5) SHIFT + EDIT on SONG: the selected entry emptied there and then, playing too, without a dialog: its pattern
+/* (2.5) SHIFT + G5 on SONG (of before): the selected entry emptied there and then, playing too, without a dialog: its pattern
  * stays in the pool (KNOB 2's CLEAR may erase it), a track on it plays on to its end; SAVE held brings it back */
 static void song_del(void)
 {
@@ -2225,8 +2248,11 @@ static uint32_t smk_sh_t0;                              /* KNOB BANK as SHIFT (u
 static uint32_t smk_btn_seen __attribute__((section(".pool")));   /* the buttons ui_input's last pass saw (smk_ui.c smk_buttons:
                                                          * as the cast's T told them) */
 #endif
-/* (Skiff 2.0) SHIFT held (HOME; the SMK's KNOB BANK too), and a combo of it taken: no HOME tap, no MENU after (the
- * caller drops ui_input's home_long) */
+/* (Skiff) HOME held past the hold (0.7 s) with no combo yet: SHIFT's map stays up (design/key-actions R2: letting
+ * go opens nothing; MENU is SHIFT + F#5, shift_keys) */
+static uint8_t shift_long;
+/* (Skiff 2.0) SHIFT held (HOME; the SMK's KNOB BANK too), and a combo of it taken: no HOME tap, the map closed (the
+ * caller drops shift_long) */
 static int shift_held(void)
 {
 #if BOARD_SMK37
@@ -2244,16 +2270,58 @@ static void shift_mark(void)
     if (ui.home_t0)
         ui.home_t0 |= 2u;
 }
+/* the keys' mode: 2 silent (NAME's, SHIFT's), 1 the DRUM grid, 0 notes (seq.c keyboard_block reads song.grid) */
+static uint32_t keys_now(void)
+{
+    return shift_held() && !ui.menu && !ui.confirm && !name_on() ? 2u : keys_mode();
+}
+/* (design/key-actions R2) SHIFT + a key, the keys under SHIFT's map (ui_layer.c draw_shift): OP1..OP6 select the
+ * track; E5 F5 G5 COPY PASTE DELETE on NOTES and FEEL (the selection's) and on SONG (its bars': G5 cuts them out;
+ * SONG of before: G5 empties the entry);
+ * the unlabelled F#5 opens the MENU (at the tab and row it was left at; letting go of HOME opens nothing). A key
+ * with no job does nothing; none sounds (keys_now) */
+static void shift_keys(uint32_t notes)
+{
+    uint32_t k, g = ui.home ? GR_NONE : cur_page()->graph;
+    int sel = song.seq_mode && !ui.home && (step_page(g) || g == GR_FEEL), sg = !ui.home && g == GR_SONG,
+        tl = SKIFF_TL && sg;
+    for (k = 0; k < 27u; k++) {
+        uint32_t p = key_place(k);
+        if (!((notes >> k) & 1u))
+            continue;
+        if (key_black(k) && p < NTRK) {
+            track_select(p);
+        } else if (key_black(k) && p == 10u) {         /* MENU (a clear dialog is cancelled, NAME too) */
+            ui.msg_t = 0;
+            ui.menu = 1;
+            ui.confirm = 0;
+            name_close();
+            ui.force = 1;
+            song.seq_mode = 0;
+        } else if (!key_black(k) && p >= 13u && (sel || tl || (sg && p == 15u))) {
+            if (sg && !tl)                              /* ((2.5) SONG of before: the entry emptied) */
+                song_del();
+            else if (p == 13u)
+                tl ? (void)tl_copy(0) : sel_copy(TSEL);
+            else if (p == 14u)
+                tl ? tl_paste() : sel_paste(TSEL);
+            else
+                tl ? tl_cutout() : sel_delete(TSEL);
+        } else
+            continue;
+        shift_mark();
+        shift_long = 0;
+    }
+}
 static void ui_input(void)
 {
     uint32_t pressed = fm1_input_edges(0), notes = fm1_input_note_edges(), now = fm1_ticks(), id, b, k;
     uint32_t home, save;
     int rec_own;
     uint32_t oct;
-    uint32_t lay, combo = 0, lytap, lkeys, glo, kq = 0;
+    uint32_t lay, combo = 0, lytap, lkeys, glo, kq = 0, shn;
     int32_t s, sel = 0, ks[4] = {0, 0, 0, 0};
     static uint32_t lock_ms;                            /* BPM LOCK: the last locked SELECT turn (fm1_ms | 1; 0 none) */
-    static uint8_t home_long;                           /* Skiff: HOME held past 0.7 s, the menu closed: MENU when let go */
     static uint8_t song_rec_t;                          /* ((fork) REC pressed on SONG: 1 down, 2 EDIT came with it */
     static uint32_t song_ins_t0;                        /* ((fork, INSERT) OCT+ down on SONG: btn_hold's */
 #if BOARD_SMK37
@@ -2297,26 +2365,19 @@ static void ui_input(void)
     }
     home = btn_hold(&ui.home_t0, B_HOME, now, !ui.confirm && !name_on());   /* ((Skiff U2) held over a dialog or NAME:
                                                          * no MENU, which threw them away) */
-    if (home_long && !((fm1_in.buttons >> panel.btn[B_HOME]) & 1u)) {   /* (Skiff) HOME let go after its hold: the */
-        home_long = 0;                                  /* MENU (first, so the layers see it this frame) */
-        ui.msg_t = 0;
-        ui.menu = 1;                                    /* (at the tab and row it was left at) */
-        ui.confirm = 0;                                 /* (a clear dialog is cancelled, NAME too) */
-        name_close();
-        ui.force = 1;
-        song.seq_mode = 0;
-    }
+    if (!((fm1_in.buttons >> panel.btn[B_HOME]) & 1u))   /* (design/key-actions R2) HOME let go after its hold: */
+        shift_long = 0;                                 /* nothing opens */
     save = btn_hold(&ui.save_t0, B_SAVE, now, !ui.menu && !ui.confirm);   /* held: UNDO (ui.c undo_swap) */
     if (ui.home_t0 && ((pressed >> panel.btn[B_SAVE]) & 1u) && !ui.menu && !ui.confirm && !name_on()) {
         ui.home_t0 |= 2u;                               /* (Skiff) SHIFT (HOME held) + SAVE: TAKE (ui_take.c); no */
         ui.save_t0 |= 2u;                               /* HOME tap, no MENU, no SAVE page, no undo */
-        home_long = 0;
+        shift_long = 0;
         take_commit(song.sel);
     }
 #if BOARD_SMK37
     /* (SMK-37 Pro, SMK37_UX.md extra buttons A) KNOB BANK is SHIFT: HOME held, as a button of its own. Its combos are
      * HOME's (+ SAVE TAKE, + a layer's button its lock, pressed with a layer's button held: that layer locked) and its
-     * map comes after the same moment; let go it does nothing (HOME still taps home, and held opens the MENU).
+     * map comes after the same moment; let go it does nothing (as HOME's hold; HOME still taps home).
      * smk_sh_t0: its press time | 1, | 2 once a combo used it */
     if (!((fm1_in.buttons >> SMK_BTN_KNOB_BANK) & 1u))
         smk_sh_t0 = 0;
@@ -2342,23 +2403,11 @@ static void ui_input(void)
         else
             tl_del_entry();
     }
-    if (shift_held() && ((pressed >> panel.btn[B_EDIT]) & 1u) && !ui.menu && !ui.confirm && !name_on() &&
-        song.seq_mode && !ui.home && (step_page(cur_page()->graph) || cur_page()->graph == GR_FEEL ||
-                                      cur_page()->graph == GR_SONG)) {
-        pressed &= ~(1u << panel.btn[B_EDIT]);          /* ((2.0) SHIFT + EDIT on NOTES, FEEL: the selection deleted, */
-        shift_mark();                                   /* not EDIT's layer locked: EDIT held + HOME still locks it) */
-        home_long = 0;
-        if (cur_page()->graph == GR_SONG && SKIFF_TL)   /* ((fork) the bars cut out, song_tl.c) */
-            tl_cutout();
-        else if (cur_page()->graph == GR_SONG)          /* ((2.5) on SONG: the entry emptied) */
-            song_del();
-        else
-            sel_delete(TSEL);
-    }
     if (ui.home_t0 && !ui.menu && !ui.confirm && !name_on() && (pressed & layer_bits_all())) {
         uint32_t lb = pressed & layer_bits_all();       /* (Skiff U2) SHIFT + a layer's button: locked open (again: */
+                                                        /* (design/key-actions R2: EDIT too, on every page) */
         ui.home_t0 |= 2u;                               /* closed); no HOME tap, no MENU, the button no tap */
-        home_long = 0;
+        shift_long = 0;
         layer_shift_lock(lb, now);
         pressed &= ~lb;
     }
@@ -2373,19 +2422,6 @@ static void ui_input(void)
     layer_lock_input(pressed);                          /* (a button closes a locked layer) */
     layer_arm(pressed, now);
     layer_oct_open(pressed);                            /* (OCT± with a SET layer's button down: it opens now) */
-    if (SKIFF_TL && shift_held() && !ui.home && !ui.menu && !ui.confirm && !name_on() && cur_page()->graph == GR_SONG &&
-        (pressed & ((1u << panel.btn[B_OCTDN]) | (1u << panel.btn[B_OCTUP])))) {   /* ((fork, model C) SHIFT + OCT- /
-                                                         * OCT+ on SONG: the bars copied, pasted (song_tl.c); not the
-                                                         * action page's OCT taps) */
-        uint32_t up = (pressed >> panel.btn[B_OCTUP]) & 1u;
-        pressed &= ~((1u << panel.btn[B_OCTDN]) | (1u << panel.btn[B_OCTUP]));
-        shift_mark();
-        home_long = 0;
-        if (up)
-            tl_paste();
-        else
-            (void)tl_copy(0);
-    }
     if (SKIFF_TL && !tli.on && cur_page()->graph == GR_SONG && !ui.home && !ui.menu && !ui.confirm && !name_on() &&
         !shift_held() && !ui.layer) {                   /* ((fork, INSERT) OCT+ held on SONG: INSERT opens (a tap */
         if (btn_hold(&song_ins_t0, B_OCTUP, now, 1) == BT_HOLD) {   /* still puts KNOB 2's pick in) */
@@ -2417,6 +2453,7 @@ static void ui_input(void)
     if (lay)
         lkeys |= notes & ~fm1_in.notes;                 /* (tapped and let go already) */
     notes &= ~kb_layer;
+    shn = shift_held() ? notes : 0u;                    /* (SHIFT's keys: over a locked layer too, layer_masks) */
     if (lay) {                                          /* a layer's button held: keys, knobs and buttons are combos */
         combo |= (pressed & ~ly_bit(ui.ly) &            /* (REC + PLAY: PLAY plays and REC let go soon is still */
                   ~(ui.ly == LAYER_REC ? 1u << panel.btn[B_PLAY] : 0u)) != 0u;   /* a tap, it arms: as before) */
@@ -2468,20 +2505,25 @@ static void ui_input(void)
             ui.hot_col = (uint8_t)k;
             ui.hot_t = 40;
         }
-    song.grid = (uint8_t)keys_mode();                 /* (the menu, a dialog: the keys play again; NAME: silent) */
+    if (shn && !ui.menu && !ui.confirm && !name_on()) {
+        shift_keys(shn);                                /* (design/key-actions R2) SHIFT + a key: its job, or nothing */
+        notes = 0;
+    }
+    song.grid = (uint8_t)keys_now();                  /* (the menu, a dialog: the keys play again; NAME, SHIFT:
+                                                         * silent) */
     if (home == BT_TAP && ui.menu) {                    /* HOME (pressed, or held) closes the menu, from ABOUT too; */
         menu_close();                                   /* the release of the hold that opened it is no tap */
         home = BT_NONE;                                 /* (menu_close went HOME already) */
     } else if (home == BT_HOLD) {                       /* HOME held: leave the menu; or (Skiff, DESIGN.md: HOME held */
-        if (ui.menu)                                    /* is SHIFT) the menu opens when HOME is let go, so a SHIFT */
-            menu_close();                               /* combo never races it */
+        if (ui.menu)                                    /* is SHIFT) SHIFT's map stays up (let go: nothing opens, */
+            menu_close();                               /* design/key-actions R2) */
         else
-            home_long = 1;
+            shift_long = 1;
     }
     {                                                   /* (Skiff U5, A1) HOME held alone a moment: SHIFT's map of the
                                                          * page (not over a layer; HINTS OFF: none); past the hold too
-                                                         * (home_long: let go, the MENU), a combo ends it */
-        uint8_t sh = ui.home_t0 && (!(ui.home_t0 & 2u) || home_long) && !ui.menu && !ui.confirm && !name_on() && !ui.layer &&
+                                                         * (shift_long), a combo ends it */
+        uint8_t sh = ui.home_t0 && (!(ui.home_t0 & 2u) || shift_long) && !ui.menu && !ui.confirm && !name_on() && !ui.layer &&
                      !ui_hints_off && now - (ui.home_t0 & ~3u) > 250u * 1000u * FM1_TICKS_PER_US;
 #if BOARD_SMK37
         sh = sh || (smk_sh_t0 && !(smk_sh_t0 & 2u) && !ui.menu && !ui.confirm && !name_on() && !ui.layer &&
@@ -2492,8 +2534,6 @@ static void ui_input(void)
             ui.force = 1;
         }
     }
-    if (!ui.shift && home_long && ((fm1_in.buttons >> panel.btn[B_HOME]) & 1u) && !ui.menu && !ui.confirm && !name_on())
-        ui_say("LET GO: MENU", "");                     /* (held on: the hint stays; (U5) the map's footer says it) */
     if (((pressed >> panel.btn[B_PLAY]) & 1u) && (ui.menu || ui.confirm))
         play_press();                                   /* (Skiff U1) PLAY over the menu and a dialog too (they return
                                                          * before the buttons below) */
@@ -2631,7 +2671,7 @@ static void ui_input(void)
                     tli_play();
             } else if (shift_held() && !ui.home && cur_page()->graph == GR_SONG && !ui.menu && !ui.confirm && !name_on()) {
                 shift_mark();                           /* ((2.5) SHIFT + PLAY on SONG: the song from the entry, */
-                home_long = 0;                          /* bank.c song_from) */
+                shift_long = 0;                          /* bank.c song_from) */
                 if (SKIFF_TL)                           /* ((fork) from the bar cursor's bar, song_tl.c) */
                     tl_play_from();
                 else
@@ -2661,16 +2701,9 @@ static void ui_input(void)
             if (act_cols() || layer_set_open() || ui.ml.on)   /* action pages: enter / back (below); SET layers: OCT-;
                                                          * ((1.3) MIDI LEARN: below) */
                 break;
-            if (shift_held() && song.seq_mode && !ui.home &&   /* ((2.0) SHIFT + OCT- / OCT+ on NOTES, FEEL: COPY, */
-                (step_page(cur_page()->graph) || cur_page()->graph == GR_FEEL)) {   /* PASTE (a SHIFT combo) */
-                shift_mark();
-                home_long = 0;
-                if (b == B_OCTDN)
-                    sel_copy(TSEL);
-                else
-                    sel_paste(TSEL);
+            if (shift_held())                           /* (design/key-actions R2: nothing under SHIFT; COPY PASTE
+                                                         * are SHIFT + E5 F5, shift_keys) */
                 break;
-            }
             if (ui.undo_w) {                            /* (Skiff) the undo window: OCT- further back, OCT+ redo */
                 undo_step(b == B_OCTUP);
                 break;
@@ -2714,13 +2747,13 @@ static void ui_input(void)
     } else if (ui.ml.on && oct) {                       /* ((1.3) MIDI LEARN: OCT- clears the picked CC, OCT+ done) */
         ml_oct(oct);
     }
-    song.grid = (uint8_t)keys_mode();                 /* (seq.c: the keys are the grid's) */
+    song.grid = (uint8_t)keys_now();                  /* (seq.c: the keys are the grid's) */
 #if FELUCCA_SLICE
     if (notes && slice_page_on())                       /* SLICES: a key picks the slice it plays */
         slice_keys_pick(notes);
 #endif
     lock_keys();                                        /* (a grid key on a hit let go: the hit goes) */
-    if (song.grid) {
+    if (song.grid == 1u) {
         grid_keys(notes);
     } else if (song.seq_mode && step_page(cur_page()->graph)) {   /* NOTES (not FEEL: its knobs only) */
         static uint32_t wr_hint_ms;                     /* (Skiff U1) "REC: WRITE STEPS" said last (0: never) */
@@ -2748,7 +2781,7 @@ static void ui_input(void)
         if (shift_held() && (sel_shift(s) || (SKIFF_TL && !ui.home && !ui.menu && !ui.confirm &&
                                               cur_page()->graph == GR_SONG && tlr_shift(s)))) {             /* ((2.0) SHIFT + PRESETS on NOTES, FEEL: the selection, a */
             shift_mark();                               /* SHIFT combo) */
-            home_long = 0;
+            shift_long = 0;
         } else {
             presets_turn(s);
         }
@@ -2758,7 +2791,7 @@ static void ui_input(void)
             cur_page()->graph == GR_SONG) {         /* ((fork) SHIFT + ALGORITHM on SONG: the timeline's zoom) */
             tl_zoom(s);
             shift_mark();
-            home_long = 0;
+            shift_long = 0;
         } else {
             track_select((uint32_t)clamp((int32_t)song.sel + (s > 0 ? 1 : -1), 0, NTRK - 1));
         }
@@ -2817,7 +2850,7 @@ static void ui_input(void)
         } else if (SKIFF_TL && k == 2u && pg->graph == GR_SONG && shift_held()) {
             song_len_fine(s);                           /* ((fork, LENGTH) SHIFT + KNOB 3: a step at a time) */
             shift_mark();
-            home_long = 0;
+            shift_long = 0;
         } else {
             edit_param(k, s);
         }

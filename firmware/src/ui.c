@@ -597,7 +597,8 @@ static void draw_layer(void);
 static void draw_shift(void);
 static const char *layer_head(void);
 static int layer_locked(void);
-static uint32_t layer_leds(uint32_t *br);
+static uint32_t layer_leds(uint32_t *br, uint32_t *mid, uint32_t *glow);
+static uint32_t shift_leds(uint32_t *mid, uint32_t *glow);
 static uint32_t layer_btn(void);
 
 /* (Skiff phase 7, 8) EDIT > SOUND, the DRUM-X sound sheet (ui_dx.c, included by ui_input.c): the sound edited, the
@@ -1077,7 +1078,7 @@ static void follow_poll(void)                          /* ui_input, every pass *
 /* (Skiff 2.0, D: the user's step editing) the selection on NOTES and FEEL: the cursor's step, or the steps from the
  * range's other end to the cursor (SHIFT + PRESETS stretches it, ui_input.c sel_shift); in them the notes picked by
  * their keys (REC off, ui_input.c sel_keys), none picked: every note. NOTES' knobs move what is selected as a unit,
- * FEEL's set its steps; SHIFT + OCT- copies it, SHIFT + OCT+ pastes it at the cursor. The cursor moved any other way
+ * FEEL's set its steps; SHIFT + E5 copies it, SHIFT + F5 pastes it at the cursor. The cursor moved any other way
  * drops it (cursor_set). In the pool: the main loop's */
 static struct {
     uint8_t a1;                  /* the range's other end + 1; 0: none (the cursor's step alone) */
@@ -1088,7 +1089,7 @@ static struct {
 static uint32_t sel_lo(void) { return nsel.a1 && nsel.a1 - 1u < ui.cursor ? nsel.a1 - 1u : ui.cursor; }
 static uint32_t sel_hi(void) { return nsel.a1 && nsel.a1 - 1u > ui.cursor ? nsel.a1 - 1u : ui.cursor; }
 /* (2.5, the user's 4A) a note or a hit starts in the selection (the cursor's step, or SHIFT + PRESETS' steps): what
- * SHIFT + EDIT deletes (ui_input.c sel_delete); NOTES' footer says so */
+ * SHIFT + G5 deletes (ui_input.c sel_delete); NOTES' footer says so */
 static int sel_note(const track_t *t)
 {
     uint32_t i, len = (uint32_t)t->p[P_SLEN], hi = sel_hi();

@@ -4,9 +4,9 @@
  *
  * A cursor on a bar (PRESETS), a range of bars across every track (SHIFT + PRESETS), and three edits of the song's
  * shape, made on the lists (ui.c lists) as if they were a timeline:
- *   SHIFT + OCT-   copy the range (none: the cursor's bar)
- *   SHIFT + OCT+   paste it at the cursor's bar: what was there and after it moves on
- *   SHIFT + EDIT   cut the range out: what comes after it moves back (and it is what SHIFT + OCT+ pastes next)
+ *   SHIFT + E5     copy the range (none: the cursor's bar)
+ *   SHIFT + F5     paste it at the cursor's bar: what was there and after it moves on
+ *   SHIFT + G5     cut the range out: what comes after it moves back (and it is what SHIFT + F5 pastes next)
  *   SHIFT + PLAY   the song from the cursor's bar
  * SAVE held undoes an edit (the lists' undo copy, UNDO_LISTS). Edits want the transport stopped.
  *
@@ -703,7 +703,7 @@ static void tl_paste(void)
     if (tli.on)
         return;
     if (!tlr.cbars) {
-        ui_no("NOTHING COPIED", "SHIFT + OCT-: COPY");
+        ui_no("NOTHING COPIED", "SHIFT + E5: COPY");
         return;
     }
     if (tl_begin())
