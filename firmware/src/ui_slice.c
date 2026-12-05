@@ -257,12 +257,6 @@ static void slice_time(char *b, uint32_t n)
     const slc_src_t *s = slice_src(&src, &div);
     hz = s ? (s->rate >> 4) * 44100u >> 12 : 0u;    /* (as slc_scan) */
     fmt_fix(b, (int32_t)((uint32_t)n * 1000u / (hz ? hz : 1u)), 3);
-    if (b[0] == '.') {                               /* fmt_fix writes ".255": "0.255" */
-        uint32_t i = str_len(b) + 1u;
-        for (; i; i--)
-            b[i] = b[i - 1u];
-        b[0] = '0';
-    }
 }
 
 /* graph_signature: what the page shows */

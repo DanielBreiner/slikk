@@ -66,7 +66,8 @@ static void fmt_fix(char *b, int32_t v, int decimals)
         u /= 10u;
         if (n == decimals)
             t[n++] = '.';
-    } while (u || n <= decimals);
+    } while (u || n <= decimals + (decimals ? 1 : 0));   /* ((the review's P2) a 0 before the point: "0.95", not
+                                                           * ".95" */
     if (neg)
         t[n++] = '-';
     for (i = 0; i < n; i++)
