@@ -1,0 +1,96 @@
+diff --git a/firmware/src/ui_blocks.c b/firmware/src/ui_blocks.c
+index 66b2430..b1dca85 100644
+--- a/firmware/src/ui_blocks.c
++++ b/firmware/src/ui_blocks.c
+@@ -139,10 +139,9 @@ static void draw_head_blocks(void)
+     fmt_int(b, song.g[G_BPM]);
+     if (seq_counting())
+         id = ICON_X_PLAY, ic = T_ACCENT;
+-    else if (rec)
+-        id = rec == 2u ? ICON_X_REC : ICON_X_REC_O, ic = T_REC;
+-    else
++    else                                              /* (design/recording proto) the transport only, REC never in its place */
+         id = song.playing ? ICON_X_PLAY : ICON_X_STOP, ic = song.playing ? T_THEME : T_MID;
++    (void)rec;
+     if (ui.msg_t && ui.msg_k != MSG_NOTE) {           /* ((fork) a refusal: the whole bar, ui.c ui_no) */
+         head_problem(ui.msg, ui.msg2, ui.msg_k);
+         return;
+@@ -188,6 +187,31 @@ static void draw_head_blocks(void)
+     if (head_bpm_free())                              /* ((the review's P5) BPM LOCK OFF on HOME: the knob after it, */
+         x += 2 + cv_icon_mid(x + 2, H_HEAD / 2, 16, ICON_X_KNOB, T_MID, T_BG);   /* SELECT turns the tempo */
+     lx = x;                                            /* (where the transport's half ends) */
++    if (song.rec) {                                    /* (design/recording proto) the REC chip: what records, by number;
++                                                        * filled: recording now; outlined: ready (stopped); STEP: the
++                                                        * keys write the cursor step (NOTES, stopped) */
++        char rc[20];
++        uint32_t k, n, live = song.playing || seq_counting();
++        int stp = !live && !ui.home && !ui.menu && song.seq_mode && step_page(cur_page()->graph) && !drum_track(TSEL) &&
++                  ((song.rec >> song.sel) & 1u);
++        int32_t w, cx = lx + 8, cy = (H_HEAD - 16) / 2;
++        str_cpy(rc, stp ? "STEP" : "REC", sizeof rc);
++        for (k = 0; k < NTRK; k++)
++            if ((song.rec >> k) & 1u) {
++                n = str_len(rc);
++                rc[n] = ' '; rc[n + 1] = (char)('1' + k); rc[n + 2] = 0;
++            }
++        w = text_w(&AF_S, rc) + 10;
++        if (live) {
++            cv_rrect(cx, cy, w, 16, 3, T_REC, T_BG);
++            cv_text_on(cx + 5, HEAD_SY, &AF_S, rc, T_INK, T_REC);
++        } else {
++            cv_rrect(cx, cy, w, 16, 3, T_REC, T_BG);
++            cv_rrect(cx + 1, cy + 1, w - 2, 14, 2, T_BG, T_REC);
++            cv_text(cx + 5, HEAD_SY, &AF_S, rc, T_REC);
++        }
++        lx = cx + w;
++    }
+     if (msg && !ui.msg_t) {                           /* a layer: its title at the right, as the mockup's PERFORM BAR, */
+         char h[24];                                    /* in words ([GLO] SET: GLO SET); PERFORM: when a switch comes */
+         if (ui.layer == LAYER_PERF) {                  /* in (LAUNCH); locked: the lock before it */
+@@ -216,6 +240,8 @@ static void draw_head_blocks(void)
+         draw_battery(HEAD_BAT_X);
+         str_cpy(h, head_title(pn), sizeof h);   /* ((U5) SHIFT's map) */
+         x = r;
++        if (h[0] && song.rec && r - text_w(&AF_S, h) < lx + 8)
++            h[0] = 0;                                   /* (design/recording proto) the title gives way to the REC chip */
+         if (h[0]) {
+             GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
+             x = cv_text_r(r, HEAD_SY, &AF_S, h, ui.ml.on && !ui.shift ? T_ACCENT : T_MID, T_BG) - 8;
+diff --git a/firmware/src/ui_draw.c b/firmware/src/ui_draw.c
+index 88c4d6d..38b9b00 100644
+--- a/firmware/src/ui_draw.c
++++ b/firmware/src/ui_draw.c
+@@ -1229,7 +1229,18 @@ static void draw_countin(void)
+         cv_text_in(x, CAP_IN(L, CI_H), 48, &AF_L, d, now ? T_INK : gone ? T_DIM : T_TEXT, fill);
+     }
+     cv_blit(12, CI_Y);
+-    draw_text_box(0, CI_Y + CI_H + 14, 240, &AF_S, "recording starts after 1", T_MID, 1);   /* (the mockup's case) */
++    {   /* (design/recording proto) which tracks record: "T1 RECORDS AFTER 1", "T1 T3 T5 RECORD AFTER 1" */
++        char rw[40] = "";
++        uint32_t k, n = 0, m;
++        for (k = 0; k < NTRK; k++)
++            if ((song.rec >> k) & 1u) {
++                m = str_len(rw);
++                rw[m] = 'T'; rw[m + 1] = (char)('1' + k); rw[m + 2] = ' '; rw[m + 3] = 0;
++                n++;
++            }
++        str_cpy(rw + str_len(rw), n > 1u ? "RECORD AFTER 1" : "RECORDS AFTER 1", sizeof rw - str_len(rw));
++        draw_text_box(0, CI_Y + CI_H + 14, 240, &AF_S, rw, T_REC, 1);
++    }
+     {   /* PLAY stops it */
+         int32_t x = HALF_UP(240 - kh_ink(KC_PLAY, "STOP"));
+         cv_begin(240, KC_H + 2, T_BG);
+diff --git a/firmware/src/ui_graph.c b/firmware/src/ui_graph.c
+index 6a13321..95d62dd 100644
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -426,7 +426,8 @@ static void graph_roll(const track_t *t, uint16_t c)
+         b = b >= (int32_t)ncol ? (int32_t)ncol - 1 : b;
+         w = (b - a + 1) * PR_CW + 1;
+         if (a <= b)
+-            cv_frame(PR_X0 + a * PR_CW, PR_Y0 - 2, w, ybot - PR_Y0 + 4, T_TEXT);
++            cv_frame(PR_X0 + a * PR_CW, PR_Y0 - 2, w, ybot - PR_Y0 + 4,   /* (design/recording proto) step entry: */
++                     ((song.rec >> song.sel) & 1u) && !song.playing ? T_REC : T_TEXT);   /* the cursor REC red */
+     }
+     for (i = 0; i < ncol; i++) {
+         uint32_t si = base + i;
