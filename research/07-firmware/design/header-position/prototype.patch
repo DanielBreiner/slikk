@@ -1,0 +1,258 @@
+diff --git a/firmware/src/ui_blocks.c b/firmware/src/ui_blocks.c
+index 66b2430..00af4fc 100644
+--- a/firmware/src/ui_blocks.c
++++ b/firmware/src/ui_blocks.c
+@@ -120,6 +120,57 @@ static int head_nosample(void) { uint32_t c; return snd_missing(TSEL, &c) != 0;
+ /* ((the review's P5, the user's pick) BPM LOCK OFF on HOME: SELECT turns the tempo there, the unusual state (LOCK ON is
+  * the default, so it is the one marked, not ON) */
+ static int head_bpm_free(void) { return ui.home && !song.g[G_CLOCK] && !(ui_prefs & PREF_BPM_LOCK); }
++/* ---- DESIGN PROTOTYPE (research/07-firmware/design/header-position): hv picks the position's look. 0 today,
++ * 1 PIPS, 2 LOOP, 3 PIPS + LOOP, 4 PULSE, 5 GLOBAL BAR.BEAT + RULE FLASH, 6 WHOLE-HEADER FLASH, 7 = 3 with "3 OF 4" ---- */
++int hv;
++static int32_t hv_bx = HB_BPM_X;   /* the BPM's pen this time */
++/* the clock's beat of the bar: 0..3, -1 stopped (the count-in's while it counts) */
++static int32_t hv_beat(void) { return click_beat_now(); }
++/* the first 16th of a beat (the flash): the clock's, or the count-in's first quarter beat */
++static int hv_hit(void)
++{
++    if (seq_counting())
++        return cin_pos < click_beat_len() / 4u;
++    return song.playing && (clk_pos == CLK_START || clk_step % 4u == 0u);
++}
++/* the selected track's loop in 48ths of a beat (192 a bar): where it is, how long (a chain counted on) */
++static void hv_loop(uint32_t *pos, uint32_t *len)
++{
++    const track_t *t = TSEL;
++    uint32_t all, off = step_off(&all, 1), u = DIV_48[(uint32_t)t->p[P_SDIV] % 10u];
++    *len = all * u;
++    *pos = song.playing ? (off + seq_at(t)) * u : 0u;
++}
++/* four beat pips from x: the bar's first wider and taller; filled up to the beat; the beat's first 16th in the
++ * accent (the downbeat's: all four); stopped all dim; counting in, in the accent */
++static int32_t hv_pips(int32_t x, int32_t beat, int hit)
++{
++    int32_t i;
++    for (i = 0; i < 4; i++) {
++        int32_t w = i ? 5 : 7, h = i ? 8 : 12, y = (H_HEAD - h) / 2;
++        uint16_t c = beat < 0 || i > beat ? T_DIM : seq_counting() ? T_ACCENT : T_TEXT;
++        if (hit && (i == beat || beat == 0) && !seq_counting())
++            c = T_ACCENT;
++        cv_rect(x, y, w, h, c);
++        x += w + 3;
++    }
++    return x;
++}
++/* "n/N" in M then S: the bar and the bars, of the song while one plays, else of the selected track's loop */
++static int32_t hv_count(int32_t x, uint32_t s_n, uint32_t s_at, uint16_t c)
++{
++    char a[8], b[8];
++    uint32_t pos, len;
++    if (s_n)
++        pos = s_at, len = s_n;
++    else
++        hv_loop(&pos, &len);
++    fmt_int(a, (int32_t)(pos / 192u) + 1);
++    str_cpy(b, hv == 7 ? " OF " : "/", sizeof b);   /* (7: as COUNT-IN's and SONG's "BAR 1 OF 2") */
++    fmt_int(b + str_len(b), (int32_t)((len + 191u) / 192u));
++    x = cv_text(x, HEAD_MY, &AF_M, a, c);
++    return cv_text(x + 1, HEAD_MY + AF_M.asc - AF_S.asc, &AF_S, b, T_MID);
++}
+ static void draw_head_blocks(void)
+ {
+     const track_t *t = TSEL;
+@@ -161,13 +212,71 @@ static void draw_head_blocks(void)
+           (mark ? str_hash(3u + song.sel, mk) : 0u) + project_mark() * 104729u +
+           (uint32_t)ui.clk_wait * 0x51u + (uint32_t)head_bpm_free() * 0x9E37u + (uint32_t)song.g[G_CLOCK] * 0x3Bu + (uint32_t)head_nosample() * 0x2E5u +
+           (s_n ? s_n * 31u + 240u * s_at / s_n * 7919u + s_k : 0u);
++    {   /* (prototype) the beat, its flash, the loop's bar and line, the global bar */
++        uint32_t lp, ll;
++        hv_loop(&lp, &ll);
++        sig += (uint32_t)hv * 0x3779u + (uint32_t)(hv_beat() + 2) * 0x101u + (uint32_t)hv_hit() * 0x55u +
++               (hv ? (lp / 192u) * 0x11u + (ll ? 240u * lp / ll : 0u) * 0x7u + launch_steps / 4u * 0x13u : 0u);
++    }
+     ui.roll_bpm = song.g[G_BPM];                      /* (no rolling digits: none left to finish in another style) */
+     ui.roll[ROLL_BPM].from[0] = 0;
+     if (!ui.force && sig == ui.head_sig)
+         return;
+     ui.head_sig = sig;
+-    cv_begin(240, H_HEAD, T_BG);
+-    cv_icon_mid(4, H_HEAD / 2, 16, id, ic, T_BG);
++    {   /* (prototype) */
++        int32_t bt = hv_beat(), hit = hv_hit(), bx = HB_BPM_X;
++        uint16_t bg = hv == 6 && hit && bt == 0 ? T_ACCENT : T_BG;
++        cv_begin(240, H_HEAD, bg);
++        if (hv == 4 && hit && bt >= 0) {             /* PULSE: every beat the icon in the accent, the downbeat boxed */
++            if (bt == 0) {
++                cv_rrect(1, 2, 22, 20, 4, ic, T_BG);
++                cv_icon_mid(4, H_HEAD / 2, 16, id, T_BG, ic);
++            } else
++                cv_icon_mid(4, H_HEAD / 2, 16, id, rec && !seq_counting() ? T_REC : T_ACCENT, T_BG);
++        } else if (hv == 2 && hit && bt == 0 && !rec)  /* LOOP: the downbeat's icon in the accent */
++            cv_icon_mid(4, H_HEAD / 2, 16, id, T_ACCENT, T_BG);
++        else
++            cv_icon_mid(4, H_HEAD / 2, 16, id, hv == 6 && bg != T_BG ? T_INK : ic, bg);
++        if (hv && !(ui.msg_t && !ui.bpm_t)) {
++            if (hv == 1)
++                bx = hv_pips(HB_POS_X + 1, bt, hit) + 6;
++            else if (hv == 2)
++                bx = hv_count(HB_POS_X, s_n, s_at, song.playing ? T_TEXT : T_MID) + 8,
++                bx = bx > HB_BPM_X ? bx : HB_BPM_X;
++            else if (hv == 3 || hv == 7) {
++                uint32_t lp, ll;
++                int32_t px = hv_pips(HB_POS_X + 1, bt, hit) + 3;
++                hv_loop(&lp, &ll);
++                bx = s_n || ll > 192u ? hv_count(px + 3, s_n, s_at, song.playing ? T_TEXT : T_MID) + 8 : px + 3;
++            } else if (hv == 4)
++                bx = HB_POS_X + 2;
++            else {                                     /* 5, 6: bar.beat; 5: the transport's since PLAY */
++                char g[12] = "1.1";
++                if (hv == 5 && song.playing) {
++                    fmt_int(g, (int32_t)(launch_steps / 16u) + 1);
++                    str_cpy(g + str_len(g), ".", 2);
++                    fmt_int(g + str_len(g), (int32_t)(launch_steps % 16u / 4u) + 1);
++                } else if (hv == 6)
++                    str_cpy(g, pos, sizeof g);
++                cv_text(HB_POS_X, HEAD_MY, &AF_M, g, bg != T_BG ? T_INK : song.playing ? T_TEXT : T_MID);
++                bx = HB_BPM_X;
++            }
++            if (hv == 2 && !s_n && song.playing) {     /* LOOP: the selected track's loop under the header, its bars */
++                uint32_t lp, ll, j;
++                hv_loop(&lp, &ll);
++                if (ll) {
++                    cv_rect(0, H_HEAD - 2, 240, 2, T_LINE);
++                    cv_rect(0, H_HEAD - 2, (int32_t)(240u * (lp + 1u) / ll), 2, T_TRK(song.sel));
++                    for (j = 192u; j < ll; j += 192u)
++                        cv_rect((int32_t)(240u * j / ll) - 1, H_HEAD - 2, 2, 2, T_BG);
++                }
++            }
++            if (hv == 5 && hit && bt == 0)              /* RULE: the downbeat lights the header's bottom rule */
++                cv_rect(0, H_HEAD - 2, 240, 2, T_ACCENT);
++            hv_bx = bx;
++        } else
++            hv_bx = HB_BPM_X;
++    }
+     if (ui.msg_t && !ui.bpm_t) {                      /* ((the relayout) a message: the whole line from the play state
+                                                        * to the battery, the position and the BPM hidden while it shows */
+         draw_battery(HEAD_BAT_X);
+@@ -175,13 +284,14 @@ static void draw_head_blocks(void)
+         goto strip;
+     }
+     GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
+-    cv_text(HB_POS_X, HEAD_MY, &AF_M, pos, song.playing ? T_TEXT : T_MID);
++    if (!hv)
++        cv_text(HB_POS_X, HEAD_MY, &AF_M, pos, song.playing ? T_TEXT : T_MID);
+     GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
+     if (ui.clk_wait)                                  /* ((the review's P5) PLAY found no pulses: WAIT in the BPM's
+                                                        * place, so the red "USB" after it reads as what it waits for,
+                                                        * not as the tempo's unit */
+         str_cpy(b, "WAIT", sizeof b);
+-    x = cv_text(HB_BPM_X, HEAD_MY, &AF_M, b, ui.clk_wait ? T_REC : ui.bpm_t ? T_ACCENT : T_THEME);
++    x = cv_text(hv_bx, HEAD_MY, &AF_M, b, ui.clk_wait ? T_REC : ui.bpm_t ? T_ACCENT : T_THEME);
+     GFX_HOOK_ALIGN(0, 0, 0, HEAD_MY + AF_M.asc, AL_B, "BPM on its value's baseline");
+     x = cv_text(x + 3, HEAD_MY + AF_M.asc - AF_S.asc, &AF_S, song.g[G_CLOCK] ? (song.g[G_CLOCK] == 1 ? "USB" : "TRS") :
+                 "BPM", ui.clk_wait ? T_REC : T_MID);  /* ((fork) the clock it follows; red: PLAY found no pulses */
+@@ -215,6 +325,14 @@ static void draw_head_blocks(void)
+         char h[16];                                     /* the octave or the song row before it while they matter */
+         draw_battery(HEAD_BAT_X);
+         str_cpy(h, head_title(pn), sizeof h);   /* ((U5) SHIFT's map) */
++        if (hv) {                                       /* (prototype) the title gives way to the left half: cut, "…" */
++            int32_t room = r - (lx + 8) - (project_mark() ? 22 : 0) - (head_nosample() ? 22 : 0);
++            uint32_t n = str_len(h);
++            while (n > 2u && text_w(&AF_S, h) > room) {
++                h[n - 2u] = ELLIPSIS;
++                h[--n] = 0;
++            }
++        }
+         x = r;
+         if (h[0]) {
+             GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
+diff --git a/tests/ui_render.c b/tests/ui_render.c
+index 3e6391a..7c8f9bd 100644
+--- a/tests/ui_render.c
++++ b/tests/ui_render.c
+@@ -2538,6 +2538,74 @@ static int screens_out(const char *dir)
+     return 0;
+ }
+ 
++/* ---- DESIGN PROTOTYPE (research/07-firmware/design/header-position): DESIGN_DIR set: the header's states for each
++ * look hv 0..6 as DESIGN_DIR/v<hv>/ppm/SKIFF_<state>.ppm ---- */
++extern int hv;
++static void dz_at(uint32_t step, uint32_t gstep)    /* the selected track on its step, the clock on its 16th */
++{
++    uint32_t i;
++    song.playing = 1;
++    for (i = 0; i < NTRK; i++) trk[i].seq_idx = (uint16_t)(step % (uint32_t)trk[i].p[P_SLEN]);
++    clk_pos = 0; clk_step = gstep % 16u; launch_steps = gstep; launch_pos = 0;
++}
++static int design_out(const char *dir)
++{
++    static const char *const N[] = {
++        "stop", "f0", "f1", "f4", "f5", "f8", "f9", "f12", "f13", "b2", "bar2_b1", "countin_b1", "countin_b2", "countin_b4", "rec_b1",
++        "rec_b3", "long_64", "div_8", "trip_16t", "odd_12", "chain", "song_home", "song_page", "song_page_b1", "ext_usb",
++        "bpm_turn", "msg", "notes_page", "oct_knob", "rec_other", "rec_long", "song_tl", "worst"};
++    char d[600];
++    uint32_t v, s;
++    for (v = 0; v <= 7u; v++) {
++        hv = (int)v;
++        snprintf(d, sizeof d, "%s/v%u", dir, (unsigned)v);
++        for (s = 0; s < sizeof N / sizeof N[0]; s++) {
++            const char *n = N[s];
++            setup(S_HOME_IDLE); ui.hot_t = 0; song.batt_raw = 600;
++            go_home();
++            if (!strcmp(n, "stop")) { song.playing = 0; }
++            else if (n[0] == 'f') { uint32_t f = (uint32_t)atoi(n + 1); dz_at(f, 16u + f); }   /* frames: each beat's
++                                                                                                   * first 16th, its second */
++            else if (!strcmp(n, "b2")) dz_at(5, 21);
++            else if (!strcmp(n, "bar2_b1")) { TSEL->p[P_SLEN] = 32; dz_at(16, 32); }
++            else if (!strncmp(n, "countin", 7)) {
++                song.playing = 0; song.rec = 1; cin_total = 4;
++                cin_left = (uint8_t)(n[9] == '1' ? 4 : n[9] == '2' ? 3 : 1); cin_pos = 0;
++            }
++            else if (!strcmp(n, "rec_b1")) { song.rec = 1u << song.sel; dz_at(0, 0); }
++            else if (!strcmp(n, "rec_b3")) { song.rec = 1u << song.sel; dz_at(9, 9); }
++            else if (!strcmp(n, "long_64")) { TSEL->p[P_SLEN] = 64; dz_at(37, 37); clk_step = 5; }
++            else if (!strcmp(n, "div_8")) { TSEL->p[P_SDIV] = 1; dz_at(10, 21); }   /* 1/8: its 16 steps, 2 bars */
++            else if (!strcmp(n, "trip_16t")) { TSEL->p[P_SDIV] = 5; dz_at(7, 37); }   /* 16T: 16 steps, 2/3 bar; 55 of them since PLAY */
++            else if (!strcmp(n, "odd_12")) { TSEL->p[P_SLEN] = 12; dz_at(9, 33); }   /* 12 steps: drifts on the bar */
++            else if (!strcmp(n, "chain")) {                /* A-B, 64 steps each, B's 7th: step 71 of 128 */
++                setup(S_NOTES_CHAIN); go_home(); ui.hot_t = 0;
++                dz_at(6, 70);
++            }
++            else if (!strcmp(n, "song_home")) { setup(S_SONG_STRIP); ui.hot_t = 0; clk_pos = 0; clk_step = 5; launch_steps = 5; }
++            else if (!strcmp(n, "song_page")) { setup(S_SONG_PLAYING); ui.hot_t = 0; clk_pos = 0; clk_step = 5; launch_steps = 5; }
++            else if (!strcmp(n, "song_page_b1")) { setup(S_SONG_PLAYING); ui.hot_t = 0; clk_pos = 0; clk_step = 0; launch_steps = 0; }
++            else if (!strcmp(n, "ext_usb")) { song.g[G_CLOCK] = 1; dz_at(5, 21); }
++            else if (!strcmp(n, "bpm_turn")) { dz_at(5, 21); song.g[G_BPM] = 128; ui.roll_bpm = 128; ui.bpm_t = 40; }
++            else if (!strcmp(n, "msg")) { dz_at(5, 21); ui_say("LOADED ", "07 A VERY LONG PATTERN NAME"); }
++            else if (!strcmp(n, "notes_page")) { sel_set(0); song.rec = 1; go_page(GR_ROLL); ui.cursor = 6; dz_at(5, 21); }
++            else if (!strcmp(n, "oct_knob")) { song.octave = 2; dz_at(5, 21); }
++            else if (!strcmp(n, "rec_long")) { TSEL->p[P_SLEN] = 64; song.rec = 1u << song.sel; dz_at(41, 41); }
++            else if (!strcmp(n, "song_tl")) { setup(S_SONG_TL_PLAY); ui.hot_t = 0; clk_pos = 0; clk_step = 5; launch_steps = 5; }
++            else if (!strcmp(n, "worst")) {            /* HOME's widest: a 12-letter name, its box, OCT, the knob, 4 bars */
++                song.playing = 0; project_save(1); ui.msg_t = 0; go_home();
++                strcpy(proj_name, "MIDNIGHT RUN"); song.octave = 2; TSEL->p[P_SLEN] = 64; dz_at(41, 41);
++            }
++            else if (!strcmp(n, "rec_other")) { song.rec = 1u << ((song.sel + 2u) % NTRK); dz_at(9, 25); }
++            pal();
++            ui.force = 1;
++            draw(-1);
++            write_ppm(d, "SKIFF", n);
++        }
++    }
++    return 0;
++}
++
+ int main(int argc, char **argv)
+ {
+     const char *out = argc > 1 ? argv[1] : "build/ui_new";
+@@ -2547,6 +2615,10 @@ int main(int argc, char **argv)
+         rep = fopen("/dev/null", "w");
+         return screens_out(getenv("SCREENS_DIR"));
+     }
++    if (getenv("DESIGN_DIR")) {
++        rep = fopen("/dev/null", "w");
++        return design_out(getenv("DESIGN_DIR"));
++    }
+     snprintf(path, sizeof path, "%s/report.txt", out);
+     rep = fopen(path, "w");
+     if (!rep) { fprintf(stderr, "cannot write %s\n", path); return 1; }
