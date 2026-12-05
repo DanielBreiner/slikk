@@ -1,5 +1,8 @@
 # Model C in the firmware
 
+See also: [ui-review-2026-12.md](ui-review-2026-12.md), the UI review, and [to-rethink.md](to-rethink.md), what
+it turned up that needs its own design pass (recording, the header's position).
+
 Decision 2 (research/04-composing/02-models.md): model C is built first as a **view over today's track lists**.
 Each stage runs in the browser emulator (`web/emu`, see research/README.md) and in the host renderer
 (`tests/ui_render.c`).
