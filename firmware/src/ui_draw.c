@@ -651,7 +651,11 @@ static void draw_foot(void)
             int32_t x1 = foot_hint_r(ti), w = kh_w(kh[0].key, kh[0].act) + 8 + kh_w(kh[1].key, kh[1].act);
             if (pg->graph == GR_BANK && 8 + w < x1)    /* ((Skiff phase 5) the pool view: side by side, the mockup's) */
                 x1 = 8 + w;
-            cv_key_row(8, x1, ly - KC_TY, kh, 2, act_ready() ? 3u : 2u, T_BG);
+            if (act_col())
+                cv_key_row(8, x1, ly - KC_TY, kh, 2, act_ready() ? 3u : 2u, T_BG);
+            else                                      /* ((the review's P9) no action picked: OCT+ does nothing, not
+                                                       * offered ("OCT+: --"); OCT- alone */
+                cv_key_row(8, x1, ly - KC_TY, kh + 1, 1, 1u, T_BG);
         }
     } else if (grid_on() && !ui_hints_off) {          /* row 1: the page, and what the keys do */
         char b[16];
