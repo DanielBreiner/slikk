@@ -1,0 +1,9 @@
+# DRUM EDIT 1 (KIT): the lane's whole hit (variant "hit"). lane= picks the lane (harness addition: tools note in README)
+kit_kick       10 EDIT_1 -1 lane=0
+kit_kick_dec   10 EDIT_1  3 lane=0 E3=110
+kit_kick_pitch 10 EDIT_1  1 lane=0 E1=100
+kit_kick_80    10 EDIT_1  0 lane=0 E0=4
+kit_snare      10 EDIT_1 -1 lane=1
+kit_snare_tone 10 EDIT_1  2 lane=1 E2=120
+kit_clap       10 EDIT_1 -1 lane=2
+kit_ohat_dec   10 EDIT_1  3 lane=4 E3=20

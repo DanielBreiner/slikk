@@ -1,0 +1,9 @@
+# SLICE alternatives: EDIT 1 "keys" (the slices and the keys that play them), EDIT 2 "envelope" (a diagram, no wave)
+keys_16       13 EDIT_1 -1
+keys_start5   13 EDIT_1  2 E2=5
+keys_div4     13 EDIT_1  1 E1=0
+keys_auto     13 EDIT_1  1 E1=4
+env_one       13 EDIT_2 -1 note=60
+env_gate_dec  13 EDIT_2  2 note=60 E4=1 E6=90
+env_loop_rev  13 EDIT_2  1 note=60 E4=2 E5=1 E6=100
+env_cut       13 EDIT_2  3 note=60 E7=40

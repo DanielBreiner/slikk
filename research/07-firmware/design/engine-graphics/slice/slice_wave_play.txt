@@ -1,0 +1,9 @@
+# SLICE EDIT 2 (PLAYBACK): the slice the last key played, as the voice plays it out (variant "wave"); note= the key
+play_one        13 EDIT_2 -1 note=60
+play_rev        13 EDIT_2  1 note=60 E5=1
+play_decay      13 EDIT_2  2 note=60 E6=60
+play_cut        13 EDIT_2  3 note=60 E7=30
+play_loop       13 EDIT_2  0 note=60 E4=2 E6=100
+play_gate_div4  13 EDIT_2  0 note=61 E4=1 E1=0
+play_slice5     13 EDIT_2 -1 note=64
+play_pitch_dn   13 EDIT_2 -1 note=64 E3=-12

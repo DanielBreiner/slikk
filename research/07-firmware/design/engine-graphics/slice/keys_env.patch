@@ -1,0 +1,315 @@
+diff --git a/firmware/src/ui_graph.c b/firmware/src/ui_graph.c
+index 6a13321..e7caf9f 100644
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -1328,7 +1328,8 @@ static uint32_t graph_signature(void)
+                                                       * names): on a change */
+         return ui.home_scope ? h ^ (ui.frame / 2u) : home_sig();
+     h ^= (uint32_t)pg->graph * 131u + TSEL->eng_req + song.sel * 7777u + ui.page * 1291u;
+-    if ((pg->graph == GR_NONE && !analog_page(pg, t)) || pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope; (#21)
++    if ((pg->graph == GR_NONE && !analog_page(pg, t) && !(pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_SLICE)) ||
++        pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope ((prototype) not SLICE's: still pictures); (#21)
+                                                       * SAMPLES' waveform as EDIT's */
+     for (i = 0; i < P_COUNT; i++)
+         h = (h ^ (uint32_t)t->p[i]) * 16777619u;
+@@ -1428,6 +1429,9 @@ static uint32_t graph_signature(void)
+     if (pg->scope == SC_ENGINE && (ENGINES[t->eng_req % NENGINES] == &ENG_WHEEL || t->eng_req % NENGINES == ENGI_FM6 ||
+                                    (FELUCCA_FM4 && t->eng_req % NENGINES == ENGI_DIGITAL)))
+         h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u;
++    if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_SLICE)   /* (prototype) the knob just turned, the slice
++                                                      * the last key played, the material (an upload) */
++        h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u + (last_note + 1u) * 2654435761u + smp_user_gen * 104729u;
+     if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6)   /* the patch (PAT's algorithm, levels, FB) */
+         h ^= (fm6_pgen[(t - trk) % NTRK] + 1u) * 2246822519u;
+     if (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE) h ^= sample_wave.pos * 13u + sample_wave.key;
+@@ -2690,6 +2694,13 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
+             else if ((pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE &&
+                      sample_wave.ready) graph_sample(c);   /* ((#21) SAMPLES: the sample's) */
+             else if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6) { cv_oy = 0; graph_fm6(t, c); }   /* EDIT 1 and 2 */
++#if FELUCCA_SLICE
++            else if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_SLICE) {   /* (prototype) */
++                cv_oy = 0;
++                if (pg->id[0] == P_E0) graph_slice_keys(t, c);
++                else graph_slice_env(t, c);
++            }
++#endif
+             else if (analog_page(pg, t)) {           /* (Skiff U5) ANALOG's OSC and FLT */
+                 cv_oy = 0;
+                 if (pg->id[0] == P_E0) graph_osc(t, c);
+diff --git a/firmware/src/ui_pgraph.c b/firmware/src/ui_pgraph.c
+index bd1d905..47bb4a6 100644
+--- a/firmware/src/ui_pgraph.c
++++ b/firmware/src/ui_pgraph.c
+@@ -560,3 +560,272 @@ static void graph_arp(const track_t *t, uint16_t c)
+         }
+     }
+ }
++
++#if FELUCCA_SLICE
++/* (design prototype, engine-graphics/slice) SLICE's EDIT pages. SLICE (SOURCE DIV START PITCH): the whole material as
++ * the SLICES page draws it (ui_slice.c slice_env), every slice start a line (DIV: slice_mark), the slice the lowest key
++ * plays (START: slc_note_slice of C + ROOT) tinted, its start the theme's, numbered 1; a slice's length at PITCH (the
++ * voice's step, eng_slice.c slice_render). The knob just turned lights its part */
++static void slice_len_txt(char *b, const slc_src_t *s, uint32_t n_src, int32_t st)
++{
++    uint32_t stepq = (pow2_q16(clamp(st * 16, -1536, 576)) >> 8) * (s->rate >> 8);
++    uint32_t ms = (uint32_t)((uint64_t)n_src * 65536u / (stepq ? stepq : 1u) * 1000u / FS);
++    if (ms >= 1000u)
++        fmt_fix(b, (int32_t)(ms / 10u), 2), str_cpy(b + str_len(b), " S", 3);
++    else
++        fmt_int(b, (int32_t)ms), str_cpy(b + str_len(b), " MS", 4);
++}
++static void graph_slice_src(const track_t *t, uint16_t c)
++{
++    uint32_t src, div, n = slice_count(), len, i, j0, a0, b0, hot = ui.hot_t ? ui.hot_col + 1u : 0u;
++    const slc_src_t *s = slice_src(&src, &div);
++    char b[40], v[16];
++    int32_t y0 = 72;
++    if (!s || !n) {
++        panel_alert(ICON_X_NOFILE, "SAMPLE NOT FOUND");
++        return;
++    }
++    len = s->len;
++    slice_env(0, len);
++    j0 = slc_note_slice(t->p, (uint32_t)(SLC_BASE + t->p[P_ROOT]), n);   /* (the lowest key: C + ROOT, OCT 0) */
++    a0 = slice_mark(j0);
++    b0 = slice_mark(j0 + 1u);
++#define SPX(p) (12 + (int32_t)((uint32_t)(p) * (SP_COLS - 1u) / len))
++    cv_rect(SPX(a0), 26, SPX(b0) - SPX(a0) + 1, 88, hot == 3u ? ux_mix(T_ACCENT, T_SURF, 60) : T_TINT);
++    for (i = 0; i < n; i++)                          /* the slice starts, under the wave (KEY 1's last: on top) */
++        if (i != j0)
++            cv_rect(SPX(slice_mark(i)), 26, 1, 88, hot == 2u ? T_ACCENT : T_DIM);
++    for (i = 0; i < SP_COLS; i++)
++        cv_line(12 + (int32_t)i, y0 - sp.hi[i] * 38 / 64, 12 + (int32_t)i, y0 - sp.lo[i] * 38 / 64, c);
++    cv_rect(SPX(a0), 22, 2, 96, hot == 3u ? T_ACCENT : T_THEME);
++    pg_text(SPX(a0) + 4 > 200 ? 200 : SPX(a0) + 4, 124, "KEY 1", hot == 3u ? T_ACCENT : T_TEXT);
++    cv_rect(SPX(len) , 26, 1, 88, T_DIM);
++#undef SPX
++    str_cpy(b, N_SLC_SRC[src], 8);                   /* "BREAK  16 SLICES" */
++    str_cpy(b + str_len(b), "  ", 3);
++    fmt_int(b + str_len(b), (int32_t)n);
++    str_cpy(b + str_len(b), div == SLC_DIV_AUTO ? " AUTO SLICES" : div == SLC_DIV_MAN ? " SLICES BY HAND" : " SLICES", 16);
++    pg_text(12, 16, b, hot == 1u ? T_ACCENT : hot == 2u ? T_TEXT : T_MID);
++    str_cpy(b, "KEY 1 PLAYS ", 14);                  /* .. its length at PITCH */
++    slice_len_txt(v, s, b0 - a0, t->p[P_E3]);
++    str_cpy(b + str_len(b), v, 12);
++    pg_text_r(228, 136, b, hot == 4u ? T_ACCENT : T_DIM);
++    slice_time(v, len);
++    str_cpy(b, v, 12);
++    str_cpy(b + str_len(b), " S", 3);
++    pg_text(12, 136, b, T_DIM);
++}
++
++/* PLAYBACK (MODE RVRS DECAY CUTOFF): the slice the last key played, as the voice plays it out: decoded (slc_dec), its
++ * TONE low-pass (slice_render's one-pole at CUTOFF), read backwards (RVRS), times DECAY's fall a block at a time
++ * (slice_amp: ENV_EXP), over its length at PITCH and a quarter more (ONE, GATE) or three times (LOOP: again from its
++ * start, DECAY going on). Simplified: the one-pole runs forwards for RVRS too; a column's gain is its first block's */
++static void slc_hz_txt(char *b, uint32_t hz)
++{
++    if (hz >= 1000u) {
++        fmt_fix(b, (int32_t)(hz / 100u), 1);
++        str_cpy(b + str_len(b), " KHZ", 5);
++    } else {
++        fmt_int(b, (int32_t)hz);
++        str_cpy(b + str_len(b), " HZ", 4);
++    }
++}
++static int8_t slp_lo[SP_COLS], slp_hi[SP_COLS];
++static void graph_slice_play(const track_t *t, uint16_t c)
++{
++    const int16_t *p = t->p;
++    uint32_t src, div, n = slice_count(), j, a, b, st, i, k, ns, ls, w, mode = (uint32_t)clamp(p[P_E4], 0, 2);
++    uint32_t rev = p[P_E5] != 0, hot = ui.hot_t ? ui.hot_col + 1u : 0u, stepq;
++    int32_t lp = 4000 + ((clamp(p[P_E7] << 8, 0, 127 << 8) * 28767) >> 15), y = 0, g = 32767, x, py = 0;
++    const slc_src_t *s = slice_src(&src, &div);
++    slc_dec_t d;
++    char bb[40], v[16];
++    if (!s || !n) {
++        panel_alert(ICON_X_NOFILE, "SAMPLE NOT FOUND");
++        return;
++    }
++    j = slc_note_slice(p, last_note, n);
++    slc_bounds(s, div, j, &a, &b, &st);
++    ns = b > a ? b - a : 1u;
++    stepq = (pow2_q16(clamp(p[P_E3] * 16, -1536, 576)) >> 8) * (s->rate >> 8);
++    ls = (uint32_t)((uint64_t)ns * 65536u / (stepq ? stepq : 1u));   /* its output samples */
++    w = mode == SLC_LOOP ? ls * 3u : ls + ls / 4u;
++    if (!cv_top) {                                   /* the slice's samples, per column of its own length */
++        slc_dec_at(&d, a, st);
++        for (i = 0, k = 0; i < SP_COLS; i++) {
++            int32_t lo = 32767, hi = -32768;
++            uint32_t e = (i + 1u) * ns / SP_COLS;
++            do {
++                int32_t q = k < ns ? slc_dec_next(s, &d) : 0;
++                y += mulq15(q - y, lp);
++                lo = y < lo ? y : lo;
++                hi = y > hi ? y : hi;
++                k++;
++            } while (k < e);
++            slp_lo[i] = (int8_t)(lo >> 9);
++            slp_hi[i] = (int8_t)(hi >> 9);
++        }
++    }
++    for (x = 0; x < (int32_t)SP_COLS; x++) {         /* the output, a column at a time */
++        uint32_t t0 = (uint32_t)((uint64_t)x * w / SP_COLS), t1 = (uint32_t)((uint64_t)(x + 1) * w / SP_COLS), c0, c1, q;
++        int32_t lo = 0, hi = 0, gy;
++        if (mode != SLC_LOOP && t0 >= ls) {
++            cv_pset(12 + x, 72, T_DIM);
++        } else {
++            c0 = (uint32_t)((uint64_t)(t0 % ls) * SP_COLS / ls);
++            c1 = (uint32_t)((uint64_t)(t1 - t0 >= ls ? ls - 1u : (t1 - 1u) % ls) * SP_COLS / ls);
++            if (c1 < c0)
++                c1 = SP_COLS - 1u;
++            for (q = c0; q <= c1 && q < SP_COLS; q++) {
++                uint32_t r = rev ? SP_COLS - 1u - q : q;
++                lo = slp_lo[r] < lo ? slp_lo[r] : lo;
++                hi = slp_hi[r] > hi ? slp_hi[r] : hi;
++            }
++            cv_line(12 + x, 72 - hi * g / 32768 * 44 / 64, 12 + x, 72 - lo * g / 32768 * 44 / 64,
++                    hot == 4u ? T_ACCENT : c);
++        }
++        gy = 72 - g * 44 / 32768;                    /* DECAY's fall over it */
++        if (x && p[P_E6] < 127)
++            cv_line_t(12 + x - 1, py, 12 + x, gy, hot == 3u ? T_ACCENT : T_TEXT, hot == 3u ? 2 : 1);
++        py = gy;
++        for (k = t0 / CTL; k < t1 / CTL; k++)         /* (slice_amp: a block at a time) */
++            if (p[P_E6] < 127)
++                g -= mulq16(g, ENV_EXP[p[P_E6] & 127]);
++    }
++    if (mode == SLC_LOOP)                            /* the repeats' starts */
++        for (k = 1; k < 3u; k++)
++            cv_rect(12 + (int32_t)(k * SP_COLS / 3u), 24, 1, 96, hot == 1u ? T_ACCENT : T_MID);
++    else
++        cv_rect(12 + (int32_t)((uint64_t)ls * SP_COLS / w), 24, 1, 96, hot == 1u ? T_ACCENT : T_DIM);
++    {                                                /* the way it reads: an arrow */
++        int32_t ax = 196, ay = 13, d0 = rev ? 1 : -1;
++        uint16_t ac = hot == 2u ? T_ACCENT : rev ? T_TEXT : T_MID;
++        cv_rect(ax, ay, 28, 2, ac);
++        cv_line(rev ? ax : ax + 27, ay, rev ? ax + 5 : ax + 22, ay - 5, ac);
++        cv_line(rev ? ax : ax + 27, ay + 1, rev ? ax + 5 : ax + 22, ay + 6, ac);
++        (void)d0;
++    }
++    str_cpy(bb, "SLICE ", 8);
++    fmt_int(bb + 6, (int32_t)j + 1);
++    str_cpy(bb + str_len(bb), mode == SLC_ONE ? ": ALL OF IT" : mode == SLC_GATE ? ": WHILE HELD" : ": AGAIN WHILE HELD", 20);
++    pg_text(12, 16, bb, hot == 1u ? T_ACCENT : T_MID);
++    slice_len_txt(v, s, (uint32_t)((uint64_t)w * stepq >> 16), p[P_E3]);
++    pg_text(12, 136, "0", T_DIM);
++    if (p[P_E7] >= 120)                              /* CUTOFF: the one-pole's corner, fs / 2 pi x -ln(1 - a) */
++        str_cpy(bb, "NO LOW-PASS", 12);
++    else {
++        uint32_t aq = (uint32_t)lp, pw = aq, sum = 0, m;
++        for (m = 1; m <= 24u; m++, pw = (uint32_t)((uint64_t)pw * aq >> 15))
++            sum += pw / m;
++        str_cpy(bb, "LOW-PASS ", 10);
++        slc_hz_txt(bb + 9, (uint32_t)((uint64_t)sum * FS / 205887u));   /* (2 pi in Q15) */
++    }
++    pg_text(40, 136, bb, hot == 4u ? T_ACCENT : T_DIM);
++    pg_text_r(228, 136, v, T_DIM);
++}
++#endif
++
++#if FELUCCA_SLICE
++/* (design prototype, alternative "keys") SLICE: the slices as numbered blocks, each as tall as its loudest sample, and
++ * under them the 27 keys (kb_map, OCT as set), a line from each key to the slice it plays (slc_note_slice) */
++static void graph_slice_keys(const track_t *t, uint16_t c)
++{
++    uint32_t src, div, n = slice_count(), len, i, k, hot = ui.hot_t ? ui.hot_col + 1u : 0u, j0;
++    const slc_src_t *s = slice_src(&src, &div);
++    char b[40];
++    if (!s || !n) {
++        panel_alert(ICON_X_NOFILE, "SAMPLE NOT FOUND");
++        return;
++    }
++    len = s->len;
++    slice_env(0, len);
++    j0 = slc_note_slice(t->p, (uint32_t)(SLC_BASE + t->p[P_ROOT]), n);
++    for (i = 0; i < n; i++) {                        /* the slices, as wide as they are long */
++        int32_t x0 = 12 + (int32_t)((uint64_t)slice_mark(i) * 216u / len), x1 = 12 + (int32_t)((uint64_t)slice_mark(i + 1u) * 216u / len);
++        int32_t pk = 0, h, q;
++        for (q = x0 - 12; q < x1 - 12 && q < (int32_t)SP_COLS; q++) {
++            int32_t a = sp.hi[q] > -sp.lo[q] ? sp.hi[q] : -sp.lo[q];
++            pk = a > pk ? a : pk;
++        }
++        h = 6 + pk * 50 / 64;
++        cv_rect(x0, 80 - h, x1 - x0 - 1 > 1 ? x1 - x0 - 1 : 1, h, i == j0 ? (hot == 3u ? T_ACCENT : T_TEXT) : hot == 2u ? T_ACCENT : c);
++        if (n <= 16u) {
++            fmt_int(b, (int32_t)i + 1);
++            cv_text_in(x0, 84, x1 - x0, &AF_S, b, T_DIM, T_SURF);
++        }
++    }
++    for (k = 0; k < 27u; k++) {                      /* the keys, a line each to its slice */
++        uint32_t note = kb_map(t, k), j;
++        int32_t kx = 14 + (int32_t)k * 8, sx;
++        if (note == KB_SILENT)
++            continue;
++        j = slc_note_slice(t->p, note, n);
++        sx = 12 + (int32_t)((uint64_t)(slice_mark(j) + slice_mark(j + 1u)) / 2u * 216u / len);
++        cv_line(kx + 3, 116, sx, 98, j == j0 ? T_MID : T_LINE);
++        cv_rect(kx, 117, 7, 10, k == 0u ? (hot == 3u ? T_ACCENT : T_TEXT) : T_RAISE);
++    }
++    str_cpy(b, N_SLC_SRC[src], 8);
++    str_cpy(b + str_len(b), "  ", 3);
++    fmt_int(b + str_len(b), (int32_t)n);
++    str_cpy(b + str_len(b), " SLICES, KEY 1 PLAYS ", 22);
++    fmt_int(b + str_len(b), (int32_t)j0 + 1);
++    pg_text(12, 16, b, hot == 1u ? T_ACCENT : T_MID);
++    pg_text_r(228, 137, "THE KEYS", T_DIM);
++}
++
++/* (design prototype, alternative "envelope") PLAYBACK as a diagram, no wave: the level over the slice's length at
++ * PITCH (DECAY's fall, slice_amp), ONE to its end, GATE to a key up (an example: half way) then the ADSR's release,
++ * LOOP its repeats; RVRS an arrow back; CUTOFF the one-pole's curve (ANALOG's FLT look, flt_curve) bottom right */
++static void graph_slice_env(const track_t *t, uint16_t c)
++{
++    const int16_t *p = t->p;
++    uint32_t mode = (uint32_t)clamp(p[P_E4], 0, 2), rev = p[P_E5] != 0, hot = ui.hot_t ? ui.hot_col + 1u : 0u, x, k;
++    int32_t g = 32767, py = 0, w = 140, top = 30, bot = 96, ls = mode == SLC_LOOP ? w / 3 : w * 4 / 5;
++    uint16_t fill = ux_mix(hot == 3u ? T_ACCENT : c, T_SURF, 70);
++    for (x = 0; x < (uint32_t)w; x++) {
++        int32_t on = mode == SLC_LOOP || (int32_t)x < ls, y, rel = mode == SLC_GATE && (int32_t)x >= ls / 2 ? (int32_t)x - ls / 2 : 0;
++        int32_t gg = rel ? g * (12 - rel > 0 ? 12 - rel : 0) / 12 : g;
++        if (mode == SLC_GATE && rel >= 12)
++            on = 0;
++        y = bot - (on ? gg * (bot - top) / 32768 : 0);
++        if (on)
++            cv_rect(12 + (int32_t)x, y, 1, bot - y, fill);
++        if (x)
++            cv_line_t(12 + (int32_t)x - 1, py, 12 + (int32_t)x, y, hot == 3u ? T_ACCENT : c, 2);
++        py = y;
++        for (k = 0; k < 6u; k++)                     /* (a px: 6 blocks, about 4 ms) */
++            if (p[P_E6] < 127)
++                g -= mulq16(g, ENV_EXP[p[P_E6] & 127]);
++    }
++    if (mode == SLC_LOOP)
++        for (k = 1; k < 3u; k++)
++            cv_rect(12 + (int32_t)k * ls, top - 4, 1, bot - top + 8, hot == 1u ? T_ACCENT : T_MID);
++    else
++        cv_rect(12 + ls, top - 4, 1, bot - top + 8, hot == 1u ? T_ACCENT : T_DIM);
++    if (mode == SLC_GATE)
++        pg_text(12 + ls / 2 - 10, bot + 14, "KEY UP", hot == 1u ? T_ACCENT : T_MID);
++    pg_text(12, 16, mode == SLC_ONE ? "ONE: THE WHOLE SLICE" : mode == SLC_GATE ? "GATE: WHILE THE KEY IS DOWN" :
++                    "LOOP: AGAIN WHILE THE KEY IS DOWN", hot == 1u ? T_ACCENT : T_MID);
++    {
++        uint16_t ac = hot == 2u ? T_ACCENT : T_TEXT;
++        int32_t ay = bot + 26;
++        cv_rect(12, ay, 120, 2, ac);
++        cv_line(rev ? 12 : 131, ay, rev ? 18 : 125, ay - 5, ac);
++        cv_line(rev ? 12 : 131, ay + 1, rev ? 18 : 125, ay + 6, ac);
++        pg_text(12, ay + 14, rev ? "BACKWARDS" : "FORWARDS", ac);
++    }
++    {                                                /* CUTOFF: a low-pass on the right */
++        int32_t cut = 30 + p[P_E7] * 97 / 127, xx, pyy = 0;
++        uint16_t cc = hot == 4u ? T_ACCENT : c;
++        for (xx = 0; xx <= 72; xx++) {
++            int32_t d = cut * 72 / 127 - xx, yy = 60 + (d >= 0 ? 0 : -d * 2 / 3);
++            yy = yy > 120 ? 120 : yy;
++            cv_rect(156 + xx, yy, 1, 120 - yy, ux_mix(cc, T_SURF, 75));
++            if (xx)
++                cv_line_t(156 + xx - 1, pyy, 156 + xx, yy, cc, 2);
++            pyy = yy;
++        }
++        pg_text(156, 50, "CUTOFF", hot == 4u ? T_ACCENT : T_DIM);
++    }
++}
++#endif

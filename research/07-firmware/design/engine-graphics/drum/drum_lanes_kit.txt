@@ -1,0 +1,4 @@
+# DRUM EDIT 1, alternative "lanes" (lanes.patch): the kit's eight hits over one second, a row each
+lanes_std        10 EDIT_1 -1 lane=0
+lanes_std_dec    10 EDIT_1  3 lane=1 E3=110
+lanes_80         10 EDIT_1  0 lane=0 E0=4

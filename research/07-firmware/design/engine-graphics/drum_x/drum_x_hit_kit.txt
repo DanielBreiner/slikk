@@ -1,0 +1,9 @@
+# DRUM-X EDIT 1 (KIT): the lane's hit at MORPH, A and B as outlines (variant "hit"). lane= picks the lane
+kit_kick        14 EDIT_1 -1 lane=0
+kit_kick_a      14 EDIT_1  0 lane=0 E0=0
+kit_kick_b      14 EDIT_1  0 lane=0 E0=127
+kit_kick_dec    14 EDIT_1  3 lane=0 E3=30
+kit_snare       14 EDIT_1 -1 lane=1
+kit_snare_col   14 EDIT_1  2 lane=1 E2=127
+kit_ohat        14 EDIT_1 -1 lane=4
+kit_tom_pitch   14 EDIT_1  1 lane=5 E1=100

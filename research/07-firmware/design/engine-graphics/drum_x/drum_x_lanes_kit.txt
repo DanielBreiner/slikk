@@ -1,0 +1,4 @@
+# DRUM-X EDIT 1, alternative "lanes" (../drum/lanes.patch): the kit's eight hits over one second, a row each
+lanes_dx         14 EDIT_1 -1 lane=0
+lanes_dx_morphA  14 EDIT_1  0 lane=4 E0=0
+lanes_dx_morphB  14 EDIT_1  0 lane=4 E0=127

@@ -1,0 +1,9 @@
+# DRUM-X EDIT 2 (HIT): the first 50 ms over the patch as it is (variant "hit"). lane= picks the lane
+hit_kick        14 EDIT_2 -1 lane=0
+hit_kick_fold   14 EDIT_2  2 lane=0 E6=90
+hit_kick_fm     14 EDIT_2  1 lane=0 E5=40
+hit_kick_fm7    14 EDIT_2  1 lane=0 E5=120
+hit_kick_drive  14 EDIT_2  3 lane=0 E7=127
+hit_snare       14 EDIT_2 -1 lane=1
+hit_snare_noise 14 EDIT_2  0 lane=1 E4=0
+hit_tom_fold    14 EDIT_2  2 lane=5 E6=127

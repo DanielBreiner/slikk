@@ -1,0 +1,9 @@
+# DRUM EDIT 2 (HIT): the hit's first 50 ms over the plain hit (variant "hit"). lane= picks the lane
+hit_kick        10 EDIT_2 -1 lane=0
+hit_kick_drive  10 EDIT_2  3 lane=0 E7=110
+hit_kick_round  10 EDIT_2  2 lane=0 E6=1
+hit_kick_snap   10 EDIT_2  0 lane=0 E4=127
+hit_snare_acc0  10 EDIT_2  1 lane=1 E5=0
+hit_snare_snap  10 EDIT_2  0 lane=1 E4=127
+hit_clap_spread 10 EDIT_2  0 lane=2 E4=127
+hit_clap_tight  10 EDIT_2  0 lane=2 E4=0

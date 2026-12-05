@@ -1,0 +1,425 @@
+diff --git a/firmware/src/ui_graph.c b/firmware/src/ui_graph.c
+index 6a13321..edba068 100644
+--- a/firmware/src/ui_graph.c
++++ b/firmware/src/ui_graph.c
+@@ -1328,7 +1328,8 @@ static uint32_t graph_signature(void)
+                                                       * names): on a change */
+         return ui.home_scope ? h ^ (ui.frame / 2u) : home_sig();
+     h ^= (uint32_t)pg->graph * 131u + TSEL->eng_req + song.sel * 7777u + ui.page * 1291u;
+-    if ((pg->graph == GR_NONE && !analog_page(pg, t)) || pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope; (#21)
++    if ((pg->graph == GR_NONE && !analog_page(pg, t) && !(pg->scope == SC_ENGINE && drum_engine(t->eng_req % NENGINES))) ||
++        pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope ((prototype) not DRUM's, DRUM-X's: still pictures); (#21)
+                                                       * SAMPLES' waveform as EDIT's */
+     for (i = 0; i < P_COUNT; i++)
+         h = (h ^ (uint32_t)t->p[i]) * 16777619u;
+@@ -1428,6 +1429,17 @@ static uint32_t graph_signature(void)
+     if (pg->scope == SC_ENGINE && (ENGINES[t->eng_req % NENGINES] == &ENG_WHEEL || t->eng_req % NENGINES == ENGI_FM6 ||
+                                    (FELUCCA_FM4 && t->eng_req % NENGINES == ENGI_DIGITAL)))
+         h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u;
++    if (pg->scope == SC_ENGINE && drum_engine(t->eng_req % NENGINES)) {   /* (prototype) the lane (the key struck last
++                                                      * picks it), the knob just turned, DRUM-X's kit */
++        lane_follow(page_lane_p());
++        h ^= (page_lane() + 1u) * 2654435761u + (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u;
++        if (t->eng_req % NENGINES == ENGI_DRUMX)
++            for (i = 0; i < 8u; i++)
++                h = (h ^ (dx_kit[i].mode | (uint32_t)dx_kit[i].a[0] << 8 | (uint32_t)dx_kit[i].b[0] << 16) ^
++                     (uint32_t)dx_kit[i].a[2] << 24 ^ dx_kit[i].b[2] * 7u ^ (dx_kit[i].a[1] + dx_kit[i].b[1] * 3u +
++                     dx_kit[i].a[3] * 5u + dx_kit[i].b[3] * 11u + dx_kit[i].a[4] * 13u + dx_kit[i].b[4] * 17u) << 4) *
++                    16777619u;
++    }
+     if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6)   /* the patch (PAT's algorithm, levels, FB) */
+         h ^= (fm6_pgen[(t - trk) % NTRK] + 1u) * 2246822519u;
+     if (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE) h ^= sample_wave.pos * 13u + sample_wave.key;
+@@ -2690,6 +2702,15 @@ static void graph_band(const page_t *pg, const track_t *t, uint16_t c, int32_t p
+             else if ((pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE &&
+                      sample_wave.ready) graph_sample(c);   /* ((#21) SAMPLES: the sample's) */
+             else if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6) { cv_oy = 0; graph_fm6(t, c); }   /* EDIT 1 and 2 */
++            else if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_DRUM) {   /* (prototype) the lane's hit */
++                cv_oy = 0;
++                if (pg->id[0] == P_E0) graph_kit_lanes(t, c);
++                else graph_drum_hit(t, c);
++            } else if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_DRUMX) {
++                cv_oy = 0;
++                if (pg->id[0] == P_E0) graph_kit_lanes(t, c);
++                else graph_drumx_hit(t, c);
++            }
+             else if (analog_page(pg, t)) {           /* (Skiff U5) ANALOG's OSC and FLT */
+                 cv_oy = 0;
+                 if (pg->id[0] == P_E0) graph_osc(t, c);
+diff --git a/firmware/src/ui_pgraph.c b/firmware/src/ui_pgraph.c
+index bd1d905..012eeaf 100644
+--- a/firmware/src/ui_pgraph.c
++++ b/firmware/src/ui_pgraph.c
+@@ -560,3 +560,372 @@ static void graph_arp(const track_t *t, uint16_t c)
+         }
+     }
+ }
++
++/* (design prototype, engine-graphics/drum, drum_x) DRUM's and DRUM-X's EDIT pages: the lane's hit as its own DSP makes
++ * it (drum_voice.c dv_setup / dv_run, drumx_voice.c dx_run, then DRIVE and the knee as eng_drum.c drum_render), run on
++ * the UI side into a local voice, per column its smallest and largest sample. The lane: the last one struck (page_lane:
++ * lane_follow). Computed once a draw (the first band), only when graph_signature changes (a knob, the lane, the kit) */
++#define HIT_COLS 216
++typedef struct {
++    uint32_t x;                                      /* 0 DRUM, 1 DRUM-X */
++    dv_coef_t c;
++    dv_voice_t v;
++    dv_metal_t mb;
++    const dx_lane_t *xl;
++    dx_voice_t xv;
++    int32_t morph, tune16, dofs, cofs, nofs, fold, fm, drv;
++} hit_src_t;
++static int8_t hit_lo[3][HIT_COLS], hit_hi[3][HIT_COLS];   /* [0] the hit, [1] [2] the ghosts */
++static uint32_t hit_hz;                              /* the lane's pitch (Hz) */
++/* (the window per lane, ms: KICK SNARE CLAP HAT CL HAT OP TOM RIM BELL) */
++static const uint16_t HIT_MS[2][8] = {{400, 300, 400, 150, 600, 600, 100, 600}, {700, 400, 500, 200, 800, 800, 160, 800}};
++
++/* DRUM lane l's hit as drum_render would strike it: the knobs of p, accent at full velocity (acc: ACCENT, 0 none), DRIVE
++ * drv, SNAP extra; 0: a user kit (samples, not drawn here) */
++static int hit_drum(hit_src_t *h, const int16_t *p, uint32_t l, int32_t acc, int32_t drv, int32_t extra)
++{
++    int32_t st;
++    uint32_t role = drum_gm(p, DRUM_LANE_NOTE[l], &st);
++    dv_param_t k;
++    if (drum_user(p))
++        return 0;
++    memset(h, 0, sizeof *h);
++    dv_default(&k, role);
++    k.decay = (uint8_t)clamp(k.decay + p[P_E3] - 64 + p[P_LDECAY0 + l], 0, 127);
++    k.tone = (uint8_t)clamp(k.tone + p[P_E2] - 64, 0, 127);
++    k.extra = (uint8_t)clamp(k.extra + extra - 64, 0, 127);
++    k.accent = (uint8_t)clamp(clamp(acc * 127 * 4, 0, 65536) >> 9, 0, 127);
++    k.tune = (int16_t)(st * 16 + (p[P_E1] - 64) * 3 + (p[P_LTUNE0 + l] - 64) * 3);
++    dv_setup(&h->c, &k);
++    if (dv_uses_metal(h->c.type))
++        dv_metal_tune(&h->mb, &h->c);
++    dv_init(&h->v, h->c.type);
++    dv_trigger(&h->v);
++    h->drv = drv;
++    hit_hz = (uint32_t)(((uint64_t)h->c.inc[0] * FS) >> 32);
++    return 1;
++}
++/* DRUM-X lane l's hit as drumx_render strikes it */
++static void hit_drumx(hit_src_t *h, const int16_t *p, uint32_t l, int32_t morph, int32_t nofs, int32_t fm, int32_t fold,
++                      int32_t drv)
++{
++    const dx_lane_t *L = &dx_kit[l & 7u];
++    int32_t q = L->a[DXP_PITCH] + ((L->b[DXP_PITCH] - L->a[DXP_PITCH]) * clamp(morph, 0, 127)) / 127;
++    memset(h, 0, sizeof *h);
++    h->x = 1;
++    h->xl = L;
++    h->morph = morph;
++    h->tune16 = (p[P_E1] - 64) * 3;
++    h->dofs = p[P_E3] - 64;
++    h->cofs = p[P_E2] - 64;
++    h->nofs = nofs;
++    h->fm = fm;
++    h->fold = fold;
++    h->drv = drv;
++    dx_trigger(&h->xv);
++    hit_hz = (uint32_t)(((uint64_t)pitch_inc((uint32_t)clamp(384 + q * 12 + h->tune16, 0, 2047)) * FS) >> 32);
++}
++/* its next CTL samples, as the engine's render has them before the voice's level (DRIVE, x1.25, the knee) */
++static void hit_block(hit_src_t *h, int32_t *y)
++{
++    int32_t mb[CTL], g = 0, mk = 0;
++    uint32_t i;
++    if (h->x) {
++        dx_run(h->xl, &h->xv, h->morph, h->tune16, h->dofs, h->cofs, h->nofs, h->fold, h->fm, y, CTL);
++    } else {
++        if (dv_uses_metal(h->c.type))
++            dv_metal_run(&h->mb, mb, CTL);
++        dv_run(&h->c, &h->v, mb, y, CTL);
++    }
++    if (h->drv > 0) {
++        g = 4096 + h->drv * 3 * 4096 / 127;
++        mk = (int32_t)((19661u << 15) / (uint32_t)softclip((19661 * g) >> 12));
++    }
++    for (i = 0; i < CTL; i++) {
++        int32_t s = y[i];
++        if (g)
++            s = (softclip((s * g) >> 12) * mk) >> 15;
++        y[i] = soft_knee(s + (s >> 2), 24000);
++    }
++}
++static uint32_t hit_samples;                         /* (the cost: samples rendered for the last picture) */
++/* ms of it into the columns of k: per column the smallest and largest sample (>> 8) */
++static void hit_cols(hit_src_t *h, uint32_t ms, uint32_t k)
++{
++    uint32_t ns = ms * (FS / 100u) / 10u, col = 0, i = 0, j;
++    int32_t y[CTL], lo = 0, hi = 0;
++    while (col < HIT_COLS) {
++        hit_block(h, y);
++        for (j = 0; j < CTL && col < HIT_COLS; j++, i++) {
++            lo = y[j] < lo ? y[j] : lo;
++            hi = y[j] > hi ? y[j] : hi;
++            if ((i + 1u) * HIT_COLS >= (col + 1u) * ns) {
++                hit_lo[k][col] = (int8_t)clamp(lo >> 8, -127, 127);
++                hit_hi[k][col] = (int8_t)clamp(hi >> 8, -127, 127);
++                col++;
++                lo = hi = 0;
++            }
++        }
++    }
++    hit_samples += i;
++}
++
++/* the eight lanes' tiles at the top, the one drawn lit (the key struck last picks it) */
++static void hit_tiles(const track_t *t, uint32_t l, uint16_t c, int hot)
++{
++    uint32_t i;
++    for (i = 0; i < 8u; i++) {
++        int32_t x = 9 + (int32_t)i * 28;
++        uint16_t f = i == l ? (hot ? T_ACCENT : c) : T_RAISE;
++        cv_rect(x, 4, 26, 14, f);
++        cv_text_in(x, 4 + CAP_IN(S, 14), 26, &AF_S, drum_lane_abbr(t, i), i == l ? T_INK : T_MID, f);
++    }
++}
++/* columns k as a filled wave around y0, h px at 100 (of 127) */
++static void hit_wave(uint32_t k, int32_t y0, int32_t h, uint16_t col)
++{
++    int32_t x;
++    for (x = 0; x < HIT_COLS; x++) {
++        int32_t a = y0 - clamp(hit_hi[k][x] * h / 127, -h, h), b = y0 - clamp(hit_lo[k][x] * h / 127, -h, h);
++        cv_rect(12 + x, a, 1, b - a + 1, col);
++    }
++}
++/* .. its outline only (a ghost, or the hit over a ghost) */
++static void hit_edge(uint32_t k, int32_t y0, int32_t h, uint16_t col)
++{
++    int32_t x, pa = 0, pb = 0;
++    for (x = 0; x < HIT_COLS; x++) {
++        int32_t a = y0 - clamp(hit_hi[k][x] * h / 127, -h, h), b = y0 - clamp(hit_lo[k][x] * h / 127, -h, h);
++        if (x) {
++            cv_line(12 + x - 1, pa, 12 + x, a, col);
++            cv_line(12 + x - 1, pb, 12 + x, b, col);
++        }
++        pa = a;
++        pb = b;
++    }
++}
++/* .. its envelope: the outline held over the next 8 columns (a smooth fall, not every cycle) */
++static void hit_env(uint32_t k, int32_t y0, int32_t h, uint16_t col)
++{
++    int32_t x, j, pa = 0, pb = 0;
++    for (x = 0; x < HIT_COLS; x++) {
++        int32_t hi = 0, lo = 0, a, b;
++        for (j = x; j < x + 8 && j < HIT_COLS; j++) {
++            hi = hit_hi[k][j] > hi ? hit_hi[k][j] : hi;
++            lo = hit_lo[k][j] < lo ? hit_lo[k][j] : lo;
++        }
++        a = y0 - clamp(hi * h / 127, -h, h);
++        b = y0 - clamp(lo * h / 127, -h, h);
++        if (x) {
++            cv_line(12 + x - 1, pa, 12 + x, a, col);
++            cv_line(12 + x - 1, pb, 12 + x, b, col);
++        }
++        pa = a;
++        pb = b;
++    }
++}
++/* the time axis: 0 and the window's end, ticks between */
++static void hit_axis(uint32_t ms)
++{
++    uint32_t step = ms <= 60u ? 10u : ms <= 200u ? 50u : 100u, m;
++    char b[16];
++    for (m = step; m < ms; m += step)
++        cv_rect(12 + (int32_t)(m * 216u / ms), 125, 1, 3, T_DIM);
++    pg_text(12, 136, "0", T_DIM);
++    fmt_int(b, (int32_t)ms);
++    str_cpy(b + str_len(b), " MS", 4);
++    pg_text_r(228, 136, b, T_DIM);
++}
++static void hz_txt(char *b, uint32_t hz)
++{
++    if (hz >= 1000u) {
++        fmt_fix(b, (int32_t)(hz / 100u), 1);
++        str_cpy(b + str_len(b), " KHZ", 5);
++    } else {
++        fmt_int(b, (int32_t)hz);
++        str_cpy(b + str_len(b), " HZ", 4);
++    }
++}
++
++/* DRUM's SNAP: what it is on each lane's drum (drum_voice.c: the extra) */
++static const char *drum_snap_is(const track_t *t, uint32_t l)
++{
++    int32_t st;
++    uint32_t r = dv_run_type(drum_gm(t->p, DRUM_LANE_NOTE[l], &st));
++    static const char *const W[DVT_COUNT] = {"ITS DRIVE", "ITS DRIVE", "THE NOISE", "THE CLAPS' SPREAD", "THE SIZZLE",
++                                             "THE SIZZLE", "THE BEND", "THE BEND", "THE DRIVE", "THE DRIVE", "THE STRIKE",
++                                             "THE STRIKE"};
++    return W[r < DVT_COUNT ? r : 0];
++}
++
++/* DRUM EDIT 1 (KIT PITCH TONE DECAY): the lane's whole hit over its window; its name and pitch. The knob just turned
++ * lights its part: KIT the tile, PITCH the pitch, TONE the wave, DECAY the hit's outline (its fall) */
++static void graph_drum_kit(const track_t *t, uint16_t c)
++{
++    uint32_t l = page_lane(), ms = HIT_MS[0][l], hot = ui.hot_t ? ui.hot_col + 1u : 0u;
++    hit_src_t h;
++    char b[32];
++    hit_tiles(t, l, c, hot == 1u);
++    if (drum_user(t->p)) {
++        pg_text(12, 40, "A USER KIT: EACH LANE ITS SAMPLE", T_MID);
++        return;
++    }
++    hit_drum(&h, t->p, l, t->p[P_E5], t->p[P_E7], t->p[P_E4]);
++    if (!cv_top)
++        hit_cols(&h, ms, 0);
++    hit_wave(0, 82, 42, hot == 3u ? T_ACCENT : c);
++    if (hot == 4u)
++        hit_env(0, 82, 42, T_ACCENT);
++    pg_hline(12, 228, 82, T_LINE);
++    str_cpy(b, drum_lane_name(t, l), 8);
++    pg_text(12, 34, b, T_MID);
++    hz_txt(b, hit_hz);
++    pg_text_r(228, 34, b, hot == 2u ? T_ACCENT : T_TEXT);
++    hit_axis(ms);
++}
++
++/* DRUM EDIT 2 (SNAP ACCENT KICK DRIVE): the hit's first 50 ms, where they act: the hit at full velocity (ACCENT, DRIVE,
++ * SNAP) over the plain hit (no accent, no drive, SNAP at the design) dim behind it; what SNAP is on this lane */
++static void graph_drum_hit(const track_t *t, uint16_t c)
++{
++    uint32_t l = page_lane(), hot = ui.hot_t ? ui.hot_col + 1u : 0u;
++    hit_src_t h;
++    char b[40];
++    hit_tiles(t, l, c, 0);
++    if (drum_user(t->p)) {
++        pg_text(12, 40, "A USER KIT: SNAP AND KICK DO NOT APPLY", T_MID);
++        return;
++    }
++    if (!cv_top) {
++        hit_drum(&h, t->p, l, 0, 0, 64);
++        hit_cols(&h, 50, 1);
++        hit_drum(&h, t->p, l, t->p[P_E5], t->p[P_E7], t->p[P_E4]);
++        hit_cols(&h, 50, 0);
++    }
++    hit_wave(1, 82, 42, T_RAISE);
++    hit_edge(0, 82, 42, hot ? T_ACCENT : c);
++    pg_hline(12, 228, 82, T_LINE);
++    str_cpy(b, "SNAP: ", 8);
++    str_cpy(b + 6, drum_snap_is(t, l), sizeof b - 6u);
++    pg_text(12, 34, b, hot == 1u ? T_ACCENT : T_MID);
++    if (l == DV_KICK && drum_kit_plays(t->p[P_E0]) < DK_80)
++        pg_text_r(228, 34, t->p[P_E6] ? "ROUND" : "PUNCH", hot == 3u ? T_ACCENT : T_TEXT);
++    hit_axis(50);
++}
++
++/* DRUM-X EDIT 1 (MORPH PITCH COLOR DECAY): the lane's hit at MORPH, its patches A and B as outlines (A: MORPH 0, B: 127) */
++static void graph_drumx_kit(const track_t *t, uint16_t c)
++{
++    uint32_t l = page_lane(), ms = HIT_MS[1][l], hot = ui.hot_t ? ui.hot_col + 1u : 0u;
++    const int16_t *p = t->p;
++    hit_src_t h;
++    char b[32];
++    int32_t x;
++    hit_tiles(t, l, c, 0);
++    if (!cv_top) {
++        hit_drumx(&h, p, l, 0, p[P_E4] - 64, p[P_E5], p[P_E6], p[P_E7]);
++        hit_cols(&h, ms, 1);
++        hit_drumx(&h, p, l, 127, p[P_E4] - 64, p[P_E5], p[P_E6], p[P_E7]);
++        hit_cols(&h, ms, 2);
++    }
++    hit_drumx(&h, p, l, p[P_E0], p[P_E4] - 64, p[P_E5], p[P_E6], p[P_E7]);
++    if (!cv_top)
++        hit_cols(&h, ms, 0);
++    hit_wave(0, 82, 42, hot == 1u || hot == 3u ? T_ACCENT : c);
++    hit_env(1, 82, 42, T_MID);
++    hit_env(2, 82, 42, T_TEXT);
++    if (hot == 4u)
++        hit_env(0, 82, 42, T_ACCENT);
++    pg_hline(12, 228, 82, T_LINE);
++    str_cpy(b, drum_lane_name(t, l), 8);
++    pg_text(12, 34, b, T_MID);
++    x = 12 + text_w(&AF_S, b) + 10;                  /* (MORPH's place between A and B) */
++    pg_text(x, 34, "A", T_MID);
++    cv_rect(x + 10, 29, 50, 1, T_DIM);
++    cv_rect(x + 10 + p[P_E0] * 48 / 127, 25, 3, 9, hot == 1u ? T_ACCENT : c);
++    pg_text(x + 64, 34, "B", T_TEXT);
++    hz_txt(b, hit_hz);
++    pg_text_r(228, 34, b, hot == 2u ? T_ACCENT : T_TEXT);
++    hit_axis(ms);
++}
++
++/* DRUM-X EDIT 2 (NOISE FM FOLD DRIVE): the hit's first 50 ms, the wave's shape: the hit over the patch as it is (NOISE
++ * 64, no FM, FOLD, DRIVE) dim behind it; FM's band (its ratio), FOLD's gain */
++static void graph_drumx_hit(const track_t *t, uint16_t c)
++{
++    static const char *const FMR[8] = {"X0.5", "X1", "X1.5", "X2", "X3", "X4", "X5", "X7"};
++    uint32_t l = page_lane(), hot = ui.hot_t ? ui.hot_col + 1u : 0u;
++    const int16_t *p = t->p;
++    hit_src_t h;
++    char b[40];
++    hit_tiles(t, l, c, 0);
++    if (!cv_top) {
++        hit_drumx(&h, p, l, p[P_E0], 0, 0, 0, 0);
++        hit_cols(&h, 50, 1);
++        hit_drumx(&h, p, l, p[P_E0], p[P_E4] - 64, p[P_E5], p[P_E6], p[P_E7]);
++        hit_cols(&h, 50, 0);
++    }
++    hit_wave(1, 82, 42, T_RAISE);
++    hit_edge(0, 82, 42, hot ? T_ACCENT : c);
++    pg_hline(12, 228, 82, T_LINE);
++    if (p[P_E5]) {
++        str_cpy(b, "FM RATIO ", 10);
++        str_cpy(b + 9, FMR[(uint32_t)clamp(p[P_E5], 0, 127) >> 4], 6);
++    } else
++        str_cpy(b, "NO FM", 6);
++    pg_text(12, 34, b, hot == 2u ? T_ACCENT : T_MID);
++    if (p[P_E6]) {
++        str_cpy(b, "FOLD X", 8);
++        fmt_fix(b + 6, (16 + (p[P_E6] * 5 >> 3)) * 10 / 16, 1);
++    } else
++        str_cpy(b, "NO FOLD", 8);
++    pg_text_r(228, 34, b, hot == 3u ? T_ACCENT : T_MID);
++    hit_axis(50);
++}
++
++/* (design prototype, alternative "lanes") EDIT 1 of DRUM and DRUM-X: the kit's eight hits, a row each, each its loudness
++ * over one shared second (the outline of hit_cols), the lane struck last bright. DECAY and KIT / MORPH move every row */
++static void graph_kit_lanes(const track_t *t, uint16_t c)
++{
++    static int8_t env[8][HIT_COLS];
++    uint32_t l, sel = page_lane(), hot = ui.hot_t ? ui.hot_col + 1u : 0u, dx = t->eng_req % NENGINES == ENGI_DRUMX;
++    const int16_t *p = t->p;
++    int32_t x, ms = 1000;
++    hit_src_t h;
++    if (!dx && drum_user(p)) {
++        pg_text(12, 40, "A USER KIT: EACH LANE ITS SAMPLE", T_MID);
++        return;
++    }
++    if (!cv_top)
++        for (l = 0; l < 8u; l++) {
++            if (dx)
++                hit_drumx(&h, p, l, p[P_E0], p[P_E4] - 64, p[P_E5], p[P_E6], p[P_E7]);
++            else
++                hit_drum(&h, p, l, p[P_E5], p[P_E7], p[P_E4]);
++            hit_cols(&h, (uint32_t)ms, 0);
++            for (x = 0; x < HIT_COLS; x++) {
++                int32_t a = hit_hi[0][x], b = -hit_lo[0][x];
++                env[l][x] = (int8_t)(a > b ? a : b);
++            }
++        }
++    for (l = 0; l < 8u; l++) {
++        int32_t y0 = 16 + (int32_t)l * 14, pe = 0;
++        uint16_t col = hot == 4u ? T_ACCENT : l == sel ? c : T_MID;
++        cv_text(12, y0 + 7 - AF_S.asc / 2 - 3, &AF_S, drum_lane_abbr(t, l), l == sel ? T_TEXT : T_DIM);
++        for (x = 0; x < 192; x++) {
++            int32_t i = x * HIT_COLS / 192, e = env[l][i], j;
++            for (j = i + 1; j < i + 3 && j < HIT_COLS; j++)
++                e = env[l][j] > e ? env[l][j] : e;
++            e = e * 6 / 100;
++            if (e > 6) e = 6;
++            if (e || pe)
++                cv_rect(36 + x, y0 + 7 - e, 1, 2 * e + 1, col);
++            pe = e;
++        }
++    }
++    for (x = 1; x < 10; x++)
++        cv_rect(36 + x * 192 / 10, 127, 1, 3, T_DIM);
++    pg_text(36, 137, "0", T_DIM);
++    pg_text_r(228, 137, "1 S", T_DIM);
++    (void)hot;
++}

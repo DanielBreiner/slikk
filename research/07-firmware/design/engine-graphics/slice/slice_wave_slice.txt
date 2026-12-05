@@ -1,0 +1,9 @@
+# SLICE EDIT 1 (SLICE): the material, its slices, the lowest key's slice (variant "wave")
+src_16        13 EDIT_1 -1
+src_div4      13 EDIT_1  1 E1=0
+src_div32     13 EDIT_1  1 E1=3
+src_auto      13 EDIT_1  1 E1=4
+src_start5    13 EDIT_1  2 E2=5
+src_pitch7    13 EDIT_1  3 E3=7
+src_funk      13 EDIT_1  0 E0=5
+src_funk_auto 13 EDIT_1  2 E0=5 E1=4 E2=3
