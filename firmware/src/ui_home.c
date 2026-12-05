@@ -70,13 +70,19 @@ static void graph_tracks(void)
         char name[20], d[2] = {(char)('1' + k), 0};
         int nos;
         cv_rect(3, y, 234, h, lane);
-        if ((song.rec >> k) & 1u)                     /* ((the review's P5) armed: REC's red down the lane's left edge,
-                                                       * so an armed track shows which it is, selected or not */
-            cv_rect(3, y, 3, h, T_REC);
         text_ink(big ? &AF_V : &AF_M, d, b);             /* the number itself: the colour on SURF, INK on the band */
-        GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V, "home lane number on its middle");
-        cv_text_on(HL_NUM_X - b[0], y + (big ? CAP_IN(V, HL_H) : CAP_IN(M, HL_C_H)), big ? &AF_V : &AF_M, d,
-                   ib ? T_INK : col, lane);
+        if ((song.rec >> k) & 1u) {                   /* ((the review's P5, the user's pick) armed: the REC circle in
+                                                       * the number's place, centred on it (filled: recording, playing;
+                                                       * outlined: armed, stopped), so you see which track records */
+            uint32_t rid = song.playing ? ICON_X_REC : ICON_X_REC_O, rs = 16u;   /* (no 12 px REC) */
+            int32_t ib4[4];
+            icon_ink(rs, rid, ib4);
+            cv_icon_in(HL_NUM_X + (b[2] - b[0]) / 2 - (ib4[0] + ib4[2]) / 2, y, 0, h, rs, rid, ib ? T_INK : T_REC, lane);   /* (on the band INK, as the rest) */
+        } else {
+            GFX_HOOK_ALIGN(0, y, 0, y + h, AL_V, "home lane number on its middle");
+            cv_text_on(HL_NUM_X - b[0], y + (big ? CAP_IN(V, HL_H) : CAP_IN(M, HL_C_H)), big ? &AF_V : &AF_M, d,
+                       ib ? T_INK : col, lane);
+        }
         if (midi_mark(k))                             /* ((Skiff U4, F4) MIDI IN playing it: a mark after the number) */
             cv_rect(HL_NUM_X + (big ? 14 : 10), y + h / 2 - 2, 4, 4, ib ? T_INK : T_THEME);
         sound_name(t, name);
