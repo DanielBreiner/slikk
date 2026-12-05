@@ -96,7 +96,7 @@ dbf46631a061ca16 SKIFF_fx
 970f500ffce6705d SKIFF_fx_delay
 e86925aa4fd1df10 SKIFF_fx_duck
 f68bb4dff553a901 SKIFF_fx_duck_off
-fa696cfb6012770a SKIFF_fx_reverb
+0e13a4b2b4f85c52 SKIFF_fx_reverb
 c6c2d4803cd51269 SKIFF_fx_sends
 a2408714b570711b SKIFF_global
 af9ecf99287b8d9d SKIFF_global_swing
@@ -137,8 +137,8 @@ b1c38a991a32aa75 SKIFF_layer_lock_fx
 f499df8262e83ee5 SKIFF_layer_perform_scenes
 c0e6f0f44b92c6e1 SKIFF_layer_rec
 e2b0196d4ca1a259 SKIFF_layer_rec_set
-3d35bb09de6681da SKIFF_layer_scl_active
-3148e5114b9603c9 SKIFF_layer_scl_peek
+be53c642f48c9cc1 SKIFF_layer_scl_active
+a9cd6a95041d74be SKIFF_layer_scl_peek
 ed3b00bdb21a58de SKIFF_layer_seq_tools
 a7bb8c397b8e9c7a SKIFF_layer_seq_tools_drum
 37c2f2ac42d85cec SKIFF_learn
