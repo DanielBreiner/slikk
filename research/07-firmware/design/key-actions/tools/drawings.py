@@ -286,6 +286,125 @@ def home_menu():
     return '\n'.join(s)
 
 
+# ---- round 3: octave rows, zones, tap again
+
+def keys_span(x0, y0, kw, wh, bh, p0, p1, wl=None, bl=None, wfill=None, bfill=None, skip_dead=False):
+    """White places p0..p1 from x0 (kw apart) and the black keys between two of them; labels by place."""
+    s = []
+    for p in range(p0, p1 + 1):
+        f = (wfill or {}).get(p, '#2a2a2a')
+        x = x0 + (p - p0) * kw
+        if skip_dead and f == DARK:
+            s.append(f'<rect x="{x + 3}" y="{y0 + bh + 4 + wh - 3}" width="{kw - 6}" height="3" fill="#444"/>')
+            continue
+        s.append(f'<rect x="{x + 1}" y="{y0 + bh + 4}" width="{kw - 2}" height="{wh}" rx="3" fill="{f}" stroke="#666"/>')
+        lab = (wl or {}).get(p, W[p] + str(OCT[p]))
+        if lab:
+            s.append(f'<text x="{x + kw / 2}" y="{y0 + bh + 4 + wh - 8}" fill="{ink(f)}" font-size="11" '
+                     f'text-anchor="middle" {FONT}>{lab}</text>')
+    for i, p in enumerate(BPOS):
+        if p0 <= p < p1:
+            f = (bfill or {}).get(i, '#151515')
+            if skip_dead and f == DARK:
+                continue
+            cx = x0 + (p - p0 + 1) * kw
+            s.append(f'<rect x="{cx - kw * 0.37:.1f}" y="{y0}" width="{kw * 0.74:.1f}" height="{bh}" rx="3" '
+                     f'fill="{f}" stroke="#666"/>')
+            lab = (bl or {}).get(i, BL[p])
+            if lab:
+                s.append(f'<text x="{cx:.1f}" y="{y0 + bh - 7}" fill="{ink(f)}" font-size="10" text-anchor="middle" '
+                         f'{FONT}>{lab}</text>')
+    return '\n'.join(s)
+
+
+def octave_rows():
+    s = svg(960, 720, 'Drawing: where to fold the keyboard (round 3)')
+    colf = {0: '#3b5a3b', 7: '#3b5a3b', 14: '#3b5a3b', 4: '#3a3f6a', 11: '#3a3f6a'}
+    s.append(f'<text x="20" y="56" fill="#ddd" font-size="12" {FONT}>The unit. F keys green, C keys blue. '
+             f'Black keys in groups of 3 (F# G# A#) and 2 (C# D#).</text>')
+    s.append(keyboard(40, 70, 50, 60, 38, wfill=colf))
+    s.append(f'<text x="20" y="214" fill="#fff" font-size="13" {FONT}>Round 2 (K2): fold after 8 white keys. The two '
+             f'rows have different shapes.</text>')
+    s.append(keys_span(40, 230, 50, 44, 30, 0, 7, wfill=colf))
+    s.append(keys_span(40, 312, 50, 44, 30, 8, 15, wfill=colf))
+    s.append(f'<text x="460" y="300" fill="#ffb4a8" font-size="11" {FONT}>row 1 starts with 3 black keys,</text>')
+    s.append(f'<text x="460" y="314" fill="#ffb4a8" font-size="11" {FONT}>row 2 with 2: column 1 is F3, then G4.</text>')
+    s.append(f'<text x="20" y="414" fill="#fff" font-size="13" {FONT}>Round 3: fold where the keyboard repeats, F to E. '
+             f'Every row is one octave, the same shape.</text>')
+    s.append(keys_span(40, 430, 50, 44, 30, 0, 6, wfill=colf))
+    s.append(keys_span(40, 512, 50, 44, 30, 7, 13, wfill=colf))
+    s.append(keys_span(40, 594, 50, 44, 30, 14, 15, wfill=colf))
+    s.append(f'<text x="420" y="470" fill="#bdf0c8" font-size="11" {FONT}>row 1 = octave 3 (F3 .. E4)</text>')
+    s.append(f'<text x="420" y="552" fill="#bdf0c8" font-size="11" {FONT}>row 2 = octave 4 (F4 .. E5)</text>')
+    s.append(f'<text x="160" y="634" fill="#bdf0c8" font-size="11" {FONT}>row 3 = the right end (F5 G5)</text>')
+    s.append(f'<text x="20" y="690" fill="#ddd" font-size="12" {FONT}>Column 1 is always an F. The row says '
+             f'the octave, the column the note: count from the group of 3.</text>')
+    s.append('</svg>')
+    return '\n'.join(s)
+
+
+def zones():
+    s = svg(900, 470, 'Drawing: two zones on every map (round 3). LEDs light only the keys with a job')
+    wf = {p: (MID if p < 7 else DARK) for p in range(16)}
+    wf[2] = LIT
+    wf[15] = MID
+    bf = {p: DARK for p in BPOS}
+    bf.update({BPOS[0]: MID, BPOS[1]: MID, BPOS[8]: MID, BPOS[9]: MID, BPOS[10]: MID})
+    s.append(printed(40, 80, 46))
+    s.append(keyboard(40, 80, 46, 70, 44, white_lab=['ABCD', 'EFG', 'HIJK', 'LMN', 'OPQR', 'STUV', 'WXYZ'] + [''] * 8 +
+                      ['DEL'], black_lab=['␣', '-._/', '', '', '', '', '', '', '◀', '▶', '123'], wfill=wf, bfill=bf))
+    s.append('<rect x="36" y="62" width="330" height="166" fill="none" stroke="#4aa3ff" stroke-dasharray="5,4"/>')
+    s.append('<rect x="538" y="62" width="244" height="166" fill="none" stroke="#bdf0c8" stroke-dasharray="5,4"/>')
+    s.append(f'<text x="40" y="250" fill="#4aa3ff" font-size="12" {FONT}>THE CONTENT: the first octave, from F3</text>')
+    s.append(f'<text x="540" y="250" fill="#bdf0c8" font-size="12" {FONT}>THE RIGHT END: the same 4 jobs</text>')
+    rows = ['NAME (shown): the 26 letters on 7 keys, tap again; SPACE and the marks on OP1 OP2.',
+            'EDIT: 6 families of engines + INIT on the same 7 keys. FX, GLO: two octave rows.',
+            'The right end, everywhere: MONO POLY = ◀ ▶, the unlabelled key = MORE (SHIFT: MENU), G5 = DELETE.',
+            'Between the zones: nothing. Those keys are dark and silent; the screen draws them as ticks.',
+            'A map never needs the whole keyboard drawn: the eye finds the two lit zones first.']
+    y = 290
+    for t in rows:
+        s.append(f'<text x="40" y="{y}" fill="#ddd" font-size="12" {FONT}>{t}</text>')
+        y += 24
+    s.append(f'<text x="40" y="{y + 10}" fill="#999" font-size="11" {FONT}>LED levels as in round 2: mid = a job, lit = '
+             f'on (here the letters cycling), dark = nothing.</text>')
+    s.append('</svg>')
+    return '\n'.join(s)
+
+
+def tap_again():
+    s = svg(920, 420, 'Drawing: tap again (T9), what the screen shows (round 3)')
+
+    def step(x, y, key, row, note):
+        out = [f'<rect x="{x}" y="{y}" width="190" height="96" rx="6" fill="#111" stroke="#666"/>',
+               f'<text x="{x + 10}" y="{y + 22}" fill="#fff" font-size="12" {FONT}>{key}</text>']
+        cx = x + 10
+        for i, (c, st) in enumerate(row):
+            f = {'typed': '#ffd54a', 'next': '#2a2a2a', 'idle': '#2a2a2a'}[st]
+            out.append(f'<rect x="{cx}" y="{y + 34}" width="30" height="26" rx="3" fill="{f}" stroke="#666"/>')
+            out.append(f'<text x="{cx + 15}" y="{y + 52}" fill="{"#111" if st == "typed" else "#4aa3ff" if st == "next" else "#ddd"}" '
+                       f'font-size="13" text-anchor="middle" {FONT}>{c}</text>')
+            cx += 34
+        out.append(f'<text x="{x + 10}" y="{y + 82}" fill="#999" font-size="11" {FONT}>{note}</text>')
+        return '\n'.join(out)
+
+    s.append(step(20, 60, 'tap STUV once', [('S', 'typed'), ('T', 'next'), ('U', 'idle'), ('V', 'idle')], 'S typed; T is next'))
+    s.append(step(240, 60, 'tap it again', [('S', 'idle'), ('T', 'typed'), ('U', 'next'), ('V', 'idle')], 'S becomes T'))
+    s.append(step(460, 60, 'wait 0.8 s, or ▶', [('S', 'idle'), ('T', 'idle'), ('U', 'idle'), ('V', 'idle')], 'T kept, the cursor moves'))
+    s.append(step(680, 60, 'EDIT: tap ANLG key', [('ANL', 'idle'), ('PHS', 'typed'), ('TRI', 'next')], 'PHASE loads; again: TRIO'))
+    rows = ['Good: 7 keys instead of 16 (NAME) or 15 (EDIT); the map is one octave, always in the same place.',
+            'Good: the choices of the key show on screen while cycling (today\'s NAME does this already).',
+            'Cost: more taps (NAME: about 2 a letter, not 1.5); two letters on one key: wait 0.8 s or ▶.',
+            'Cost: in EDIT every tap loads an engine (you hear it; OCT- undoes, as today).',
+            'Never for live keys: FX, the DRUM grid, GLO, PERFORM need one key, one job, at once.']
+    y = 200
+    for t in rows:
+        s.append(f'<text x="20" y="{y}" fill="#ddd" font-size="12" {FONT}>{t}</text>')
+        y += 24
+    s.append('</svg>')
+    return '\n'.join(s)
+
+
 if __name__ == '__main__':
     out = sys.argv[1]
     open(out + '/drawing-screen-is-keyboard.svg', 'w').write(screen_is_keyboard())
@@ -294,3 +413,6 @@ if __name__ == '__main__':
     open(out + '/drawing-shift-map.svg', 'w').write(shift_map())
     open(out + '/drawing-leds.svg', 'w').write(leds())
     open(out + '/drawing-home-menu.svg', 'w').write(home_menu())
+    open(out + '/drawing-octave-rows.svg', 'w').write(octave_rows())
+    open(out + '/drawing-zones.svg', 'w').write(zones())
+    open(out + '/drawing-tap-again.svg', 'w').write(tap_again())

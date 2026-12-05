@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="420" viewBox="0 0 920 420">
+<rect width="920" height="420" fill="#1b1b1b"/>
+<text x="20" y="28" fill="#fff" font-size="15" font-family="Menlo,monospace">Drawing: tap again (T9), what the screen shows (round 3)</text>
+<rect x="20" y="60" width="190" height="96" rx="6" fill="#111" stroke="#666"/>
+<text x="30" y="82" fill="#fff" font-size="12" font-family="Menlo,monospace">tap STUV once</text>
+<rect x="30" y="94" width="30" height="26" rx="3" fill="#ffd54a" stroke="#666"/>
+<text x="45" y="112" fill="#111" font-size="13" text-anchor="middle" font-family="Menlo,monospace">S</text>
+<rect x="64" y="94" width="30" height="26" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="79" y="112" fill="#4aa3ff" font-size="13" text-anchor="middle" font-family="Menlo,monospace">T</text>
+<rect x="98" y="94" width="30" height="26" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="113" y="112" fill="#ddd" font-size="13" text-anchor="middle" font-family="Menlo,monospace">U</text>
+<rect x="132" y="94" width="30" height="26" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="147" y="112" fill="#ddd" font-size="13" text-anchor="middle" font-family="Menlo,monospace">V</text>
+<text x="30" y="142" fill="#999" font-size="11" font-family="Menlo,monospace">S typed; T is next</text>
+<rect x="240" y="60" width="190" height="96" rx="6" fill="#111" stroke="#666"/>
+<text x="250" y="82" fill="#fff" font-size="12" font-family="Menlo,monospace">tap it again</text>
+<rect x="250" y="94" width="30" height="26" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="265" y="112" fill="#ddd" font-size="13" text-anchor="middle" font-family="Menlo,monospace">S</text>
+<rect x="284" y="94" width="30" height="26" rx="3" fill="#ffd54a" stroke="#666"/>
+<text x="299" y="112" fill="#111" font-size="13" text-anchor="middle" font-family="Menlo,monospace">T</text>
+<rect x="318" y="94" width="30" height="26" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="333" y="112" fill="#4aa3ff" font-size="13" text-anchor="middle" font-family="Menlo,monospace">U</text>
+<rect x="352" y="94" width="30" height="26" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="367" y="112" fill="#ddd" font-size="13" text-anchor="middle" font-family="Menlo,monospace">V</text>
+<text x="250" y="142" fill="#999" font-size="11" font-family="Menlo,monospace">S becomes T</text>
+<rect x="460" y="60" width="190" height="96" rx="6" fill="#111" stroke="#666"/>
+<text x="470" y="82" fill="#fff" font-size="12" font-family="Menlo,monospace">wait 0.8 s, or ▶</text>
+<rect x="470" y="94" width="30" height="26" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="485" y="112" fill="#ddd" font-size="13" text-anchor="middle" font-family="Menlo,monospace">S</text>
+<rect x="504" y="94" width="30" height="26" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="519" y="112" fill="#ddd" font-size="13" text-anchor="middle" font-family="Menlo,monospace">T</text>
+<rect x="538" y="94" width="30" height="26" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="553" y="112" fill="#ddd" font-size="13" text-anchor="middle" font-family="Menlo,monospace">U</text>
+<rect x="572" y="94" width="30" height="26" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="587" y="112" fill="#ddd" font-size="13" text-anchor="middle" font-family="Menlo,monospace">V</text>
+<text x="470" y="142" fill="#999" font-size="11" font-family="Menlo,monospace">T kept, the cursor moves</text>
+<rect x="680" y="60" width="190" height="96" rx="6" fill="#111" stroke="#666"/>
+<text x="690" y="82" fill="#fff" font-size="12" font-family="Menlo,monospace">EDIT: tap ANLG key</text>
+<rect x="690" y="94" width="30" height="26" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="705" y="112" fill="#ddd" font-size="13" text-anchor="middle" font-family="Menlo,monospace">ANL</text>
+<rect x="724" y="94" width="30" height="26" rx="3" fill="#ffd54a" stroke="#666"/>
+<text x="739" y="112" fill="#111" font-size="13" text-anchor="middle" font-family="Menlo,monospace">PHS</text>
+<rect x="758" y="94" width="30" height="26" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="773" y="112" fill="#4aa3ff" font-size="13" text-anchor="middle" font-family="Menlo,monospace">TRI</text>
+<text x="690" y="142" fill="#999" font-size="11" font-family="Menlo,monospace">PHASE loads; again: TRIO</text>
+<text x="20" y="200" fill="#ddd" font-size="12" font-family="Menlo,monospace">Good: 7 keys instead of 16 (NAME) or 15 (EDIT); the map is one octave, always in the same place.</text>
+<text x="20" y="224" fill="#ddd" font-size="12" font-family="Menlo,monospace">Good: the choices of the key show on screen while cycling (today's NAME does this already).</text>
+<text x="20" y="248" fill="#ddd" font-size="12" font-family="Menlo,monospace">Cost: more taps (NAME: about 2 a letter, not 1.5); two letters on one key: wait 0.8 s or ▶.</text>
+<text x="20" y="272" fill="#ddd" font-size="12" font-family="Menlo,monospace">Cost: in EDIT every tap loads an engine (you hear it; OCT- undoes, as today).</text>
+<text x="20" y="296" fill="#ddd" font-size="12" font-family="Menlo,monospace">Never for live keys: FX, the DRUM grid, GLO, PERFORM need one key, one job, at once.</text>
+</svg>

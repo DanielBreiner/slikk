@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720">
+<rect width="960" height="720" fill="#1b1b1b"/>
+<text x="20" y="28" fill="#fff" font-size="15" font-family="Menlo,monospace">Drawing: where to fold the keyboard (round 3)</text>
+<text x="20" y="56" fill="#ddd" font-size="12" font-family="Menlo,monospace">The unit. F keys green, C keys blue. Black keys in groups of 3 (F# G# A#) and 2 (C# D#).</text>
+<rect x="41.0" y="112" width="48.0" height="60" rx="3" fill="#3b5a3b" stroke="#666"/>
+<text x="65.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">F3</text>
+<rect x="91.0" y="112" width="48.0" height="60" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="115.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">G3</text>
+<rect x="141.0" y="112" width="48.0" height="60" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="165.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">A3</text>
+<rect x="191.0" y="112" width="48.0" height="60" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="215.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">B3</text>
+<rect x="241.0" y="112" width="48.0" height="60" rx="3" fill="#3a3f6a" stroke="#666"/>
+<text x="265.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">C4</text>
+<rect x="291.0" y="112" width="48.0" height="60" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="315.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">D4</text>
+<rect x="341.0" y="112" width="48.0" height="60" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="365.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">E4</text>
+<rect x="391.0" y="112" width="48.0" height="60" rx="3" fill="#3b5a3b" stroke="#666"/>
+<text x="415.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">F4</text>
+<rect x="441.0" y="112" width="48.0" height="60" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="465.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">G4</text>
+<rect x="491.0" y="112" width="48.0" height="60" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="515.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">A4</text>
+<rect x="541.0" y="112" width="48.0" height="60" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="565.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">B4</text>
+<rect x="591.0" y="112" width="48.0" height="60" rx="3" fill="#3a3f6a" stroke="#666"/>
+<text x="615.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">C5</text>
+<rect x="641.0" y="112" width="48.0" height="60" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="665.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">D5</text>
+<rect x="691.0" y="112" width="48.0" height="60" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="715.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">E5</text>
+<rect x="741.0" y="112" width="48.0" height="60" rx="3" fill="#3b5a3b" stroke="#666"/>
+<text x="765.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">F5</text>
+<rect x="791.0" y="112" width="48.0" height="60" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="815.0" y="164" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">G5</text>
+<rect x="72.5" y="70" width="35.0" height="38" rx="3" fill="#151515" stroke="#666"/>
+<text x="90.0" y="101" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">F#3</text>
+<rect x="122.5" y="70" width="35.0" height="38" rx="3" fill="#151515" stroke="#666"/>
+<text x="140.0" y="101" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">G#3</text>
+<rect x="172.5" y="70" width="35.0" height="38" rx="3" fill="#151515" stroke="#666"/>
+<text x="190.0" y="101" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">A#3</text>
+<rect x="272.5" y="70" width="35.0" height="38" rx="3" fill="#151515" stroke="#666"/>
+<text x="290.0" y="101" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">C#4</text>
+<rect x="322.5" y="70" width="35.0" height="38" rx="3" fill="#151515" stroke="#666"/>
+<text x="340.0" y="101" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">D#4</text>
+<rect x="422.5" y="70" width="35.0" height="38" rx="3" fill="#151515" stroke="#666"/>
+<text x="440.0" y="101" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">F#4</text>
+<rect x="472.5" y="70" width="35.0" height="38" rx="3" fill="#151515" stroke="#666"/>
+<text x="490.0" y="101" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">G#4</text>
+<rect x="522.5" y="70" width="35.0" height="38" rx="3" fill="#151515" stroke="#666"/>
+<text x="540.0" y="101" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">A#4</text>
+<rect x="622.5" y="70" width="35.0" height="38" rx="3" fill="#151515" stroke="#666"/>
+<text x="640.0" y="101" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">C#5</text>
+<rect x="672.5" y="70" width="35.0" height="38" rx="3" fill="#151515" stroke="#666"/>
+<text x="690.0" y="101" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">D#5</text>
+<rect x="772.5" y="70" width="35.0" height="38" rx="3" fill="#151515" stroke="#666"/>
+<text x="790.0" y="101" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">F#5</text>
+<text x="20" y="214" fill="#fff" font-size="13" font-family="Menlo,monospace">Round 2 (K2): fold after 8 white keys. The two rows have different shapes.</text>
+<rect x="41" y="264" width="48" height="44" rx="3" fill="#3b5a3b" stroke="#666"/>
+<text x="65.0" y="300" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">F3</text>
+<rect x="91" y="264" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="115.0" y="300" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">G3</text>
+<rect x="141" y="264" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="165.0" y="300" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">A3</text>
+<rect x="191" y="264" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="215.0" y="300" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">B3</text>
+<rect x="241" y="264" width="48" height="44" rx="3" fill="#3a3f6a" stroke="#666"/>
+<text x="265.0" y="300" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">C4</text>
+<rect x="291" y="264" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="315.0" y="300" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">D4</text>
+<rect x="341" y="264" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="365.0" y="300" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">E4</text>
+<rect x="391" y="264" width="48" height="44" rx="3" fill="#3b5a3b" stroke="#666"/>
+<text x="415.0" y="300" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">F4</text>
+<rect x="71.5" y="230" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="90.0" y="253" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">F#3</text>
+<rect x="121.5" y="230" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="140.0" y="253" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">G#3</text>
+<rect x="171.5" y="230" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="190.0" y="253" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">A#3</text>
+<rect x="271.5" y="230" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="290.0" y="253" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">C#4</text>
+<rect x="321.5" y="230" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="340.0" y="253" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">D#4</text>
+<rect x="41" y="346" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="65.0" y="382" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">G4</text>
+<rect x="91" y="346" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="115.0" y="382" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">A4</text>
+<rect x="141" y="346" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="165.0" y="382" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">B4</text>
+<rect x="191" y="346" width="48" height="44" rx="3" fill="#3a3f6a" stroke="#666"/>
+<text x="215.0" y="382" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">C5</text>
+<rect x="241" y="346" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="265.0" y="382" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">D5</text>
+<rect x="291" y="346" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="315.0" y="382" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">E5</text>
+<rect x="341" y="346" width="48" height="44" rx="3" fill="#3b5a3b" stroke="#666"/>
+<text x="365.0" y="382" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">F5</text>
+<rect x="391" y="346" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="415.0" y="382" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">G5</text>
+<rect x="71.5" y="312" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="90.0" y="335" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">G#4</text>
+<rect x="121.5" y="312" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="140.0" y="335" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">A#4</text>
+<rect x="221.5" y="312" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="240.0" y="335" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">C#5</text>
+<rect x="271.5" y="312" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="290.0" y="335" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">D#5</text>
+<rect x="371.5" y="312" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="390.0" y="335" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">F#5</text>
+<text x="460" y="300" fill="#ffb4a8" font-size="11" font-family="Menlo,monospace">row 1 starts with 3 black keys,</text>
+<text x="460" y="314" fill="#ffb4a8" font-size="11" font-family="Menlo,monospace">row 2 with 2: column 1 is F3, then G4.</text>
+<text x="20" y="414" fill="#fff" font-size="13" font-family="Menlo,monospace">Round 3: fold where the keyboard repeats, F to E. Every row is one octave, the same shape.</text>
+<rect x="41" y="464" width="48" height="44" rx="3" fill="#3b5a3b" stroke="#666"/>
+<text x="65.0" y="500" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">F3</text>
+<rect x="91" y="464" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="115.0" y="500" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">G3</text>
+<rect x="141" y="464" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="165.0" y="500" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">A3</text>
+<rect x="191" y="464" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="215.0" y="500" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">B3</text>
+<rect x="241" y="464" width="48" height="44" rx="3" fill="#3a3f6a" stroke="#666"/>
+<text x="265.0" y="500" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">C4</text>
+<rect x="291" y="464" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="315.0" y="500" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">D4</text>
+<rect x="341" y="464" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="365.0" y="500" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">E4</text>
+<rect x="71.5" y="430" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="90.0" y="453" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">F#3</text>
+<rect x="121.5" y="430" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="140.0" y="453" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">G#3</text>
+<rect x="171.5" y="430" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="190.0" y="453" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">A#3</text>
+<rect x="271.5" y="430" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="290.0" y="453" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">C#4</text>
+<rect x="321.5" y="430" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="340.0" y="453" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">D#4</text>
+<rect x="41" y="546" width="48" height="44" rx="3" fill="#3b5a3b" stroke="#666"/>
+<text x="65.0" y="582" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">F4</text>
+<rect x="91" y="546" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="115.0" y="582" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">G4</text>
+<rect x="141" y="546" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="165.0" y="582" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">A4</text>
+<rect x="191" y="546" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="215.0" y="582" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">B4</text>
+<rect x="241" y="546" width="48" height="44" rx="3" fill="#3a3f6a" stroke="#666"/>
+<text x="265.0" y="582" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">C5</text>
+<rect x="291" y="546" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="315.0" y="582" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">D5</text>
+<rect x="341" y="546" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="365.0" y="582" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">E5</text>
+<rect x="71.5" y="512" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="90.0" y="535" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">F#4</text>
+<rect x="121.5" y="512" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="140.0" y="535" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">G#4</text>
+<rect x="171.5" y="512" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="190.0" y="535" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">A#4</text>
+<rect x="271.5" y="512" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="290.0" y="535" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">C#5</text>
+<rect x="321.5" y="512" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="340.0" y="535" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">D#5</text>
+<rect x="41" y="628" width="48" height="44" rx="3" fill="#3b5a3b" stroke="#666"/>
+<text x="65.0" y="664" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">F5</text>
+<rect x="91" y="628" width="48" height="44" rx="3" fill="#2a2a2a" stroke="#666"/>
+<text x="115.0" y="664" fill="#ddd" font-size="11" text-anchor="middle" font-family="Menlo,monospace">G5</text>
+<rect x="71.5" y="594" width="37.0" height="30" rx="3" fill="#151515" stroke="#666"/>
+<text x="90.0" y="617" fill="#ddd" font-size="10" text-anchor="middle" font-family="Menlo,monospace">F#5</text>
+<text x="420" y="470" fill="#bdf0c8" font-size="11" font-family="Menlo,monospace">row 1 = octave 3 (F3 .. E4)</text>
+<text x="420" y="552" fill="#bdf0c8" font-size="11" font-family="Menlo,monospace">row 2 = octave 4 (F4 .. E5)</text>
+<text x="160" y="634" fill="#bdf0c8" font-size="11" font-family="Menlo,monospace">row 3 = the right end (F5 G5)</text>
+<text x="20" y="690" fill="#ddd" font-size="12" font-family="Menlo,monospace">Column 1 is always an F. The row says the octave, the column the note: count from the group of 3.</text>
+</svg>
