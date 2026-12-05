@@ -447,6 +447,22 @@ static int card_dead(const page_t *pg, uint32_t c)
         return 1;
     if (id == P_SDIR && !t->p[P_STRUM])                 /* ((2.5) STRUM OFF: its DIR does nothing) */
         return 1;
+    /* ((the review's P6) dim = has no effect right now: a page's switch OFF dims what it switches */
+    if ((id == P_IA || id == P_IB || id == P_IC) && !t->p[P_ITYPE])   /* INSERT TYPE OFF */
+        return 1;
+    if ((id == P_SLPAT || id == P_SLRATE || id == P_SLDEPTH) && !t->p[P_SLCR])   /* SLICER OFF */
+        return 1;
+    if ((id == P_DKAMT || id == P_DKREL) && !t->p[P_DKSRC])   /* DUCK BY OFF */
+        return 1;
+    if ((id == P_VOIC || id == P_STRUM || id == P_SDIR) && !t->p[P_CHRD])   /* CHORD OFF */
+        return 1;
+    if ((id == P_ARATE || id == P_AOCT || id == P_AGATE || id == P_ASWING || id == P_APROB || id == P_AHOLD ||
+         id == P_AORDER) && !t->p[P_AMODE])           /* ARP MODE OFF: ARP's and ARP 2's */
+        return 1;
+    if (id == P_ALLOC && trk_vmode(t) != V_POLY)      /* VOICE 2: ALLOC in POLY only, DETUNE in UNISON only (as */
+        return 1;                                     /* the page's graph says) */
+    if (id == P_DETUNE && trk_vmode(t) != V_UNISON)
+        return 1;
     return pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_DRUM && id == P_E6 &&
            drum_kit_plays(t->p[P_E0]) != DK_STD;
 }
@@ -970,9 +986,11 @@ static void draw_columns(void)
         draw_column(0, "ROUTE", val, "/11", VR_LIVE, (int32_t)r * 1000 / (MOD_ROUTES - 1u), mod_src_icon(MS_OFF));   /* (the
                                                                                                     * mod icon) */
         card_span_by(span_names, N_MSRC, 0, MS_N - 1);
-        draw_column(1, "SOURCE", N_MSRC[clamp(s, 0, MS_N - 1)], "", s && !fx ? VR_LIVE : VR_DIM, -1, mod_src_icon(s));
+        draw_column(1, "SOURCE", N_MSRC[clamp(s, 0, MS_N - 1)], "", !s ? VR_DIM : fx ? VR_MID : VR_LIVE, -1,
+                    mod_src_icon(s));                 /* ((the review's P6) a fixed route's: MID, read, not turned; DIM
+                                                       * is for no effect) */
         card_span_by(span_mod_dst, t, 0, MD_N - 1);
-        draw_column(2, "DEST", mod_dst_name(t, d), "", d && !fx ? VR_LIVE : VR_DIM, -1, mod_dst_icon(t, d));
+        draw_column(2, "DEST", mod_dst_name(t, d), "", !d ? VR_DIM : fx ? VR_MID : VR_LIVE, -1, mod_dst_icon(t, d));
         param_format(&TP[id], a, val, &unit);
         card_span_of(&TP[id]);
         draw_column(3, "AMOUNT", val, unit, a && !(fx && mod_dead(t, r)) ? VR_LIVE : VR_DIM, RATIO(&TP[id], a),

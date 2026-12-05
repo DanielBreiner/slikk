@@ -4,7 +4,7 @@
 0588e89c937420f9 SKIFF_about_credits
 ef697a498437c9df SKIFF_about_end
 53e3cbe9b0216a77 SKIFF_about_rec
-f27a5df8b9d08d20 SKIFF_arp
+9a6bae3c653c525e SKIFF_arp
 bb59b91c18b1f250 SKIFF_arp_2
 e38b6bd86995e43b SKIFF_arp_on
 3dc64c28bd50c917 SKIFF_auto_list
@@ -23,7 +23,7 @@ f308bbd6ad027df4 SKIFF_auto_list_drum
 9f84cc5fd37802bf SKIFF_chance_flam
 c36ec8c2a3590258 SKIFF_chord
 82d6c9249cc96027 SKIFF_chord_kit
-262634bd8d33cce4 SKIFF_chord_off
+2434b3bac1d6f803 SKIFF_chord_off
 d6ef1c87f974f515 SKIFF_chord_strum
 5167bfbd662ff106 SKIFF_chord_strum_alt
 5b270e98aeef8a86 SKIFF_chord_wide
@@ -95,8 +95,8 @@ d67ecb7273216b02 SKIFF_free_take
 dbf46631a061ca16 SKIFF_fx
 970f500ffce6705d SKIFF_fx_delay
 e86925aa4fd1df10 SKIFF_fx_duck
-be77a1bd5ba72af6 SKIFF_fx_duck_off
-0e13a4b2b4f85c52 SKIFF_fx_reverb
+f68bb4dff553a901 SKIFF_fx_duck_off
+fa696cfb6012770a SKIFF_fx_reverb
 c6c2d4803cd51269 SKIFF_fx_sends
 a2408714b570711b SKIFF_global
 af9ecf99287b8d9d SKIFF_global_swing
@@ -137,8 +137,8 @@ b1c38a991a32aa75 SKIFF_layer_lock_fx
 f499df8262e83ee5 SKIFF_layer_perform_scenes
 c0e6f0f44b92c6e1 SKIFF_layer_rec
 e2b0196d4ca1a259 SKIFF_layer_rec_set
-be53c642f48c9cc1 SKIFF_layer_scl_active
-a9cd6a95041d74be SKIFF_layer_scl_peek
+3d35bb09de6681da SKIFF_layer_scl_active
+3148e5114b9603c9 SKIFF_layer_scl_peek
 ed3b00bdb21a58de SKIFF_layer_seq_tools
 a7bb8c397b8e9c7a SKIFF_layer_seq_tools_drum
 37c2f2ac42d85cec SKIFF_learn
@@ -173,8 +173,8 @@ f8faf81c8e9d3358 SKIFF_mock_mixer
 64e434bd0504edd7 SKIFF_mock_presets
 16402b25e46a111a SKIFF_mock_seq
 bb9faa7855797e23 SKIFF_mod
-62f32960c40ab998 SKIFF_mod_env
-b695a7f19b9e6961 SKIFF_mod_grid
+8418c50168f1cf89 SKIFF_mod_env
+6d8a29ba854ac6e8 SKIFF_mod_grid
 decd763cafea5143 SKIFF_momentary
 05ac9167bbf6cb59 SKIFF_motion
 f47298974c3af18b SKIFF_motion_card
@@ -289,6 +289,6 @@ c8e58a274aa1d2eb SKIFF_uboot
 b36f4815fcc40d66 SKIFF_user
 558e7a793bc2e2d6 SKIFF_user_foot
 1a904803b7847bc8 SKIFF_voice
-b843bd2769bc7e50 SKIFF_voice_2
-5a782441d3e78aa8 SKIFF_voice_2_uni
+7c0d5fd7e85c2801 SKIFF_voice_2
+06b751e442bfa84a SKIFF_voice_2_uni
 1808133aaa7f605c SKIFF_voice_glide
