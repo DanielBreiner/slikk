@@ -1,8 +1,8 @@
 # Skiff UI golden (tests/ui_render.c): FNV-1a 64 of every picture ui_render writes, then its name.
 # Rewritten by UI_GOLDEN_UPDATE=1 tests/run_tests.sh -- only for an intended change of the look.
-0cd83304fd69147b SKIFF_about
-0588e89c937420f9 SKIFF_about_credits
-ef697a498437c9df SKIFF_about_end
+2f7ad9cd8a17e769 SKIFF_about
+424fdef23145e0cb SKIFF_about_credits
+18d95b77105e1475 SKIFF_about_end
 53e3cbe9b0216a77 SKIFF_about_rec
 9a6bae3c653c525e SKIFF_arp
 bb59b91c18b1f250 SKIFF_arp_2
@@ -90,8 +90,8 @@ e6bf2b82313f2525 SKIFF_follow_fit
 d3c19871fe0c38a0 SKIFF_follow_off
 0c2daacfe85b56c3 SKIFF_follow_scale
 28cd9ed12e28424a SKIFF_follow_wait
-0126d3f5c0a19a69 SKIFF_free_take
-a53b853191f75725 SKIFF_free_take_turned
+9c87d899c5c44991 SKIFF_free_take
+61e4df38a97ffbad SKIFF_free_take_turned
 dbf46631a061ca16 SKIFF_fx
 970f500ffce6705d SKIFF_fx_delay
 e86925aa4fd1df10 SKIFF_fx_duck
@@ -176,7 +176,7 @@ bb9faa7855797e23 SKIFF_mod
 8418c50168f1cf89 SKIFF_mod_env
 6d8a29ba854ac6e8 SKIFF_mod_grid
 decd763cafea5143 SKIFF_momentary
-05ac9167bbf6cb59 SKIFF_motion
+e6d9007dafc393a7 SKIFF_motion
 ab41486f5f8d6b10 SKIFF_motion_card
 a84e7f8da1a42dcc SKIFF_motion_locks
 2ee8a718d3243dcc SKIFF_motion_off
@@ -228,8 +228,8 @@ bd5bc526386a506f SKIFF_roll_ties
 66f5f4bfe9390602 SKIFF_roll_wide
 e76300d51253d7f2 SKIFF_samples
 6b8c640bea32abc0 SKIFF_scl
-65889e04fd7dd5b3 SKIFF_shift_env
-6ba718ebc87213d4 SKIFF_shift_home
+6a9f1465b2fde349 SKIFF_shift_env
+39d148542608fe1e SKIFF_shift_home
 b6e163c418c6e131 SKIFF_shift_song
 378cf7509ff81ffd SKIFF_shift_step
 cfa472417eeb1094 SKIFF_six_edit
@@ -241,8 +241,8 @@ bb54b078d18fac41 SKIFF_six_mixer
 c612333fd1aa0e26 SKIFF_six_perform
 46095ecb80f03854 SKIFF_six_song
 15a06af609b92e2f SKIFF_slicer
-76b538b3bcfb98c4 SKIFF_slices_break
-8a2dbbadc7197d54 SKIFF_slices_nofile
+d9880dc6332f25e6 SKIFF_slices_break
+69efdbbcf315c7f6 SKIFF_slices_nofile
 71d07417c2560ab0 SKIFF_slices_usr
 217e0a5a368f3292 SKIFF_song
 2fb6650bf6f5fbf8 SKIFF_song_chain
@@ -285,7 +285,7 @@ cff7a2b702cfd206 SKIFF_step_tiles_bar2
 404dd8e6836c8dfe SKIFF_take_box
 2b268acf8081f0f0 SKIFF_take_partial
 c203f8094c2ae4a8 SKIFF_uboot
-6c279367bd8df3d6 SKIFF_undo_box
+704e9c2b12e9c8ce SKIFF_undo_box
 feb6de1cd16ac0dc SKIFF_user
 558e7a793bc2e2d6 SKIFF_user_foot
 1a904803b7847bc8 SKIFF_voice

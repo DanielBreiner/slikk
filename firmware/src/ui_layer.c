@@ -1430,7 +1430,7 @@ static void shift_map(smap_t *m)
                      g == GR_INS ? "MIX" :            /* ((2.5) INSERT 2's page before) */
                      g == GR_USER || g == GR_SLOTS ? "SLOT" : g == GR_BANK ? "PATTERN" : g == GR_EVENTS ? "ROW" :
                      g == GR_SONG ? "ENTRY" : sh ? sh->pj : g == GR_SLICES ? "SLICE" : SND;
-    static const smap_t ALL[9] = {{"BUTTONS", "PAGES", 0}, {"HOLD ONE", "ITS LAYER", 0}, {"HOLD SAVE", "UNDO", 0},
+    static const smap_t ALL[9] = {{"A BUTTON", "ITS PAGES", 0}, {"HOLD IT", "ITS LAYER", 0}, {"HOLD SAVE", "UNDO", 0},
                                   {"+ SAVE", "TAKE", 2}, {"+ REC", "REC SET", 2}, {"+ BUTTON", "LOCK", 2},
                                   {"+ PRESETS", "RANGE", 2}, {"+ OCT-", "COPY", 2}, {"+ OCT+", "PASTE", 2}};   /* ((2.0)
                                                      * NOTES, FEEL: the selection's, ui_input.c sel_shift, sel_copy) */
@@ -1444,7 +1444,8 @@ static void shift_map(smap_t *m)
         m[1] = (smap_t){"SELECT", sh ? "ROWS" : "PAGE", (uint8_t)(sh != 0)};
     m[2] = (smap_t){"ALGO", "TRACK", 0};
     m[3] = (smap_t){"KEYS", drum ? "DRUMS" : "NOTES", 0};
-    m[4] = !ui.home && act_cols() ? (smap_t){"OCT+", "DO IT", 1} : (smap_t){"OCT- +", "OCTAVE", 0};
+    m[4] = !ui.home && act_cols() ? (smap_t){"OCT+", "DO IT", 1} : (smap_t){"OCT- OCT+", "OCTAVE", 0};   /* ((the review's P9) the
+                                                     * cells in words: A BUTTON, HOLD IT, OCT- OCT+ */
     m[5] = (smap_t){"PLAY", song.playing ? "STOP" : "START", 0};   /* (what it would do now) */
     if (step_page(g) && !drum) {                     /* ((2.0) NOTES: the keys pick, with REC write) */
         m[3] = (smap_t){"KEYS", "PICK", 1};
