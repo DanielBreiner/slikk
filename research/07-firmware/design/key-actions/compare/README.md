@@ -1,48 +1,51 @@
 # Before and after: the keys as buttons
 
 Every screen that the recommended design changes, as a pair of real renders. **Left: the firmware today. Right: the
-recommended design (round 4, prototype KA 7).** The design and its reasons are in [../README.md](../README.md),
-section R4.
+recommended design (round 5, prototype KA 8).** The design and its reasons are in [../README.md](../README.md),
+section R5 (and R4 for the screens round 5 did not touch).
 
 PERFORM, NOTES and SLICES do not change: PERFORM's columns already follow the keys, and on NOTES and SLICES the keys
-play notes.
+play notes. REC SET does not change here either: it has its own design document.
 
 The SHIFT map is a draft here. It gets its own design round.
 
 ## NAME, user preset
 
-The letters use a phone keypad on three groups of three keys. The right end holds the cursor, 123, SPACE and DELETE.
+The whole panel is a phone keypad: 1..9 on three groups of three keys, then SPACE, the mode (ABC or 123) and DELETE
+as the bottom row. The key being tapped is lit, with its typed letter boxed. Only the cursor arrows sit at the side.
 
 ![NAME user, before and after](img/name-user.png)
 
 ## NAME, project, 123 mode
 
-One tap gives one digit, 1..9 on the keypad and 0 on F5.
+One tap gives one digit: 1..9 on the keypad, 0 on the bottom row. The mode key shows 123 lit.
 
 ![NAME project, before and after](img/name-project.png)
 
 ## EDIT SET
 
-The engines are listed under five keys; tap again to move down the list. INIT moves to G5, and the sound row stays.
+Each key is one button holding its engines; tap again to move down it. INIT SOUND (today's RESET) is its own red
+button on G5. The sound row stays.
 
 ![EDIT, before and after](img/edit.png)
 
 ## EDIT SET, an FM6 track
 
-FM6 is the current engine; WHEEL, the next in its list, is marked.
+FM6 is the current engine, and its button has the blue edge. WHEEL, the next tap, is in blue.
 
 ![EDIT FM6, before and after](img/edit-fm6.png)
 
 ## FX (held)
 
-The effects sit in octave rows with no key letters. The mutes move onto the black keys over them, with speaker, number
-and printed label.
+The effects sit in octave rows with no key letters. Each has a big icon high in the key and its name under it. The
+mutes are on the black keys over them, with speaker, number and printed label.
 
 ![FX, before and after](img/fx.png)
 
 ## GLO SET
 
-Each SOLO sits under its own MUTE, both numbered, with ALL, FILL and TAP after them.
+Each SOLO sits under its own MUTE, both numbered, with ALL, FILL and TAP after them. Every word is on one line, and
+every number or icon is centred in the same box above it.
 
 ![GLO, before and after](img/glo.png)
 
@@ -61,25 +64,21 @@ The same layout, with the step's locks on the cards.
 
 ## SEL SET
 
-One octave of note names sets the root, and the scale's notes are lit.
+The first octave sets the root by note name, with the scale's notes lit. The second octave picks the scale: six
+buttons, each holding a family of scales, tap again to move down it.
 
 ![SEL, before and after](img/sel.png)
 
-## REC SET
-
-Three keys sit over their value lists. CLEAR moves to G5, held.
-
-![REC, before and after](img/rec.png)
-
 ## SEQ TOOLS
 
-The tools sit in octave rows, with the printed labels over them.
+The tools sit in one octave row with their names under big icons. CLEAR is on G5 (DELETE) and SHIFT's arrows are on
+MONO and POLY, as on every other screen.
 
 ![SEQ TOOLS, before and after](img/seq.png)
 
 ## SEQ TOOLS, a DRUM track
 
-The lanes are on their black keys over the tools.
+The lanes are on their black keys. The lane tools fill the second octave, before the same right end.
 
 ![SEQ TOOLS drum, before and after](img/seq-drum.png)
 
