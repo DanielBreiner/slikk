@@ -1,5 +1,5 @@
 #!/bin/sh
-# The document's pictures from the renders in build/ka (tools/render.py 0 1 2 3 4, and 2 -- -DKA_GLO_MOVE=1, with
+# The document's pictures from the renders in build/ka (tools/render.py 0 1 2 3 4 5, and 2 -- -DKA_GLO_MOVE=1, with
 # patches/key-actions.patch applied). Run from the repository's root.
 set -e
 D=research/07-firmware/design/key-actions
@@ -27,3 +27,11 @@ $S $I/zoom-concepts.png --cols 4 k0/ppm:scene_layer_scl_active k3/ppm:scene_laye
    k3/ppm:scene_layer_rec_set
 $S $I/shift-concepts.png --cols 3 $PWD/build/screens/ppm:shift_analog_notes k0/ppm:shift_analog_notes k1/ppm:shift_analog_notes \
    k1/ppm:shift_analog_env k1/ppm:shift_drum_lanes k1/ppm:scene_shift_song
+# round 2, the one map (tools/render.py 5): today | round 1 | round 2
+$S $I/r2-name.png --cols 4 k0/ppm:scene_name_typing k2/ppm:scene_name_typing k5/ppm:scene_name_typing k5/ppm:scene_name_123
+$S $I/r2-drum.png --cols 3 k0/ppm:scene_drum k1/ppm:scene_drum k5/ppm:scene_drum
+$S $I/r2-fx.png --cols 3 k0/ppm:scene_perform_held k2/ppm:scene_perform_held k5/ppm:scene_perform_held
+$S $I/r2-glo.png --cols 3 k0/ppm:scene_layer_glo_active k2_ka_glo_move/ppm:scene_layer_glo_active k5/ppm:scene_layer_glo_active
+$S $I/r2-edit.png --cols 3 k0/ppm:scene_layer_edit_peek k5/ppm:scene_layer_edit_peek k5/ppm:scene_layer_edit_active
+$S $I/r2-shift.png --cols 4 $PWD/build/screens/ppm:shift_analog_notes k5/ppm:shift_analog_notes k5/ppm:scene_shift_song \
+   k5/ppm:shift_drum_lanes
