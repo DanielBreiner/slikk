@@ -9,16 +9,22 @@
  * project's (as loaded or last saved; none: "PROJECT A"), so SAVE, OCT+, OCT+ saves with the default name.
  * Writing needs the transport stopped (STOP TO SAVE; the screen stays).
  *
- * The keys type and never sound, record or send MIDI (seq.c keyboard_block: song.grid 2). Upper case, at most 12:
- *   white keys   ABC (letters): AB CD EF GH IJK LM NO PQ RS TU VW XYZ, then 123 456 789 0-. ; phone style: a tap
- *                types the group's first character, another tap of the same key within 0.8 s the next one
- *                (cycling); another key or 0.8 s without a tap keeps it and moves on.
- *                123 (digits and symbols): 1 2 3 4 5 6 7 8 9 0 - . _ / # + , one tap each.
- *   black keys   by name, in both octaves: F# cursor left, G# SPACE, A# cursor right, C# DELETE (the character
- *                before the cursor; held: repeats, as the arrows do), D# ABC / 123.
+ * The keys type and never sound, record or send MIDI (seq.c keyboard_block: song.grid 2). Upper case, at most 12.
+ * (design/key-actions, round 5) The keys are a phone's keypad: its 12 keys on F .. A# of two octaves, each group of
+ * six its black keys over its white ones, as the screen draws them and the hand meets them:
+ *   F#3 G#3 A#3 (OP1 OP2 OP3)   1 -._/#+   2 ABC   3 DEF
+ *   F3 G3 A3                    4 GHI      5 JKL   6 MNO
+ *   F#4 G#4 A#4 (OP6 PIT GLO)   7 PQRS     8 TUV   9 WXYZ
+ *   F4 G4 A4                    ABC / 123  SPACE   DELETE      (a phone's * 0 #)
+ *   ABC          a tap types the key's first character, another tap of the same key within 0.8 s the next one
+ *                (cycling); another key, POLY (it keeps the letter, the cursor past it) or 0.8 s without a tap keeps
+ *                it and moves on.
+ *   123          one tap, one digit: 1 .. 9 on the keypad, 0 on SPACE's key.
+ *   MONO POLY    the cursor left / right (C#5 D#5: the arrows on every map; held: they repeat, as DELETE does,
+ *                the character before the cursor). The other keys do nothing (silent).
  *   KNOB 1       the cursor; KNOB 2 the character at the cursor (SPACE A..Z 0..9 - . _ / # +; at the end: a new one).
- *   LEDs         every key that types or edits is lit; the key whose letters are being cycled breathes (U6, rule 6:
- *                never a blink).
+ *   LEDs         (ui_keys.c ka_leds) the keypad and the arrows at the mid level, the key whose letters are being
+ *                cycled breathes (the one to press next); the rest dark.
  * Spaces at either end are dropped when it is written; an empty name: USER the automatic one, PROJECT none. */
 enum { NK_NONE, NK_USER_SAVE, NK_USER_RENAME, NK_PROJ_SAVE, NK_PROJ_RENAME };
 #define NM_LEN 12u
@@ -26,16 +32,18 @@ enum { NK_NONE, NK_USER_SAVE, NK_USER_RENAME, NK_PROJ_SAVE, NK_PROJ_RENAME };
 #define NM_REP_MS 450u                                 /* a held arrow / DELETE repeats after this, */
 #define NM_RATE_MS 90u                                 /* .. every this */
 enum { NB_LEFT, NB_SPACE, NB_RIGHT, NB_DEL, NB_MODE, NB_NONE };
-static const char *const NM_ABC[16] = {"AB", "CD", "EF", "GH", "IJK", "LM", "NO", "PQ", "RS", "TU", "VW", "XYZ",
-                                       "123", "456", "789", "0-."};
-static const char NM_NUM[17] = "1234567890-._/#+";
+enum { NP_MODE = 9, NP_SPACE, NP_DEL, NP_N };          /* the keypad: 1 .. 9 (0 .. 8), then the phone's bottom row */
+static const uint8_t NP_KEY[NP_N] = {1, 3, 5, 0, 2, 4, 13, 15, 17, 12, 14, 16};   /* a phone key's key (F3 = 0) */
+#define NM_LEFT 20u                                    /* MONO, C#5 */
+#define NM_RIGHT 22u                                   /* POLY, D#5 */
+static const char *const NM_ABC[9] = {"-._/#+", "ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ"};
 static const char NM_SET[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._/#+";   /* KNOB 2 */
 static struct {
     uint8_t kind;                                      /* NK_*: NK_NONE = closed */
     uint8_t slot;
     uint8_t len, cur;                                  /* the name's length; the cursor 0..len */
-    uint8_t num;                                       /* the white keys: 0 ABC, 1 123 */
-    uint8_t key;                                       /* the white key (place + 1) of the letter being cycled, 0 none */
+    uint8_t num;                                       /* the keypad: 0 ABC, 1 123 */
+    uint8_t key;                                       /* the phone key (0 .. 8, + 1) of the letter being cycled, 0 none */
     uint8_t tap;                                       /* .. that letter's index in its group */
     uint8_t rep;                                       /* the key (+ 1) of a held arrow / DELETE, 0 none */
     uint32_t t, rep_t;                                 /* fm1_ms of the last tap; of the next repeat */
@@ -54,24 +62,26 @@ static void name_close(void)
 /* the keys: 2 = NAME's (silent), 1 = the DRUM grid, 0 = notes (seq.c keyboard_block reads song.grid) */
 static uint32_t keys_mode(void) { return name_on() ? 2u : (uint32_t)grid_on(); }
 
-static const char *nm_group(uint32_t p)                /* white key place p's characters */
+static const char *nm_group(uint32_t i)                /* phone key i's characters (1 .. 9, SPACE's in 123: 0) */
 {
     static char one[2];
-    if (!nm.num)
-        return NM_ABC[p & 15u];
-    one[0] = NM_NUM[p & 15u];
+    if (!nm.num && i < 9u)
+        return NM_ABC[i];
+    one[0] = i < 9u ? (char)('1' + i) : '0';
     return one;
 }
-static uint32_t nm_black(uint32_t k)                   /* black key k's function: by its name (F# .. D#) */
+static uint32_t nm_pkey(uint32_t k)                    /* key k's phone key, NP_N none */
 {
-    switch ((k + 5u) % 12u) {
-    case 6: return NB_LEFT;
-    case 8: return NB_SPACE;
-    case 10: return NB_RIGHT;
-    case 1: return NB_DEL;
-    case 3: return NB_MODE;
-    default: return NB_NONE;
-    }
+    uint32_t i;
+    for (i = 0; i < NP_N && NP_KEY[i] != k; i++)
+        ;
+    return i;
+}
+static uint32_t nm_fn(uint32_t k)                      /* key k's editing function, NB_NONE: it types, or nothing */
+{
+    uint32_t i = nm_pkey(k);
+    return k == NM_LEFT ? NB_LEFT : k == NM_RIGHT ? NB_RIGHT : i == NP_DEL ? NB_DEL : i == NP_MODE ? NB_MODE :
+           i == NP_SPACE && !nm.num ? NB_SPACE : NB_NONE;
 }
 
 static void name_open(uint32_t kind, uint32_t slot)
@@ -136,7 +146,7 @@ static int nm_insert(char c)                           /* at the cursor (it stay
     nm.s[++nm.len] = 0;
     return 1;
 }
-static void nm_white(uint32_t p)
+static void nm_type(uint32_t p)                         /* phone key p (1 .. 9; 123: and 0) */
 {
     const char *g = nm_group(p);
     uint32_t n = str_len(g);
@@ -246,14 +256,21 @@ static void name_input(uint32_t notes, uint32_t oct)
     if (nm.key && fm1_ms - nm.t >= NM_TAP_MS)          /* 0.8 s without a tap: the letter is kept */
         nm_commit();
     for (k = 0; k < 27u; k++) {
+        uint32_t f = nm_fn(k), p = nm_pkey(k);
         if (!((notes >> k) & 1u))
             continue;
-        if (!key_black(k)) {
-            nm_white(key_place(k));
+        if (p < 9u || (p == NP_SPACE && nm.num)) {
+            nm_type(p);
             continue;
         }
-        nm_do(nm_black(k));
-        if (nm_black(k) == NB_LEFT || nm_black(k) == NB_RIGHT || nm_black(k) == NB_DEL) {
+        if (f == NB_RIGHT && nm.key) {                 /* POLY while a letter cycles: it is kept, the cursor past it */
+            nm_commit();
+            continue;
+        }
+        if (f == NB_NONE)                              /* (a key with no job: nothing) */
+            continue;
+        nm_do(f);
+        if (f == NB_LEFT || f == NB_RIGHT || f == NB_DEL) {
             nm.rep = (uint8_t)(k + 1u);
             nm.rep_t = fm1_ms + NM_REP_MS;
         }
@@ -261,7 +278,7 @@ static void name_input(uint32_t notes, uint32_t oct)
     if (nm.rep && !((fm1_in.notes >> (nm.rep - 1u)) & 1u))
         nm.rep = 0;
     else if (nm.rep && (int32_t)(fm1_ms - nm.rep_t) >= 0) {
-        nm_do(nm_black(nm.rep - 1u));
+        nm_do(nm_fn(nm.rep - 1u));
         nm.rep_t = fm1_ms + NM_RATE_MS;
     }
     for (k = 0; k < 2u; k++)
@@ -274,27 +291,36 @@ static void name_input(uint32_t notes, uint32_t oct)
         name_close();                                  /* cancel: nothing written, back to the page */
 }
 
-/* the key LEDs: every key that does something lit, the key whose letters are cycling breathes (*br, as a layer's
- * keys: DESIGN.md rule 6, never a blink) */
-static uint32_t name_leds(uint32_t *br)
+/* the keys' map (ui_keys.c ka[]): the keypad and the arrows a job each (IDLE), the key whose letters are cycling ON */
+static void nm_map(void)
 {
-    uint32_t k, m = 0;
-    for (k = 0; k < 27u; k++) {
-        uint32_t cyc = !key_black(k) && nm.key == key_place(k) + 1u;
-        if (cyc && br)
-            *br |= 1u << k;
-        m |= (uint32_t)(key_black(k) ? nm_black(k) != NB_NONE : !cyc) << k;
-    }
-    return m;
+    uint32_t i;
+    ka_clear();
+    for (i = 0; i < NP_N; i++)
+        ka_set(NP_KEY[i], 0, ICON_NONE, nm.key == i + 1u ? KS_ON : KS_IDLE);
+    ka_set(NM_LEFT, 0, ICON_X_LEFT, KS_IDLE);
+    ka_set(NM_RIGHT, 0, ICON_X_RIGHT, KS_IDLE);
+}
+/* the key LEDs (ui_input.c key_leds): as the map; the key whose letters are cycling breathes (*br: the one to press
+ * next, never a blink) */
+static uint32_t name_leds(uint32_t *br, uint32_t *mid, uint32_t *glow)
+{
+    uint32_t lit, cyc = nm.key ? 1u << NP_KEY[nm.key - 1u] : 0u;
+    nm_map();
+    ka_leds(&lit, mid, glow);
+    if (br)
+        *br |= cyc;
+    return lit & ~cyc;
 }
 
 /* ----------------------------------------------------------- drawing --- */
 /* The header stays. The card band is the name field: a SURF card, "SAVE U07" / "NAME PROJECT A" and the length,
  * then 12 cells (M): the cursor an ACCENT box, the letter being cycled a THEME cell (INK), a space a DIM dot, an
- * empty name its placeholder in DIM. The panel: the cycling key's letters (the one typed THEME, the next ACCENT)
- * or a hint, and ABC / 123; the white keys as two rows of 8 pills (the left octave, then the right one; the
- * cycling key THEME); the black keys' functions as five KEY cells under their names. The footer: OCT+ / OCT-,
- * then the knobs and the keys */
+ * empty name its placeholder in DIM. The panel: the keypad, 4 rows of 3 as the keys lie (each group its black
+ * keys' row over its white keys' row, half a key to the right, the black keys' printed labels in their corner): ABC
+ * the letters (M), 123 the digits; the cycling key THEME, the letter typed now boxed, the next ACCENT; SPACE's
+ * bracket, the mode (both words, the one in use ACCENT), DELETE's tag. At the right the cursor's arrows over their
+ * labels, MONO POLY. The footer: OCT+ / OCT-, then the knobs and the keys */
 #define NM_CX(i) (12 + 18 * (int32_t)(i))              /* cell i: 18 x 22 at y 18 of the card */
 static void nm_title(char *b)
 {
@@ -348,55 +374,66 @@ static void nm_draw_field(void)
         cv_rrect(NM_CX(NM_LEN) + 1, 18, 3, 22, 1, T_ACCENT, T_SURF);
     cv_blit(0, Y_LABEL);
 }
+#define NM_KW 60                                       /* a keypad key: 60 x 29, 64 apart; a black row 16 px over */
+#define NM_KH 29
+static void nm_key(uint32_t i)                         /* phone key i, where it lies */
+{
+    static const int32_t RY[4] = {0, 31, 67, 98};      /* (the groups 6 px apart) */
+    uint32_t r = i < 9u ? i / 3u : 3u, c = i % 3u, blk = !(r & 1u);
+    int32_t x = 2 + 64 * (int32_t)c + (blk ? 16 : 0), y = RY[r], w = NM_KW, h = NM_KH;
+    int on = nm.key == i + 1u;
+    uint16_t f = on ? T_THEME : T_SURF, ink = on ? T_INK : T_TEXT;
+    cv_rrect(x, y, w, h, 3, f, T_BG);
+    if (blk)                                           /* the printed label: OP1 .. OP3, OP6 PIT GLO */
+        ka_micro(x + 8, y + 3, KA_PRINT[key_place(NP_KEY[i])], on ? T_INK : T_DIM);
+    if (i < 9u && !nm.num) {                           /* the letters, the one typed boxed, the next ACCENT */
+        const char *g = NM_ABC[i];
+        int32_t n = (int32_t)str_len(g), j, gw = 0, sp = 4, xx, ty = y + 11;
+        for (j = 0; j < n; j++) {
+            char ch[2] = {g[j], 0};
+            gw += text_w(&AF_M, ch);
+        }
+        if (gw + sp * (n - 1) > w - 8)                 /* (six marks: closer) */
+            sp = (w - 8 - gw) / (n - 1);
+        gw += sp * (n - 1);
+        xx = x + (w - gw) / 2;
+        for (j = 0; j < n; j++) {
+            char ch[2] = {g[j], 0};
+            int32_t cw = text_w(&AF_M, ch);
+            uint16_t ci = ink, cb = f;
+            if (on && j == (int32_t)nm.tap) {
+                cv_rrect(xx - 2, ty - 3, cw + 4, AF_M_CAP_H + 6, 1, T_INK, f);
+                ci = T_THEME, cb = T_INK;
+            } else if (on && j == ((int32_t)nm.tap + 1) % n) {
+                ci = T_ACCENT;
+            }
+            cv_text_on(xx, ty - AF_M_CAP_Y, &AF_M, ch, ci, cb);
+            xx += cw + sp;
+        }
+    } else if (i < 9u || (i == NP_SPACE && nm.num)) {  /* 123: the digit */
+        cv_text_in(x, y + CAP_IN(M, h), w, &AF_M, nm_group(i), ink, f);
+    } else if (i == NP_SPACE) {
+        ka_glyph(x + (w - 11) / 2, y + (h - 9) / 2, KA_IC_SPACE, ink);
+    } else if (i == NP_MODE) {                         /* both words, the one in use ACCENT */
+        int32_t wa = text_w(&AF_S, "ABC"), x0 = x + (w - 2 * wa - 9) / 2, ty = y + CAP_IN(S, h);
+        cv_text_on(x0, ty, &AF_S, "ABC", nm.num ? T_DIM : T_ACCENT, f);
+        cv_text_on(x0 + wa + 9, ty, &AF_S, "123", nm.num ? T_ACCENT : T_DIM, f);
+    } else {
+        ka_glyph(x + (w - 12) / 2, y + (h - 9) / 2, KA_IC_BKSP, ink);
+    }
+}
 static void nm_draw_panel(void)
 {
-    static const char *const FN[5] = {"F#", "G#", "A#", "C#", "D#"};
     uint32_t i;
-    uint16_t gd = T_BG, kf = T_SURF;                   /* ((Skiff) the keys SURF tiles on the ground, no panel) */
     cv_begin(240, NM_PANEL_H, T_BG);
-    cv_bg = gd;
-    if (nm.key) {                                      /* the cycling key's characters: typed THEME, next ACCENT */
-        const char *g = nm_group(nm.key - 1u);
-        uint32_t n = str_len(g);
-        for (i = 0; i < n; i++) {
-            int32_t x = 10 + 26 * (int32_t)i;
-            char c[2] = {g[i], 0};
-            int typed = i == nm.tap, next = i == (nm.tap + 1u) % n;
-            uint16_t f = typed ? T_THEME : kf;
-            cv_rrect(x, 4, 22, 22, 4, f, gd);
-            GFX_HOOK_ALIGN(x, 4, x + 22, 26, AL_HV, "name cycling letter in its cell");
-            cv_text_in(x, 4 + CAP_IN(M, 22), 22, &AF_M, c, typed ? T_INK : next ? T_ACCENT : T_TEXT, f);
-        }
-        cv_text_on(14 + 26 * (int32_t)n, 8, &AF_S, "TAP AGAIN: NEXT", T_MID, gd);
-    } else {
-        cv_text_on(10, 8, &AF_S, nm.num ? "ONE TAP, ONE CHARACTER" : "TAP AGAIN: NEXT LETTER", T_MID, gd);
-    }
-    cv_text_r(230, 8, &AF_S, nm.num ? "123" : "ABC", T_THEME, gd);
-    GFX_HOOK_ALIGN(3, 0, 237, 0, AL_H | AL_CELLS | AL_N(8), "name keys' row in the panel");
-    for (i = 0; i < 16u; i++) {                        /* the white keys: the left octave, then the right one */
-        int32_t x = 9 + 28 * (int32_t)(i % 8u), y = i < 8u ? 31 : 54;   /* (x 9 .. 231: centred) */
-        int act = nm.key == i + 1u;
-        uint16_t f = act ? T_THEME : kf;
-        const char *gr = nm_group(i);
-        cv_rrect(x, y, 26, 20, 4, f, gd);
-        GFX_HOOK_ALIGN(x, y, x + 26, y + 20, AL_HV, "name white key letters centred");
-        cv_text_in(x, y + CAP_IN(S, 20), 26, &AF_S, gr, act ? T_INK : T_TEXT, f);
-    }
-    for (i = 0; i < 5u; i++) {                         /* the black keys, by name */
-        int32_t x = 9 + 45 * (int32_t)i, y = 80;
-        if (!i)
-            GFX_HOOK_ALIGN(3, 0, 237, 0, AL_H | AL_CELLS | AL_N(5), "name keys' row in the panel");
-        cv_rrect(x, y, 42, 36, 4, T_KEY, gd);
-        GFX_HOOK_ALIGN(0, y, 0, y + 36, AL_V | AL_N(2), "name black key name + use centred up/down");
-        GFX_HOOK_ALIGN(x, 0, x + 42, 0, AL_H | AL_PASS, "name black key name / use centred across");
-        cv_text_in(x, y + 2, 42, &AF_S, FN[i], T_INK, T_KEY);
-        GFX_HOOK_ALIGN(x, 0, x + 42, 0, AL_H | AL_PASS, "name black key name / use centred across");
-        if (i == NB_LEFT || i == NB_RIGHT)
-            cv_icon_in(x, y + 20, 42, 0, 12, i == NB_LEFT ? ICON_X_LEFT : ICON_X_RIGHT, T_INK, T_KEY);
-        else
-            cv_text_in(x, y + 18, 42, &AF_S, i == NB_SPACE ? "SPACE" : i == NB_DEL ? "DEL" : nm.num ? "ABC" : "123",
-                      T_INK, T_KEY);
-    }
+    cv_bg = T_BG;
+    for (i = 0; i < NP_N; i++)
+        nm_key(i);
+    nm_map();                                          /* the cursor's arrows: MONO POLY, at the right */
+    ka_micro(224, 1, "MONO", T_MID);
+    ka_cell(211, 8, 27, 22, NM_LEFT);
+    ka_micro(224, 34, "POLY", T_MID);
+    ka_cell(211, 41, 27, 22, NM_RIGHT);
     cv_blit(0, NM_PANEL_Y);
 }
 static void nm_draw_foot(void)
