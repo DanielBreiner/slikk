@@ -424,7 +424,7 @@ static void draw_confirm_blocks(void)
     static const char *const VERB[CF_COUNT] = {     /* by ui.confirm (ui.c CF_*) */
         [CF_CLEAR_SEQ] = "CLEAR", [CF_OVR_PROJ] = "OVERWRITE", [CF_OVR_USER] = "OVERWRITE",
         [CF_INIT_SOUND] = "INITIALIZE",
-        [CF_CLEAR_MOTION] = "CLEAR", [CF_ERASE_USER] = "ERASE",
+        [CF_CLEAR_MOTION] = "CLEAR", [CF_ERASE_USER] = "DELETE",   /* ((the review's P10) as a project's */
         [CF_ERASE_BANK] = "CLEAR", [CF_CLEAR_ENTRY] = "CLEAR", [CF_LOAD_PROJ] = "LOAD",
         [CF_STORE_SCENE] = "OVERWRITE", [CF_RESET_SET] = "RESET",
         [CF_ERASE_PROJ] = "DELETE", [CF_NEW_PROJ] = "NEW", [CF_EMPTY_BANK] = "EMPTY", [CF_CLEAR_UNUSED] = "CLEAR",

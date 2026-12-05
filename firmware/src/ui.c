@@ -2626,7 +2626,7 @@ static uint32_t proj_k3(void)
 }
 static const char *act_name(uint32_t c)          /* column c's action (the footer hint) */
 {
-    static const char *const UP_GO[3] = {"LOAD", "ERASE", "SAVE"};
+    static const char *const UP_GO[3] = {"LOAD", "DELETE", "SAVE"};   /* ((the review's P10) DELETE, as a project's */
     uint32_t id = cur_page()->id[c & 3u];
     if (cur_page()->graph == GR_EVENTS) return ui.ev_top ? "CLEAR" : ev_act_name();
     if (cur_page()->graph == GR_SONG) return song_act_name();

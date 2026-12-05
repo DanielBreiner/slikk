@@ -513,7 +513,7 @@ static void up_ui_named(uint32_t op, uint32_t k, const char *name)   /* 0 load, 
         return;
     }
     if (op && (song.playing || transport_req == 1u)) {    /* (up_put refuses too) */
-        ui_no(op == 1u ? "STOP TO ERASE" : op == 3u ? "STOP TO RENAME" : "STOP TO SAVE", "");
+        ui_no(op == 1u ? "STOP TO DELETE" : op == 3u ? "STOP TO RENAME" : "STOP TO SAVE", "");
         return;
     }
     if (op == 0u) {
@@ -523,11 +523,11 @@ static void up_ui_named(uint32_t op, uint32_t k, const char *name)   /* 0 load, 
     }
     rc = op == 1u ? up_put(k, 0) : op == 3u ? up_rename(k, name) : up_store(k, name);
     if (rc == 3)
-        ui_warn(op == 1u ? "ERASED" : op == 3u ? "RENAMED" : "SAVED", "UNTIL POWER OFF");
+        ui_warn(op == 1u ? "DELETED" : op == 3u ? "RENAMED" : "SAVED", "UNTIL POWER OFF");
     else if (rc)
-        ui_no(op == 1u ? "ERASE ERROR" : "SAVE ERROR", "");
+        ui_no(op == 1u ? "DELETE ERROR" : "SAVE ERROR", "");
     else
-        ui_say(op == 1u ? "ERASED " : op == 3u ? "RENAMED " : "SAVED ", l);
+        ui_say(op == 1u ? "DELETED " : op == 3u ? "RENAMED " : "SAVED ", l);
     ui.force = 1;
 }
 static void up_ui(uint32_t op, uint32_t k) { up_ui_named(op, k, 0); }

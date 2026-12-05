@@ -282,7 +282,7 @@ static void turn(uint32_t role, int32_t s)
     host_ticks += 200000u;                        /* (no knob acceleration between the turns) */
 }
 static void stop_transport(void) { transport_req = 0; song.playing = 0; }
-static void user_rename(void) { turn(EN_K3, 2); press(B_OCTUP); }      /* (U2) USER: KNOB 3 past ERASE, NAME */
+static void user_rename(void) { turn(EN_K3, 2); press(B_OCTUP); }      /* (U2) USER: KNOB 3 past DELETE, NAME */
 static void proj_rename(void) { turn(EN_K2, 2); press(B_OCTUP); }      /* (U2) PROJECT: KNOB 2 past DELETE (1.2.1), NAME */
 static void song_pick_clear(void)                  /* (U2) SONG: KNOB 2 to CLEAR ((2.0, #30) its end but SOUND and NO */
 {                                                  /* SOUND), OCT+ */
@@ -894,9 +894,9 @@ static int test_save(void)
     }
     song.playing = 1;
     ui.msg_t = 0;
-    turn(EN_K3, 1);                               /* ERASE */
+    turn(EN_K3, 1);                               /* DELETE */
     press(B_OCTUP);
-    bad += check("USER ERASE while playing: STOP TO ERASE (U4)", msg_is("STOP TO ERASE") && up_used(4));
+    bad += check("USER DELETE while playing: STOP TO DELETE (U4)", msg_is("STOP TO DELETE") && up_used(4));
     stop_transport();
     return bad;
 }
@@ -3867,22 +3867,22 @@ static int test_bughunt_ui(void)
         bad += check("  the beat counter runs (a bar of blocks wraps the beat of the bar)", beat_n < 4u && beat_pos < b);
         trk[2].p[P_AMODE] = 0; trk[2].nheld = 0;
     }
-    /* 3: USER ERASE asks first (ERASE U02?): OCT- keeps the preset, OCT+ erases it */
+    /* 3: USER DELETE asks first (DELETE U02?): OCT- keeps the preset, OCT+ erases it */
     ui_power_on();
     go_page(GR_USER); ui.uslot = 1;
     up_ui(2, 1);
-    turn(EN_K1 + 2, 1);                                 /* KNOB 3: ERASE picked */
+    turn(EN_K1 + 2, 1);                                 /* KNOB 3: DELETE picked */
     press(B_OCTUP);
     ok = ui.confirm == CF_ERASE_USER && ui.confirm_trk == 1u && up_used(1);
     {
         char a[24], b[24];
         confirm_text(a, b);
-        ok &= str_eq(a, "ERASE U02?") && b[0];
+        ok &= str_eq(a, "DELETE U02?") && b[0];
     }
     press(B_OCTDN);
     ok &= !ui.confirm && up_used(1);
     turn(EN_K1 + 2, 1); press(B_OCTUP); press(B_OCTUP);
-    bad += check("USER ERASE: the ERASE U02? dialog; OCT- keeps the preset, OCT+ erases it",
+    bad += check("USER DELETE: the DELETE U02? dialog; OCT- keeps the preset, OCT+ deletes it",
                  ok && !ui.confirm && !up_used(1));
     turn(EN_K1 + 2, 1); press(B_OCTUP);
     bad += check("  an empty slot: no dialog, EMPTY SLOT", !ui.confirm && msg_is("EMPTY SLOT"));
@@ -8346,7 +8346,7 @@ static int test_u4(void)
     static const char *const M[] = {"SAVE > PATTERNS: CLEAR", "AUTOMATION: DELETE ONE", "GLO + SELECT: TEMPO",
         "UNDO NEEDS PATTERN 07", "DISARM REC FOR A TAKE", "PLAY ONE LOOP FIRST", "NOTHING BEFORE TO JOIN", "STOP TO RENAME",
         "TAP: CLOCK IS EXTERNAL", "RESTART: CLOCK EXTERNAL", "SLICES NOW MANUAL", "PICK A USR SAMPLE FIRST",
-        "SAVED UNTIL POWER OFF", "RENAMED UNTIL POWER OFF", "ERASED UNTIL POWER OFF", "STORAGE ERROR", "KEYS RECORD LANES",
+        "SAVED UNTIL POWER OFF", "RENAMED UNTIL POWER OFF", "DELETED UNTIL POWER OFF", "STORAGE ERROR", "KEYS RECORD LANES",
         "HOLD [GLO]: SHORTCUTS", "HOLD [EDIT]: SHORTCUTS", "SOUND INITIALIZED", "PATTERN 06 CLEARED", "UNDONE: SEQUENCE",
         "SESSION NOT RESTORED", "IT STOPPED BEFORE", "HOLD [SAVE]: UNDO", "PICK WITH A KNOB FIRST", "ONE LAYER AT A TIME",
         "TAP 2 MORE", "SETTINGS RESET", "WAITING FOR USB CLOCK", "WAITING FOR TRS CLOCK", "MENU > MIDI > CLOCK"};
@@ -8668,18 +8668,18 @@ static int test_u2c(void)
     up_ui(2, 0);
     go_page(GR_USER); ui.uslot = 0; frame();
     turn(EN_K3, 1);
-    ok = act_col() == 3u && str_eq(act_name(2), "ERASE");
+    ok = act_col() == 3u && str_eq(act_name(2), "DELETE");
     turn(EN_K3, 1);
     ok &= act_col() == 3u && str_eq(act_name(2), "NAME");
     turn(EN_K3, 1);
     ok &= str_eq(act_name(2), "NAME");                  /* (its end) */
     turn(EN_K3, -1);
-    ok &= act_col() == 3u && str_eq(act_name(2), "ERASE");
+    ok &= act_col() == 3u && str_eq(act_name(2), "DELETE");
     turn(EN_K3, -1);
     ok &= !act_col();
     turn(EN_K3, 2); turn(EN_K4, 1);                     /* another card: NAME goes */
     ok &= act_col() == 4u && !ui.act2;
-    bad += check("U2c: USER KNOB 3: ERASE, one further NAME, back: ERASE, none; KNOB 4 drops it", ok);
+    bad += check("U2c: USER KNOB 3: DELETE, one further NAME, back: DELETE, none; KNOB 4 drops it", ok);
     song.playing = 1;
     user_rename();
     bad += check("U2c: NAME while playing: STOP TO RENAME", !name_on() && msg_is("STOP TO RENAME"));

@@ -952,7 +952,7 @@ static void draw_columns(void)
         up_slot_label(val, ui.uslot);
         draw_column(0, "SLOT", val, "", VR_LIVE, (int32_t)ui.uslot * 1000 / (int32_t)(UP_SLOTS - 1u), ICON_AUTO);
         draw_act_column(1, "LOAD", used ? VR_THEME : VR_DIM, ICON_AUTO);
-        draw_act_column(2, ui.act == 3u && ui.act2 ? "NAME" : "ERASE", used ? VR_THEME : VR_DIM, ICON_AUTO);   /* ((Skiff U2)
+        draw_act_column(2, ui.act == 3u && ui.act2 ? "NAME" : "DELETE", used ? VR_THEME : VR_DIM, ICON_AUTO);   /* ((Skiff U2)
                                                        * one step further: NAME) */
         draw_act_column(3, "SAVE", VR_THEME, ICON_AUTO);
         return;
@@ -1296,7 +1296,7 @@ static void confirm_text(char *a, char *b)
         up_name(k, b);                               /* the sound stored there */
         break;
     case CF_ERASE_USER:
-        str_cpy(a, "ERASE ", 24);
+        str_cpy(a, "DELETE ", 24);                      /* ((the review's P10) as a project's */
         up_slot_label(a + str_len(a), k);
         str_cpy(a + str_len(a), "?", 2);
         up_name(k, b);
