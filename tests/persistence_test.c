@@ -28,17 +28,10 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 #include "../firmware/src/menu_items.c"
 static void panel_setup(void) {}
 
-#if BOARD_SMK37                                 /* (-DBOARD_SMK37=1: the SMK-37 Pro's layout, storage.c, fm1_flash_map.h) */
-#define T_AS 0xA9000u                           /* the autosave's pair */
-#define T_FM6_A 0xAB000u                        /* the FM6 patches' pair (OBJ_FM6BANK / OBJ_UPFM6) */
-#define T_FM6_B 0xAC000u
-#define T_POOL(off) ((off) >= FL_BANK_LO && (off) < FL_BANK_HI)
-#else
 #define T_AS 0xE5000u
 #define T_FM6_A 0x9F000u
 #define T_FM6_B 0xFE000u
 #define T_POOL(off) (((off) >= 0xE7000u && (off) < 0xE9000u) || ((off) >= 0xEA000u && (off) < 0xFC000u))
-#endif
 static uint8_t nor[0x100000], flash_ok = 1;
 static int erase_error, fail_after = -1;
 static uint32_t erases, as_erases, pool_erases;  /* (as_erases: the autosave's two sectors, 0xE5000 / 0xE6000; pool_erases:
@@ -632,7 +625,7 @@ static void boot_settings(void)
 }
 
 /* (2.5) every FM-1 on 2 CORES once (ui.c cpu2_move, unit_g_boot): 2.2's 1 CORE boots on 2 CORES and is saved so; set
- * back to 1 CORE it stays there; RESET SETTINGS gives 2 CORES. The SMK-37's build (CPU2_DEFAULT 0): 1 CORE throughout */
+ * back to 1 CORE it stays there; RESET SETTINGS gives 2 CORES */
 static int cpu2_once_test(void)
 {
     int bad = 0, ok;
@@ -647,15 +640,14 @@ static int cpu2_once_test(void)
     ok = CPU2_SET == CPU2_DEFAULT && CLK320_SET == CPU2_DEFAULT && ui_set_rev == (CPU2_DEFAULT ? 4u : 2u);
     e0 = erases;
     boot_settings();
-    bad += check("(2.5) 2.2's 1 CORE: the FM-1's first boot moves it to 2 CORES ((2.7.1) at 320 MHZ), saved, once (the "
-                 "SMK-37 stays)", ok && CPU2_SET == CPU2_DEFAULT && CLK320_SET == CPU2_DEFAULT && erases == e0);
+    bad += check("(2.5) 2.2's 1 CORE: the FM-1's first boot moves it to 2 CORES ((2.7.1) at 320 MHZ), saved, once", ok && CPU2_SET == CPU2_DEFAULT && CLK320_SET == CPU2_DEFAULT && erases == e0);
     menu_put(MI_CPU, 0);
     settings_save();
     e0 = erases;
     boot_settings();
     bad += check("  .. set back to 1 CORE, it stays so at the next power-on", !CPU2_SET && erases == e0);
     settings_reset();
-    bad += check("  .. RESET SETTINGS: 2 CORES at 320 MHZ on the FM-1, 1 CORE at 360 on the SMK-37",
+    bad += check("  .. RESET SETTINGS: 2 CORES at 320 MHZ",
                  CPU2_SET == CPU2_DEFAULT && CLK320_SET == CPU2_DEFAULT);
     return bad;
 }
@@ -665,7 +657,7 @@ static int other_fw_test(void)
     static const uint8_t REC[3][11] = {          /* [15][18..28]: Felucca 1.6, JIANT 0.9.10, Skiff's own */
         {1u << 3, 0, 0, 0, 0, 1u << 3, 0x01, 1, 1, 0, 0x80},
         {0, 1, 3, 1, 2, 0x4A, 1, 2, 1, 0, 0},
-        {1, 1, (uint8_t)-4, 3, 1, 2, 0xA5, 1, 3, 0, 0x80},   /* (CLOCK USB: the SMK has no TRS clock) */
+        {1, 1, (uint8_t)-4, 3, 1, 2, 0xA5, 1, 3, 0, 0x80},   /* (CLOCK USB) */
     };
     int bad = 0, i;
     for (i = 0; i < 4; i++) {                    /* (i 3: (2.0) Skiff's own as 2.0 saves them, SKS1) */
@@ -744,16 +736,6 @@ int main(void)
                       ed_ui_set(bold, sizeof bold) == 2 && ed_ui_set(pal, sizeof pal) == 2 && !persist_pending &&
                       !settings.palette && persist_saved.palette == UI_THEME_TAG);
     }
-#if BOARD_SMK37
-    {   /* (SMK-37 Pro: no LEDS row, so the editor's id 4 is unknown there; the MENU_SET path below is the FM-1's) */
-        const uint8_t leds_off[] = {4, 0, 64};
-        reset();
-        settings_init();
-        ed_repn = 0; ed_menu_handle(ED_MENU_SET, leds_off, 3);
-        bad += check("SMK-37: MENU_SET of LEDS: rc 1 (no such row), nothing changed, no erase",
-                     ed_rep[0] == 1 && settings_leds != LEDS_OFF && !persist_pending && !erases);
-    }
-#else
     {   /* MENU_SET (editor_menu.c): the same settings record, the same deferral, retry and idempotence */
         const uint8_t leds_off[] = {4, 0, 64}, accel_on[] = {6, 1, 64}, hold_06[] = {5, 3, 64}, eq_bass[] = {9, 2, 64};
         sks_t q;
@@ -794,7 +776,6 @@ int main(void)
         bad += check("... and retried by the settings path", !persist_pending && leds_from_stored(persist_saved.zoom) == LEDS_INV);
         settings_hold = HOLD_DEF; settings_leds = LEDS_DIM;
     }
-#endif
     reset();
     settings.lowcut = 2;
     settings.zoom = 1;

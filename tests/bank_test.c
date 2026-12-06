@@ -12,9 +12,6 @@
  *   kept; cancelled, replaced, at once when stopped first, never over a project loaded; a switch only with room to
  *   keep what goes out. Scenes.
  * The SAVE > PATTERNS page: tests/ui_test.c test_bank. Built and run by tests/run_tests.sh. */
-#ifndef BOARD_SMK37
-#define BOARD_SMK37 0                                   /* -DBOARD_SMK37=1: the pool on the SMK-37 Pro layout */
-#endif
 #define main hostsim_main
 #include "hostsim.c"
 #undef main
@@ -176,21 +173,15 @@ static int layout(void)
     uint32_t i, o, c;
     for (i = 0; i < BK_NSECT; i++) {
         uint32_t s = bk_sector(i);
-#if BOARD_SMK37                                  /* (-DBOARD_SMK37=1: the SMK-37 Pro's USRFLASH, fm1_flash_map.h) */
-        ok &= s >= FL_BANK_LO && s + 0x1000u <= FL_BANK_HI && FL_GUARD(s, 0x1000u) &&
-              (s >= SMP_USER_BASE + SMP_USER_FLASH_SLOTS * SMP_USER_SIZE || s + 0x1000u <= SMP_USER_BASE);
-#else
         ok &= (s >= 0xE7000u && s + 0x1000u <= 0xE9000u) || (s >= 0xEA000u && s + 0x1000u <= 0xFC000u);
-#endif
         for (o = 0; o < OBJ_COUNT; o++)           /* apart from every storage.c object's sectors */
             for (c = 0; c < 2u; c++)
                 ok &= st_sector(o, c) != s;
-        ok &= s != 0xE9000u || BOARD_SMK37;
+        ok &= s != 0xE9000u;
         for (o = 0; o < i; o++)
             ok &= bk_sector(o) != s;
     }
-    bad += check(BOARD_SMK37 ? "20 sectors (SMK-37 Pro): USRFLASH after the user slot, nor any other object's" :
-                 "20 sectors: the VM area's last two, the package's USR region; not BTIF, nor any other object's", ok);
+    bad += check("20 sectors: the VM area's last two, the package's USR region; not BTIF, nor any other object's", ok);
     bad += check("a pattern 888 bytes (steps, NUDGE, timing, 64 motion records), 4 a sector, 16 chunks + 4 spare",
                  BK_REC == 888u && BK_LEN <= 3840u && BK_CHUNKS == 16u && BK_NSECT == 20u);
     return bad;

@@ -515,7 +515,7 @@ static void seq_trn_test(void)
 }
 
 /* (2.1, #74) QNT SOLO: the white keys as WHITE; the black keys walk the same scale, five an octave, C#4 the root
- * (SOLO_OCT octaves up). Over both boards' keys: the FM-1's F3..G5 (0..26) and the SMK-37's C3..C6 (kb_semi: -5..31) */
+ * (SOLO_OCT octaves up). Over the FM-1's F3..G5 (0..26) and beyond them (-5..31) */
 static void solo_test(void)
 {
     /* the black keys C#3 .. A#5 (from F3) and their notes with ROOT C, before TRN and the octave: C major (7 notes) and

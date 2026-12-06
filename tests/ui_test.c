@@ -2138,7 +2138,7 @@ static int test_presets_knob(void)
     turn(EN_PRESET, -5);
     mode_ok &= song.g[G_DMODE] == DM_MONO;
     {
-        char kb[32];                                 /* (its corner's key, the FM-1's name: the SMK-37's says K4) */
+        char kb[32];                                 /* (its corner's key, by the FM-1's name) */
         kh_plain(kb, sizeof kb, KC_PRESETS, "MODE");
         mode_ok &= str_eq(kb, "PRESETS: MODE");
     }
@@ -8535,7 +8535,7 @@ static int test_u4(void)
     ok &= !ui.menu && ui.confirm == CF_RESET_SET;
     press(B_OCTUP);
     bad += check("U4 A3: HINTS OFF hides the layer's first-tap hint; RESET SETTINGS asks, then the MENU's defaults (TUNE 0, LEDS DIM HI, HINTS ON, "
-                 "(2.7.1) CPU CLOCK 320 MHZ, 360 on the SMK-37)",
+                 "(2.7.1) CPU CLOCK 320 MHZ)",
                  ok && !ui_hints_off && song.g[G_TUNE] == 0 && settings_leds == LEDS_DIM && CLK320_SET == CPU2_DEFAULT &&
                  msg_is("SETTINGS RESET"));
     ui_power_on();

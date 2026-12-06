@@ -4,9 +4,7 @@
  * the SysEx protocol (pack7, cmd 0x30 reads, 0xE0000000 -> "success") and a
  * simulated NOR plays the flash.
  *   cc -o ota_test tests/ota_test.c && ./ota_test FILE.fwsc
- * SMK-37 (-DBOARD_SMK37=1): `./ota_test M-VAVE.fwsc official` takes M-VAVE's own package (its 36 interleave blocks):
- * the app stages its own loader (SMK_LDR, made here) in place of the package's, under the stock record name.
- * ((2.0.2, #64) FM-1: `./ota_test FM-1.fwsc official`, M-VAVE's V15 or V16: their loader staged as it is, after the
+ * ((2.0.2, #64) `./ota_test FM-1.fwsc official`, M-VAVE's V15 or V16: their loader staged as it is, after the
  * head check.)
  */
 #include <stdint.h>
@@ -14,37 +12,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if BOARD_SMK37                          /* -DBOARD_SMK37=1: the SMK-37 Pro build of ota.c */
-#if T_MODEL == 1                         /* -DT_MODEL=1 / 2 / 3: the MODEL=elite / mke / starry build */
-#define SMK_MODEL "SMK-37 Elite"
-#elif T_MODEL == 2
-#define SMK_MODEL "MKE-P37"
-#elif T_MODEL == 3
-#define SMK_MODEL "STARRYKEY-37 PLAY"
-#else
-#define SMK_MODEL "SMK-37 Pro"
-#endif
-#define FELUCCA_ID SMK_MODEL "_900"
-#define T_AREA 0xBB000u
-#define T_FL_LEN "0x9D000"               /* flash.bin: this board's [0, app area end) */
-#define T_FL_OTHER 0x93000u              /* the other board's (the FM-1's) */
-#define T_FL_OTHER_NAME "0x93000"
-#define T_PARM_ID "ota-" SMK_MODEL "_016"
-#define T_SMK 1
-#define OTA_LDR_HOST 1                   /* ota.c: SMK_LDR from here, not build/gen's (made by make_own_ldr) */
-static uint8_t SMK_LDR[0x1F00];
-static uint32_t smk_ldr_len;
-#define SMK_LDR_LEN smk_ldr_len
-#else
 #define FELUCCA_ID "FM-1_900"
 #define T_AREA 0xE0000u
 #define T_PARM_ID "ota-FM-1_015"
 #define T_FL_LEN "0x93000"
-#define T_FL_OTHER 0x9D000u              /* an SMK-37 Pro package's */
+#define T_FL_OTHER 0x9D000u              /* another board's package (an SMK-37's) */
 #define T_FL_OTHER_NAME "0x9D000"
 #define T_FL_V16 0xA9000u                /* ((2.0.2, #64) M-VAVE's V16's: with the official loader only) */
-#define T_SMK 0
-#endif
 #define T_AREA_HI (T_AREA + 0x5000u)
 #define FELUCCA_OTA_DRYRUN 0
 
@@ -131,11 +105,8 @@ static int ota_frame_get(const uint8_t **p, uint32_t *n)
 static void ota_frame_done(void) { rx_full = 0; }
 static uint32_t ota_now_ms(void) { return now_ms; }
 static void ota_idle(void) { now_ms += 1; }
-#if T_SMK
-#define T_POOL(off, n) 0
-#else                                    /* (Skiff) the way back to V15: the pattern pool, 0xE7000..0xE8FFF + 0xEA000..0xFBFFF */
+/* (Skiff) the way back to V15: the pattern pool, 0xE7000..0xE8FFF + 0xEA000..0xFBFFF */
 #define T_POOL(off, n) (((off) >= 0xE7000u && (off) + (n) <= 0xE9000u) || ((off) >= 0xEA000u && (off) + (n) <= 0xFC000u))
-#endif
 static uint32_t pool_erases;
 static int ota_erase(uint32_t off)
 {
@@ -203,27 +174,6 @@ static int check(const char *what, int ok)
     return ok ? 0 : 1;
 }
 
-#if BOARD_SMK37
-static void make_own_ldr(void)           /* a loader as build.py wraps one: outer head (CRC, 0x20, length, 0x41), body */
-{
-    uint32_t len = 7000u, i;
-    memset(SMK_LDR, 0, 0x20);
-    for (i = 0; i < len; i++)
-        SMK_LDR[0x20 + i] = (uint8_t)(i * 37u + 11u);
-    ota_wr16(SMK_LDR + 2, ota_crc16(SMK_LDR + 0x20, len, 0));
-    ota_wr32(SMK_LDR + 4, 0x20u);
-    ota_wr32(SMK_LDR + 8, len);
-    SMK_LDR[12] = 0x41;
-    ota_wr16(SMK_LDR, ota_crc16(SMK_LDR + 2, 30, 0));
-    smk_ldr_len = len + 0x20u;
-}
-#define T_EMB ota_emb
-#else
-#define T_EMB 0
-#define SMK_LDR ((uint8_t *)0)
-#define smk_ldr_len 0u
-#endif
-
 static int area_erased(void)
 {
     uint32_t i;
@@ -281,9 +231,6 @@ int main(int argc, char **argv)
     uint32_t usr_reads, full_reqs;
     size_t blocks = 20;
     if (argc < 2) { printf("usage: ota_test FILE.fwsc [official]\n"); return 2; }
-#if BOARD_SMK37
-    make_own_ldr();
-#endif
     f = fopen(argv[1], "rb");
     if (!f) { perror(argv[1]); return 2; }
     raw = malloc(0x200000);
@@ -310,16 +257,14 @@ int main(int argc, char **argv)
 
     /* full session */
     find_usr();
-    usr = official && !T_SMK && usr_len;
+    usr = official && usr_len;
     usr_reads = usr ? 2u * ((usr_len + 511u) / 512u) : 0u;   /* (Skiff) every sector compared, then written */
     reset_dev();
     rc = ota_session();
     printf("  %u requests\n", requests);
     full_reqs = requests;
     bad += check("session commits (flash.bin a size this board takes)", rc == 0 && committed);
-    if (official && T_SMK)
-        bad += check("headers + the head check + confirm, no loader read", requests >= 36u && requests <= 40u);
-    else if (official)                                     /* ((2.0.2) the FM-1's: M-VAVE's loader read and staged too) */
+    if (official)                                     /* ((2.0.2) the FM-1's: M-VAVE's loader read and staged too) */
         bad += check("headers + the head check + the loader (+ USR) + confirm",
                      requests >= 70u + usr_reads && requests <= 85u + usr_reads);
     else
@@ -329,13 +274,7 @@ int main(int argc, char **argv)
         uint32_t k, zero = 1;
         for (k = 8u + sizeof T_PARM_ID - 1u; k < 0x28u; k++)
             zero &= p[k] == 0;
-        if (official && T_SMK)
-            bad += check("M-VAVE's package: Skiff's own loader staged, whole", T_EMB &&
-                         !memcmp(nor + T_AREA + 0x20u, SMK_LDR + 0x20u, smk_ldr_len - 0x20u) &&
-                         ota_rd32(h + 8) == smk_ldr_len);
-        else
-            bad += check("staged body == the package's loader", !T_EMB &&
-                         !memcmp(nor + T_AREA + 0x20u, logical + ota_body_off(), 64));
+        bad += check("staged body == the package's loader", !memcmp(nor + T_AREA + 0x20u, logical + ota_body_off(), 64));
         bad += check("LOADER.BIN head CRC",
                      (h[0] | h[1] << 8) == ota_crc16(h + 2, 30, 0) && !memcmp(h + 16, "LOADER.BIN", 10));
         bad += check("record at the area end - 256 == RAM record", !memcmp(nor + T_AREA_HI - 0x100u, p, 112));
@@ -408,7 +347,6 @@ int main(int argc, char **argv)
         rc = ota_session();
         bad += check("another board's size (" T_FL_OTHER_NAME "): -15 after 2 reads, no commit, no erase",
                      rc == -15 && requests == 2u && !committed && erases == 0 && area_erased());
-#if !BOARD_SMK37
         reset_dev();                                       /* ((2.0.2, #64) V16's size: the official loader's alone */
         set_fl_size(logical, T_FL_V16);
         rc = ota_session();
@@ -417,7 +355,6 @@ int main(int argc, char **argv)
         else
             bad += check("V16's size (0xA9000), Skiff's own loader: -15, no commit, no erase",
                          rc == -15 && requests == 3u && !committed && erases == 0 && area_erased());
-#endif
         memcpy(logical, keep, sizeof keep);
     }
     /* (2.0.2, #64) the official loader rewrites the head: a unit whose head is not the package's (V15's package on a unit

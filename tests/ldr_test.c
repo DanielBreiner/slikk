@@ -4,31 +4,15 @@
  * host serves a package over the SysEx protocol, the "device" flash starts as
  * another package's flash.bin (as if that firmware were installed).
  *   ldr_test OLD.fwsc NEW.fwsc
- * With -DBOARD_SMK37=1 (packages from fm1pkg_make.py --board smk37; after genkigenki's SMK-37 layer): the SMK-37 Pro
- * windows (app area up to 0x9D000, records 0x9D000..0xBFFFF) and the protected ranges BTIF / USRTRIM
- * 0xC0000..0xC1FFF, USR 0xF4000..0xFDFFF and key_mac 0xFF000 never touched, even with a valid-looking record in them.
- * Both boards: the app's header sector (0x4000) erased before any other write and written last, a write cut short
- * leaving it erased and the next session completing it (the SMK's boot stage prefers a valid app over the record).
- *   ldr_test OLD.fwsc STOCK.fwsc stock      M-VAVE's own package (V15 on the FM-1, V016 on the SMK: 36 interleave
- * blocks) the official flash.bin's app area written over OLD's, with the device head the stock package's (its chip
- * key): nothing outside the app area, the header last (the SMK app stages this loader for M-VAVE's packages, ota.c).
- * SMK: the start record (loader/ldr_crumb.h) through a cut and the next start, and the info queries 0x7B / 0x7C. */
+ * The app's header sector (0x4000) erased before any other write and written last, a write cut short leaving it
+ * erased and the next session completing it (a boot stage may prefer a valid app over the record).
+ *   ldr_test OLD.fwsc STOCK.fwsc stock      M-VAVE's own package (V15) the official flash.bin's app area written over
+ * OLD's, with the device head the stock package's (its chip key): nothing outside the app area, the header last. */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#if BOARD_SMK37
-#define FELUCCA_ID "ota-SMK-37 Pro_700"
-#define T_APP_HI 0x9D000u                   /* end of the app area the loader writes */
-#define T_REC 0xBFF00u                      /* the SMK build's update record (ota.c OTA_RES) */
-#define T_REC2 0xAEF00u                     /* a record elsewhere in the VM (the stock app's staging is not fixed) */
-#define T_ERASE_LO 0x9D000u                 /* records: the VM only */
-#define T_ERASE_HI 0xC0000u                 /* nothing erased at or above (BTIF, USRTRIM, ...) */
-#define T_DATA_LO 0u                        /* no store range skipped (the sample and the pool are in USRFLASH) */
-#define T_DATA_HI 0u
-#define T_USER 0xC2000u                     /* user sample data (USR1), outside the record window */
-#else
 #define FELUCCA_ID "ota-FM-1_900"
 #define T_APP_HI 0x93000u
 #define T_REC 0xE4F00u
@@ -38,7 +22,6 @@
 #define T_DATA_LO 0x97000u
 #define T_DATA_HI 0xE0000u
 #define T_USER 0xA0000u
-#endif
 #define FELUCCA_OTA_DRYRUN 0
 #define FELUCCA_LOADER 1                    /* (ota.c as the loader has it) */
 
@@ -50,7 +33,6 @@ static uint32_t flip_addr = 0xFFFFFFFFu, flip_seen, flip_on;   /* serve addr's f
 static uint32_t seq, head_erase, head_prog, other_first, other_last;   /* the order of the app area's erases and writes */
 static uint32_t progs, cut_at;                     /* writes so far; cut_at: the flash stops taking them after that many */
 static uint32_t cut_off;                           /* the write the cut refused */
-static uint8_t info_reply[33], info_cmd;           /* (SMK) the last 0x7B / 0x7C reply */
 
 static uint32_t pack7(const uint8_t *in, uint32_t n, uint8_t *out)
 {
@@ -80,7 +62,6 @@ static int ota_wire_send(const uint8_t *p, uint32_t n)
     uint32_t addr, len, i, s = 0;
     unpack7h(p + 1, n - 2, u);
     if (u[2] == 0x11) return 0;
-    if (u[2] == 0x7B || u[2] == 0x7C) { info_cmd = u[2]; memcpy(info_reply, u + 6, 33); return 0; }
     addr = u[7] | u[8] << 8 | u[9] << 16 | (uint32_t)u[10] << 24;
     len = u[11] | u[12] << 8 | u[13] << 16;
     requests++;
@@ -114,21 +95,6 @@ static int ota_fread(uint32_t off, void *p, uint32_t n) { memcpy(p, nor + off, n
 static void ota_show(uint32_t step, int32_t code) { (void)step; (void)code; }
 static void ota_commit(const uint8_t *parm) { (void)parm; }
 #include "../firmware/src/ota.c"
-#if BOARD_SMK37
-#include "../firmware/loader/ldr_crumb.h"
-static ldr_crumb_t crumb;                          /* (loader.c keeps it at FM1_LDR_CRUMB_ADDR) */
-#define LDR_STAGE(st, sec) ldr_crumb_stage(&crumb, (st), (sec), now_ms)
-static void ota_reply_info(void) { ota_send_msg(0x7B, (const uint8_t *)&crumb, 32); }   /* (as loader.c) */
-static void ota_reply_clocks(void) { static const uint8_t z[32] = {0x5A}; ota_send_msg(0x7C, z, 32); }
-static void host_ask(uint32_t cmd)                 /* the host's query: 00 59 cmd, no body */
-{
-    uint8_t m[7] = {0, 0x59, (uint8_t)cmd, 0, 0, 0, 0xFF};
-    rx_len = pack7(m, 7, rx);
-    rx_full = 1;
-    info_cmd = 0;
-    ota_service();
-}
-#endif
 
 static int ldr_fread(uint32_t off, void *p, uint32_t n) { memcpy(p, nor + off, n); return 0; }
 static int ldr_erase(uint32_t off)
@@ -209,36 +175,8 @@ static void put_record_at(uint32_t at)              /* a valid update record (th
 
 static uint8_t prot_vm[T_ERASE_HI - T_APP_HI];     /* (stock_test: what lies above the app area, before) */
 static uint32_t nfo_stock;
-#if BOARD_SMK37
-/* the SMK's protected ranges: a pattern, and a valid-looking record in BTIF, USRTRIM and USR */
-static const uint32_t PROT[][2] = {{0xC0000u, 0xC2000u}, {0xF4000u, 0xFE000u}, {0xFF000u, 0x100000u}};
-static uint8_t prot_img[sizeof nor];
-static void protect_fill(void)
-{
-    uint32_t i, k;
-    for (k = 0; k < sizeof PROT / sizeof PROT[0]; k++)
-        for (i = PROT[k][0]; i < PROT[k][1]; i++)
-            nor[i] = (uint8_t)(i * 13u + 5u);
-    memcpy(nor + 0xC1224u, "trimdat", 8);
-    put_record_at(0xC1F00u);                       /* USRTRIM sector: must never be erased */
-    put_record_at(0xC0F00u);                       /* BTIF */
-    put_record_at(0xF4F00u);                       /* USR */
-    memcpy(prot_img, nor, sizeof nor);
-}
-static int protect_ok(void)
-{
-    uint32_t k;
-    for (k = 0; k < sizeof PROT / sizeof PROT[0]; k++)
-        if (memcmp(nor + PROT[k][0], prot_img + PROT[k][0], PROT[k][1] - PROT[k][0]))
-            return 0;
-    return 1;
-}
-#else
 static void protect_fill(void) {}
-static int protect_ok(void) { return 1; }
-#endif
-
-/* M-VAVE's own package through this loader (the SMK app stages it for one, ota.c): its flash.bin's app area over
+/* M-VAVE's own package through this loader: its flash.bin's app area over
  * OLD's, the head the stock package's own (so its chip key), a record pending */
 static int stock_test(const char *old_path, const char *stock_path)
 {
@@ -270,7 +208,6 @@ static int stock_test(const char *old_path, const char *stock_path)
     for (i = T_APP_HI; i < T_ERASE_HI && (nor[i] == prot_vm[i - T_APP_HI] || (i >= T_REC - 0xF00u && i < T_REC + 0x100u));
          i++) {}
     bad += check("stock: above the app area as it was but the record's sector", i == T_ERASE_HI && nor[T_REC + 6u] == 0xFF);
-    bad += check("stock: protected ranges untouched (BTIF, USRTRIM, USR, key_mac)", protect_ok());
     printf("%s\n", bad ? "LOADER TEST FAILED" : "loader test passed");
     return bad != 0;
 }
@@ -339,8 +276,8 @@ int main(int argc, char **argv)
         bad += check("foreign key / damaged app head refused, nothing erased", rc == -6 && erases == 0);
         logical[nfo + 0x4000 + 5] = save;
     }
-    /* a write cut short must leave no app to start (the SMK's boot stage starts a valid app over a pending record): the
-     * header goes first and comes back last, on both boards */
+    /* a write cut short must leave no app to start (a boot stage may start a valid app over a pending record): the
+     * header goes first and comes back last */
     memcpy(nor, old + ofo, T_APP_HI);
     put_record_at(T_REC);
     seq = head_erase = head_prog = other_first = other_last = 0;
@@ -350,42 +287,16 @@ int main(int argc, char **argv)
     bad += check("... and written last", head_prog > other_last);
     memcpy(nor, old + ofo, T_APP_HI);
     put_record_at(T_REC);
-#if BOARD_SMK37
-    memset(&crumb, 0xA5, sizeof crumb);            /* (a power-on: RAM as it comes) */
-    ldr_crumb_start(&crumb, 0, 0x01, 0, 0);
-    bad += check("SMK record: a power-on starts it at 1, nothing before", crumb.starts == 1 && crumb.prev.stage == 0 &&
-                 crumb.now.stage == 1 && !crumb.now.warm && crumb.magic == LDR_CRUMB_MAGIC);
-#endif
     progs = 0; cut_at = 100;
     rc = ldr_session();
     cut_at = 0;
     for (i = 0x4000u; i < 0x5000u && nor[i] == 0xFFu; i++) {}
     bad += check("a write cut short: the header erased, the record kept",
                  rc == -10 && progs == 100u && i == 0x5000u && nor[T_REC + 6u] == 0x41);
-#if BOARD_SMK37
-    bad += check("SMK record: the cut run stopped writing, at the sector it was writing",
-                 crumb.now.stage == 3 && crumb.now.sector == (cut_off & ~0xFFFu));
-    ldr_crumb_start(&crumb, 0, 0x04, 0x20, 0x5D);  /* the next start: a watchdog reset */
-    host_ask(0x7B);
-    bad += check("SMK record: the next start keeps where the run before stopped (0x7B)",
-                 info_cmd == 0x7B && info_reply[0] == 0x04 && info_reply[1] == 0x5D && info_reply[2] == 2 &&
-                 ota_rd32(info_reply + 4) == 0x20 && info_reply[8] == 1 && info_reply[20] == 3 &&
-                 ota_rd32(info_reply + 24) == (cut_off & ~0xFFFu));
-#endif
     rc = ldr_session();
     bad += check("the next session completes it, the record gone", rc == 0 && nor[T_REC + 6u] == 0xFF &&
                  !memcmp(nor + 0x4000, logical + nfo + 0x4000, T_APP_HI - 0x4000));
-#if BOARD_SMK37
-    bad += check("SMK record: done (stage 5)", crumb.now.stage == 5);
-    host_ask(0x7C);
-    bad += check("SMK info: the clock query answers its 32 bytes (0x7C)", info_cmd == 0x7C && info_reply[0] == 0x5A);
-    ldr_crumb_erase(&crumb, 45000);
-    ldr_crumb_erase(&crumb, 310000);
-    ldr_crumb_erase(&crumb, 2000);
-    bad += check("SMK record: the slowest erase kept (310 ms)", crumb.now.erase_max_ms == 310);
-#endif
-    bad += check("protected ranges untouched (SMK: BTIF, USRTRIM, USR, key_mac)", protect_ok());
-    /* a power-on start finds the boot ROM's flash divider (0xB9 on the SMK, the app's 1): the app's set back */
+    /* a power-on start finds the boot ROM's flash divider (0xB9, the app's 1): the app's set back */
     bad += check("start: the boot ROM's flash divider 0xB9 under the app's clocks -> the app's 1",
                  fm1_sfc_baud_pick(0xB9u, 0x6u, 0x00010200u) == 1u);
     bad += check("start: already the app's (1), or 0: left", !fm1_sfc_baud_pick(1u, 0x6u, 0x00010200u) &&
