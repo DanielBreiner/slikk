@@ -184,7 +184,7 @@ def check_device(r, a, base_dir, base_commit, py):
         if tree is SRC:
             r.detail(["### the build's own checks", "```", *oks, "```"])
     new, old = package_facts(SRC / "build" / "felucca.fwsc"), package_facts(base_dir / "build" / "felucca.fwsc")
-    r.item(GO if re.fullmatch(r"FM-1_7\d\d", new["identity"]) else STOP, f'identity {new["identity"]} (base {old["identity"]})')
+    r.item(GO if re.fullmatch(r"FM-1_5\d\d", new["identity"]) else STOP, f'identity {new["identity"]} (base {old["identity"]})')
     r.item(GO if new["files_ok"] else STOP, "package header and flash.bin / ota.bin CRCs")
     r.item(GO if new["marker"] else STOP, "the Felucca update loader marker is in the package")
     r.item(GO if len(new["flash"]) == len(old["flash"]) else STOP,

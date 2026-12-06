@@ -31,10 +31,11 @@
 #define FELUCCA_UART 1           /* TRS MIDI IN on UART1 / PH8 */
 #endif
 #ifndef FELUCCA_ID
-#define FELUCCA_ID "FM-1_700"    /* package identity (build.py: the .fwsc marker string) */
+#define FELUCCA_ID "FM-1_500"    /* package identity (build.py: the .fwsc marker string; Slikk's FM-1_5XY) */
 #endif
 #ifndef FELUCCA_VERSION
-#define FELUCCA_VERSION "v2.7.2"       /* Skiff's; shown in the menu, the console and the editor; build.py --release X.Y */
+#define FELUCCA_VERSION "v0.1.0"       /* Slikk's (from Skiff 2.7.2); shown in the menu, the console and the editor;
+                                        * build.py --release X.Y */
 #endif
 #if FELUCCA_OTA && !FELUCCA_FLASH
 #error "FELUCCA_OTA needs FELUCCA_FLASH"

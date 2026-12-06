@@ -4,7 +4,7 @@
 """Make the site (GitHub Pages):
 
   index.html                  redirect to the installer (the old URL keeps working)
-  firmware/skiff-VER.fwsc     the package (+ LICENSE, LICENSING.md, LICENSES/: the package holds
+  firmware/slikk-VER.fwsc     the package (+ LICENSE, LICENSING.md, LICENSES/: the package holds
                               JieLi SDK files under Apache-2.0, see LICENSING.md)
   webapp/installer/index.html index_pkg.html, self-contained (fm1pkg.js, fm1ota.js, metadata inlined)
   webapp/editor/index.html    editor.html (+ fukiai.ttf, FUKIAI-LICENSE.txt; (2.0) conv/: conv.js and build/conv/conv.wasm,
@@ -15,10 +15,10 @@
   panel.js, fonts/            the panel's drawing and the fonts the Learn page shares, at the paths it has in web/
   src/                        not touched
 
-  web/make_site.py build/skiff-X.Y.fwsc X.Y OUT_DIR
+  web/make_site.py build/slikk-X.Y.fwsc X.Y OUT_DIR
 
 The package must be one made by tools/fm1pkg_make.py (Felucca's own loader, no vendor files).
-Its identity is read from it (FM-1_7xx); the device must report it after the install. Name: skiff-X.Y.fwsc.
+Its identity is read from it (FM-1_5xx); the device must report it after the install. Name: slikk-X.Y.fwsc.
 """
 import json
 import re
@@ -44,12 +44,12 @@ def package(path, version):
     """our package -> (product, raw, published name)"""
     raw = Path(path).read_bytes()
     product = product_of(raw)
-    if not re.fullmatch(r"FM-1_7\d\d", product):
-        raise SystemExit(f"{path}: identity {product!r} is not one of our packages (FM-1_7xx)")
+    if not re.fullmatch(r"FM-1_5\d\d", product):
+        raise SystemExit(f"{path}: identity {product!r} is not one of our packages (FM-1_5xx)")
     if b"FELUCCA-LOADER-1" not in raw:              # Felucca loader marker: never publish a package with vendor files
         raise SystemExit(f"{path}: no Felucca loader in it; the site ships only fm1pkg_make.py packages "
                          "(a package patched from an official one carries vendor files)")
-    return product, raw, f"skiff-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}.fwsc"
+    return product, raw, f"slikk-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}.fwsc"
 
 
 def main(pkg, version, out):
@@ -73,7 +73,7 @@ def main(pkg, version, out):
     inst, ed, fw = out / "webapp" / "installer", out / "webapp" / "editor", out / "firmware"
     for d in (inst, ed, fw):
         d.mkdir(parents=True, exist_ok=True)
-    for old in fw.glob("skiff-*.fwsc"):          # the current packages only
+    for old in fw.glob("slikk-*.fwsc"):          # the current packages only
         old.unlink()
     (inst / "index.html").write_text(html, encoding="utf-8")
     for _, data, n in pkgs:
@@ -84,7 +84,7 @@ def main(pkg, version, out):
     for n in names:
         shutil.copy(lic / n, fw / "LICENSES" / n)
     (fw / "LICENSES" / "index.html").write_text(    # the installer links this folder: Pages lists no folders
-        '<!doctype html><meta charset="utf-8"><title>Skiff licences</title><h1>Licence texts</h1><ul>'
+        '<!doctype html><meta charset="utf-8"><title>Slikk licences</title><h1>Licence texts</h1><ul>'
         + "".join(f'<li><a href="{n}">{n}</a></li>' for n in names)
         + '</ul><p><a href="../LICENSING.md">LICENSING.md</a> · <a href="../LICENSE">LICENSE (GPL-3.0)</a></p>\n',
         encoding="utf-8")
@@ -115,9 +115,9 @@ def main(pkg, version, out):
     shutil.rmtree(out / "try", ignore_errors=True)
     shutil.copytree(emu, out / "try")
     (out / "index.html").write_text(
-        '<!doctype html><meta charset="utf-8"><title>Skiff</title>'
+        '<!doctype html><meta charset="utf-8"><title>Slikk</title>'
         '<meta http-equiv="refresh" content="0; url=webapp/installer/">'
-        '<a href="webapp/installer/">Skiff installer</a>\n', encoding="utf-8")
+        '<a href="webapp/installer/">Slikk installer</a>\n', encoding="utf-8")
     print(f"site: {out}: webapp/installer ({len(html)} B), webapp/editor, learn, try, "
           + ", ".join(f"firmware/{n} ({len(d)} B, {p})" for p, d, n in pkgs))
 

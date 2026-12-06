@@ -6,7 +6,7 @@
   tools/build.py [--release X.Y[-suffix]] [--console]
 
 Outputs in build/: felucca.bin (app), loader/ota.bin (update loader),
-felucca.fwsc (package). A release build (--release X.Y) writes skiff-X.Y.fwsc and a folder
+felucca.fwsc (package). A release build (--release X.Y) writes slikk-X.Y.fwsc and a folder
 release-X.Y/ with the package, the app, SHA256SUMS, the samples' attributions and the licence files.
 Every build leaves the serial console out ((Skiff 2.0) a release's, (2.7) every one's: FELUCCA_CDC=0), so the unit
 is a plain audio + MIDI device (macOS 13-15 see its USB audio input) and MENU has no USB SERIAL. --console (a
@@ -14,7 +14,7 @@ developer tool) builds it in (FELUCCA_CDC=1) and leaves the Skiff Editor's Scree
 FM-1's app still fits its slot; FELUCCA_CDC=1 alone keeps the cast too, if it fits.
 See BUILDING.md for the toolchain and the SDK.
 
-Skiff is for the M-VAVE FM-1 only.
+Slikk is for the M-VAVE FM-1 only.
 
 The JieLi toolchain is Linux x86-64 only. JIELI_TOOLCHAIN points at it; on
 macOS (or with JIELI_DOCKER=1) each tool runs in a linux/amd64 container.
@@ -58,8 +58,11 @@ SDK_SHA256 = {
     "cfg/eq_cfg_hw.bin": "41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d",
 }
 
-PRODUCT = "FM-1_700"                # package identity; release builds are FM-1_7XY (Felucca's are FM-1_9XY)
-PREFIX = "FM-1_7"                   # a release build's identity: prefix + X + Y
+PRODUCT = "FM-1_500"                # package identity; release builds are FM-1_5XY (Slikk's; Skiff's are FM-1_7XY,
+                                    # Felucca's FM-1_9XY, M-VAVE's own FM-1_015 / FM-1_016)
+PREFIX = "FM-1_5"                   # a release build's identity: prefix + X + Y
+LOADER_ID = "ota-FM-1_700"          # (Slikk 0.1) the update loader's: Skiff's, so the loader stays byte for byte the one
+                                    # Skiff ships (hosts match its "ota-FM-1" only; the app's identity is checked after)
 VERSION = None                      # FELUCCA_VERSION for release builds (default: firmware/src/felucca.c)
 # FELUCCA_CPU2 (firmware/src/felucca.c), unset or 1, the default (Skiff 1.3, as Felucca 1.6.1): the second core is built
 # in, its entry and stacks (firmware/hal/fm1_cpu1.S) linked; MENU > SYSTEM > CPU 2 CORES starts it (1 CORE by default:
@@ -163,7 +166,7 @@ def ldr_wrap(image):
 def build_loader():
     LDR.mkdir(parents=True, exist_ok=True)
     src = FW / "loader"
-    flags = [*CFLAGS, "-Ifirmware/hal", "-Ifirmware/src", f'-DFELUCCA_ID="ota-{PRODUCT}"']
+    flags = [*CFLAGS, "-Ifirmware/hal", "-Ifirmware/src", f'-DFELUCCA_ID="{LOADER_ID}"']
     flags = ["-Oz" if f == "-Os" else f for f in flags]   # (LDR_MAX: the smallest code the compiler makes)
     tc_all(("cc", "-c", src / "crt0_ldr.S", "-o", LDR / "crt0_ldr.o"),
            ("cc", *flags, "-c", src / "loader.c", "-o", LDR / "loader.o"))
@@ -348,12 +351,12 @@ def mmio_check():
 def main():
     global PRODUCT, VERSION
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", metavar="X.Y", help="release build: identity FM-1_7XY, version string vX.Y")
+    ap.add_argument("--release", metavar="X.Y", help="release build: identity FM-1_5XY, version string vX.Y")
     ap.add_argument("--console", action="store_true",
                     help="with the USB serial console (FELUCCA_CDC=1), without the Screen tab's cast (FELUCCA_CAST=0)")
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
     a = ap.parse_args()
-    stem, name = "skiff", "felucca.fwsc"
+    stem, name = "slikk", "felucca.fwsc"
     if a.release:                   # one digit each: the identity has room for two (X.Y.Z and X.Y.Z.W keep X.Y's)
         m = re.fullmatch(r"(\d)\.(\d)(?:\.\d){0,2}(-[A-Za-z0-9]+)?", a.release)
         if not m:
