@@ -127,6 +127,36 @@ What a change costs in flash and RAM: build the commit before it in a folder of 
 `python3 tools/size_diff.py OLD/build/felucca.elf build/felucca.elf` lists the sections, symbols and source files
 that grew or shrank.
 
+## Before an install: preflight
+
+Before a build goes onto a real FM-1, run the preflight. It compares this tree with the build on the unit and says
+GO, CHECK (read the listed lines first) or STOP (do not install):
+
+```
+python3 tools/preflight/preflight.py                  # against the last --installed, else v2.7.2
+python3 tools/preflight/preflight.py --base v2.7.2    # against a given tag or commit
+```
+
+After installing, record what is on the unit, so the next preflight compares against it:
+
+```
+python3 tools/preflight/preflight.py --installed
+```
+
+It checks:
+
+- the device build's own checks and the package (identity, CRCs, the loader marker, the loader's size and whether it
+  changed);
+- the full host test suite;
+- your saved data across the update (the base saves projects, patterns, song lists, settings and a user preset; this
+  build reads them all back and must rewrite nothing on its first boot), and what going back would lose;
+- flash, RAM and storage room against their limits and the base;
+- CPU per sound;
+- the hardware sources (hal/, loader/, app.ld) as the FM-1 compiles them.
+
+The report is `build/preflight/report.md`. It needs a Python with Pillow (or `PREFLIGHT_PYTHON`). Without the JieLi
+toolchain and the SDK, the device build and the parts that need it are skipped.
+
 ## Install
 
 Use the web installer in Chrome or Edge:
