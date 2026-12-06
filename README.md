@@ -5,23 +5,23 @@
   </picture>
 </p>
 
-<p align="center"><b>A six-track groovebox firmware for the M-VAVE FM-1 and SMK-37 Pro</b><br>
+<p align="center"><b>A six-track groovebox firmware for the M-VAVE FM-1</b><br>
 synths and drums, patterns and songs, live performance, and a screen that shows what every control does</p>
 
 <p align="center">
   <a href="https://github.com/illuminus5/skiff/releases/latest"><img src="https://img.shields.io/github/v/release/illuminus5/skiff?label=release" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-blue.svg" alt="License: GPL-3.0-only"></a>
-  <img src="https://img.shields.io/badge/hardware-M--VAVE%20FM--1%20%7C%20SMK--37%20Pro-555" alt="Hardware: M-VAVE FM-1 | SMK-37 Pro">
+  <img src="https://img.shields.io/badge/hardware-M--VAVE%20FM--1-555" alt="Hardware: M-VAVE FM-1">
 </p>
 
 <p align="center"><b>New in 2.7.2:</b> start-up in about a second again (since 2.6 it waited 10 seconds on the SKIFF picture) ·
 <a href="https://github.com/illuminus5/skiff/releases/tag/v2.7.2">the release notes</a><br>
 <b>New in 2.7.1:</b> fixes: the screen that stayed dark after SCREEN OFF, a crash on a user drum kit
 after SLICE, SCALE LEDS you can see, the way back to V15, 2 CORES at 320 MHz for the units that crashed at 360; the
-ARP on the beat, the SMK-37's chord pads, and the STARRYKEY-37 PLAY ·
+ARP on the beat ·
 <a href="https://github.com/illuminus5/skiff/releases/tag/v2.7.1">the release notes</a><br>
 <b>New in 2.7:</b> the Screen tab goes full screen, works the FM-1 from the page (mouse, touch or
-keyboard) and comes to the SMK-37, the editor's Sequencer as a piano roll, SYNC OUT for Pocket Operators, and fixes: the phaser's squeal, the
+keyboard), the editor's Sequencer as a piano roll, SYNC OUT for Pocket Operators, and fixes: the phaser's squeal, the
 filter on spread voices, TRIO's and SUB BASS's clicks, the editor's stray entries ·
 <a href="https://github.com/illuminus5/skiff/releases/tag/v2.7">the release notes</a><br>
 <b>New in 2.6:</b> the Skiff Editor's Screen tab: the FM-1's screen, large, on a computer or an
@@ -57,7 +57,7 @@ EDIT layer turns every drum lane back on, and the editor finds the unit on a Mac
 that play once and change sounds, drum lanes panned and your own drum kits, one mute and one MOD page, and new save
 formats with room to grow ·
 <a href="https://github.com/illuminus5/skiff/releases/tag/v2.0">the release notes</a><br>
-<b>New in 1.4:</b> Skiff on M-VAVE's <a href="SMK37.md">SMK-37 Pro</a> keyboard, REST in SONG,
+<b>New in 1.4:</b> REST in SONG,
 your own theme colours, each user sample's own level and sends, and an installer that carries on after a cut-off
 install ·
 <a href="https://github.com/illuminus5/skiff/releases/tag/v1.4">the release notes</a><br>
@@ -81,8 +81,7 @@ trig conditions and parameter locks, a shared pool of patterns played through pe
 performance layer for launching it all live. Every page draws what its knobs do, and holding HOME shows what
 every button, encoder and key does right there. FM6 sounds can be built from a bare sine on the unit itself, every
 operator's envelope drawn as it plays and coloured by how bright the FM makes it. A browser editor reaches all of it
-from a computer. The same firmware runs on M-VAVE's SMK-37 Pro keyboard, its pads a step grid and its faders a
-mixer: [SMK37.md](SMK37.md).
+from a computer.
 
 Skiff is free software, a fork of [Felucca](https://github.com/hugelton/Felucca) 1.1.5 by Hügelton Instruments: it
 keeps Felucca's engines, sound and file formats, so Felucca's sounds and projects load in Skiff. Skiff is not
@@ -121,14 +120,11 @@ M-Flasher put its m-bootloader on the FM-1, the start-up part is neither V15's n
 official file with FAILED -5 on the FM-1's screen, M-VAVE's updater too (nothing is written): put the stock
 bootloader back with M-Flasher first (#156).
 
-**On the SMK-37 Pro:** the same installer finds the keyboard and picks its build (`skiff-2.7.2-smk37.fwsc` for
-Python). Two steps come first: M-VAVE's firmware V016 on the keyboard, and a backup of its flash, which holds the
-keyboard's own key calibration. [SMK37.md](SMK37.md#install) has both, the way back and what to do if it does not
-start.
+Skiff is for the FM-1 only: releases after 2.7.2 have no SMK-37 build.
 
 **Updating to 2.5:** nothing is converted.
 - Every FM-1 moves to MENU › SYSTEM › CPU 2 CORES once: up to 16 voices. One whose second core doesn't start says
-  CORE 2 FAILED and stays on 1 CORE (8 voices). The SMK-37 stays on the CPU setting it has.
+  CORE 2 FAILED and stays on 1 CORE (8 voices).
 - Your songs keep a mono delay (GLO › DELAY's MODE MONO) and sound as they did; a new project starts on STEREO.
 - Undo keeps 6 levels instead of 8: the room went to the voices and to takes played while stopped.
 
@@ -333,8 +329,7 @@ or a recording; (2.0) its Drum kit switch makes a slot a kit for DRUM: a WAV a l
 levels to each other kept. On 2.0 its Restore converts a backup of before (Skiff 1.x,
 Felucca) first, and lists what it converted. (2.6) Its Screen tab shows the FM-1's screen as large as the window
 allows, on the computer or on an Android phone or tablet in Chrome with the FM-1 plugged into it: a copy of Skiff in
-the page follows the unit and draws what it draws, and the USB audio stays on. (2.7, #142) The SMK-37's too, the
-screen alone: its keys, pads, faders, wheels and pedal followed. (2.7) Its Full screen button fills the display with it; Controls draws the FM-1's panel round the screen (the screen large, the
+the page follows the unit and draws what it draws, and the USB audio stays on. (2.7) Its Full screen button fills the display with it; Controls draws the FM-1's panel round the screen (the screen large, the
 knobs, buttons and keys beside it; on a phone held upright, the FM-1's tall drawing), so you can work the FM-1 from
 the page: click or tap the buttons and keys, drag or scroll a knob, Shift-click or right-click to hold a button down
 (SHIFT is HOME held), or use the computer's keyboard as on Try Skiff. MASTER stays on the unit.
@@ -702,7 +697,7 @@ every setting back as a new unit has it. The web editor's Settings tab reads and
 - **CLOCK:** INT, USB or TRS, where the tempo comes from. **MIDI IN:** CH1-6, channels 1–6 play tracks 1–6 (TRACK
   once one of them is set to another channel), or SEL, every channel the selected track. **TUNE** (AUDIO): the whole
   unit in cents, ±50. The three are the unit's, so loading a project never changes them
-- **CLOCK OUT** (MIDI, 2.2): ON (default) or OFF: with CLOCK INT, MIDI clock out over USB (and the SMK-37's TRS jack),
+- **CLOCK OUT** (MIDI, 2.2): ON (default) or OFF: with CLOCK INT, MIDI clock out over USB,
   24 a beat on the sequencer's own 1/16 grid, while stopped too; Start when the sequencer starts (after a count-in),
   Stop when it stops. With CLOCK USB or TRS none: the clock is someone else's
 - **AUTO CHANNEL** (MIDI, 2.2): OFF (default) or CH 1–16: that channel plays the selected track, so a keyboard follows
@@ -722,8 +717,7 @@ every setting back as a new unit has it. The web editor's Settings tab reads and
   parameter, else the standard map's), so a DAW can record it and play it back; a CC that came in is never sent back.
   An EXT track sends them with CC OUT OFF too
 - **THRU** (MIDI, 2.2): OFF (default) or ON: what the TRS jack brings in (notes, controllers, the clock, Song Position;
-  no SysEx) also goes out over USB, so the FM-1 is a TRS-to-USB MIDI interface for a keyboard. (SMK-37: what USB
-  brings in goes out of its TRS jack.) Never from USB back to USB
+  no SysEx) also goes out over USB, so the FM-1 is a TRS-to-USB MIDI interface for a keyboard. Never from USB back to USB
 - **REMOTE** (MIDI, 2.2): OFF (default) or CH 1–16: on that channel CC 102–115 press the 14 buttons (see MIDI
   implementation), 64 and up held, below let go, as on the panel (taps, holds, layers, a button with a key); the
   same numbers as Sloop's REMOTE, so a controller template made for it works. (2.5) CC 116–119 turn KNOB 1–4, CC 85
@@ -741,8 +735,7 @@ every setting back as a new unit has it. The web editor's Settings tab reads and
   layer's macros and PERFORM's throws come back, at once or in a line over that time; OCT+ keeps them instead
 - **KEEP SENDS** (CONTROL, 2.5): OFF (default) or ON: a new sound (PRESETS, a user preset, a song entry's sound)
   keeps the track's CHORUS, DELAY and REVERB sends, as it keeps LEVEL and PAN; OFF, the sound brings its own
-- **CPU** (SYSTEM): **1 CORE** or **2 CORES** (the FM-1's default since 2.5, which moves every FM-1 to it once; the
-  SMK-37's stays 1 CORE), then how busy the audio is. A change takes effect at the next power-on: stop playing first
+- **CPU** (SYSTEM): **1 CORE** or **2 CORES** (the FM-1's default since 2.5, which moves every FM-1 to it once), then how busy the audio is. A change takes effect at the next power-on: stop playing first
   (the row says STOP while the music plays, since settings are saved stopped), then restart when it says RESTART.
   With 2 CORES the second core renders some of the tracks of every block, the sound bit for bit the same, and up to
   16 voices sound at once instead of 8 (12 before 2.5). If the second core misreads or stops answering (some units
@@ -750,7 +743,7 @@ every setting back as a new unit has it. The web editor's Settings tab reads and
   hang on 2 CORES at 360 MHZ it restarts at 320 MHZ with both cores and says CRASHED: NOW 320 MHZ; after one at 320 it
   restarts on 1 CORE and says CORE 2 FAILED (2.7 did that at any clock); set 2 CORES again to try it once more
 - **CPU CLOCK** (SYSTEM, 1.3.1): **320 MHZ** (with 2 CORES, the default since 2.7.1, which moves every FM-1 on 2 CORES
-  to it once) or **360 MHZ** (what the FM-1's boot sets; the SMK-37's default). 320 is the clock JieLi rates the chip
+  to it once) or **360 MHZ** (what the FM-1's boot sets). 320 is the clock JieLi rates the chip
   for (curist's switch, no voltage changed), and some units' two cores crash at 360 but never at 320 (#126). It takes
   effect at the next power-on, as CPU does (STOP, then RESTART). 320 is about 11 % slower: the same music shows a
   higher CPU. A unit whose clock is set up differently refuses it and says why (NO 320 MHZ: ...). ABOUT shows the
@@ -791,8 +784,8 @@ every setting back as a new unit has it. The web editor's Settings tab reads and
 
 ## MIDI implementation
 
-One USB MIDI port (named "Felucca", as the firmware Skiff comes from), class compliant, and on the FM-1 a TRS MIDI IN
-jack (the SMK-37's TRS jack is MIDI OUT). The channels are MENU › MIDI's: track *n* on channel *n* unless T*n* CHANNEL
+One USB MIDI port (named "Felucca", as the firmware Skiff comes from), class compliant, and a TRS MIDI IN
+jack. The channels are MENU › MIDI's: track *n* on channel *n* unless T*n* CHANNEL
 says otherwise.
 
 | Message | In | Out |
@@ -851,9 +844,8 @@ changed; drum kits are never quantized).
 
 QNT **SOLO** (2.1, #74) plays chords on the white keys and a tune on the black ones. The white keys play as with
 WHITE, CHRD's chords too. The black keys walk the same scale one note at a time, five to an octave: C#4 plays ROOT,
-F#3, G#3 and A#3 the three scale notes below it, and the run goes up to F#5, seven scale notes above (on the SMK-37,
-C#3, D#3, G#5 and A#5 carry it on). A black key never plays a chord, in live recording and step entry too; KBD HOLD
-doesn't hold it, and pressing one leaves the held chord sounding (the SMK-37's sustain pedal still holds every key);
+F#3, G#3 and A#3 the three scale notes below it, and the run goes up to F#5, seven scale notes above. A black key never plays a chord, in live recording and step entry too; KBD HOLD
+doesn't hold it, and pressing one leaves the held chord sounding;
 with the ARP on it sounds directly, and is recorded so, while the white keys' chords go into the arpeggio. SCALE
 LEDS light the black keys too. A Skiff before 2.1 opens a SOLO track as SEQ+T: every key snapped to the scale.
 
@@ -895,9 +887,6 @@ the track does with it ("T2 KEY +5"). A Skiff before 2.1 ignores FOLLOW: the tra
 and control behaves, rule by rule: [DESIGN.md](DESIGN.md). The editor's protocol:
 [web/EDITOR_PROTOCOL.md](web/EDITOR_PROTOCOL.md). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**M-VAVE SMK-37:** `BOARD=smk37 ./build.sh` (`MODEL=elite`, `MODEL=mke`, `MODEL=starry` for the other three names): see
-[SMK37.md](SMK37.md).
-
 | Path | What |
 | --- | --- |
 | `firmware/` | firmware sources: `src/` app, `hal/` hardware layer, `loader/` update loader |
@@ -910,8 +899,6 @@ and control behaves, rule by rule: [DESIGN.md](DESIGN.md). The editor's protocol
 | `LICENSES/` | licence texts of the bundled fonts, icons, ported DSP and SDK files |
 
 ## If the FM-1 does not start
-
-On the SMK-37: [SMK37.md](SMK37.md#if-it-does-not-start).
 
 **The screen says UPDATE MODE, or stays black while a computer sees a USB MIDI device named "Felucca
 Update":** an install was cut off, and the FM-1 waits in Skiff's update loader at every power-on. Nothing is
@@ -929,8 +916,9 @@ that is the chip's built-in boot mode, and the FM-1 can be brought back:
 - If it stays in boot mode, [FM-1 Transporter](https://github.com/kurogedelic/FM-1-transporter) reads and
   writes the FM-1's flash from a Mac through a Seeed XIAO RP2040 (three wires to the FM-1's USB lines). Back up
   the flash first, then write the official firmware (M-VAVE's FM-1.fwsc). On Windows and Linux,
-  [jl-uboot-tool](https://github.com/kagaimiq/jl-uboot-tool) reads and writes it over the same USB cable, as
-  [SMK37.md](SMK37.md#back-up-first) describes for the keyboard (the FM-1's flash is 1 MiB too).
+  [jl-uboot-tool](https://github.com/kagaimiq/jl-uboot-tool) reads and writes it over the same USB cable: `python tools/fm1_install.py --uboot PACKAGE.fwsc` brings the
+  FM-1 to the chip's boot mode (a USB disk named `WL82 UBOOT1.00`, nothing written), then jl-uboot-tool's
+  `read 0 0x100000 backup.bin` reads the whole 1 MiB.
 
 **A computer sees nothing at all:** try another USB cable (a charge-only cable has no data lines) and another
 port, with the FM-1 charged, then restart the computer: Windows can leave a USB port dead after a device in boot
@@ -966,9 +954,8 @@ Skiff stands on Felucca. If it is useful to you, support Felucca's author:
   its host tests by gospodindilly-ops
 - 320 MHz (MENU › SYSTEM › CPU CLOCK): the switch from [fm1-clk320-probe](https://github.com/curist/fm1-clk320-probe)
   by [curist](https://github.com/curist) ([MIT](LICENSES/MIT-fm1-clk320.txt)), after the JieLi AC79 SDK's clock code (Apache-2.0)
-- The SMK-37 build: the board layer of [genkigenki](https://github.com/genkigenki)'s SMK-37 port of
-  [Felucca](https://github.com/genkigenki/Felucca) (GPL-3.0-only: the input, screen, pad LED, flash map, update and
-  installer parts), and the SMK-37 hardware notes of their [fm1-to-smk37](https://github.com/genkigenki/fm1-to-smk37) kit
+- Flash map and installer parts: from the board layer of [genkigenki](https://github.com/genkigenki)'s SMK-37 port of
+  [Felucca](https://github.com/genkigenki/Felucca) (GPL-3.0-only; Skiff ran on the SMK-37 up to 2.7.2)
 - Package format and boot files: [JieLi AC79 SDK](https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK) ([Apache-2.0](LICENSES/Apache-2.0.txt); three of its files are in every package, none in this tree)
 - Contributions to Felucca: [keremimo](https://github.com/keremimo) (white-key scales, #2), [ChanceTheMaker](https://github.com/ChanceTheMaker)
   (TRS MIDI, bend, sustain and clock, palettes, favourites, editor display settings: #8, #10, #11, #12),
@@ -984,7 +971,7 @@ Free software: [GPL-3.0-only](LICENSE), the Hügelton Sample Pack included. Skif
 Felucca; its changes are marked (Skiff) in the sources. The bundled fonts and the ported DSP keep their own
 licences ([LICENSES/](LICENSES/)); details in [LICENSING.md](LICENSING.md).
 
-M-VAVE, FM-1 and SMK-37 are trademarks of their respective owners. Skiff and Felucca are not affiliated with or endorsed
+M-VAVE and FM-1 are trademarks of their respective owners. Skiff and Felucca are not affiliated with or endorsed
 by them, and Skiff is not made or endorsed by Hügelton Instruments.
 
 Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments (Felucca)<br>
