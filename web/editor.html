@@ -620,7 +620,8 @@ const PUSH = new Set([CMD.CHANGED, CMD.RELOAD, CMD.STEP_CHANGED, CMD.TRACK_CHANG
 /* user preset bank: name 1..12 printable ASCII, a 16-step pattern of (note, flags 1 acc 2 slide 4 tie) */
 const UP = { NAME_MAX: 12, PAT: 16, LIST_MAX: 16 };
 const PAT_REST = 65;                              /* (#28) LIST: an entry that is a REST (patterns 1..64, 0 empty) */
-const F = { INT: 0, PCT: 1, BIPCT: 2, TIME: 3, LFOHZ: 4, CUTOFF: 5, DB: 6, SEMI: 7, ENUM: 8, BPM: 9, NOTE: 10, ONOFF: 11, OCT: 12, STEPS: 13, ST16: 14 };
+const F = { INT: 0, PCT: 1, BIPCT: 2, TIME: 3, LFOHZ: 4, CUTOFF: 5, DB: 6, SEMI: 7, ENUM: 8, BPM: 9, NOTE: 10, ONOFF: 11, OCT: 12, STEPS: 13, ST16: 14,
+  SHAPE: 15, TIMEOFF: 16, PAN: 17 };   /* (2.5) FILTR's SHAPE; (B8) TIME with 0 OFF; (P2) PAN as C, L31, R100 (core.h F_*) */
 const v14enc = (v) => { const u = Math.max(-8192, Math.min(8191, Math.round(v))) + 8192; return [u & 0x7F, (u >> 7) & 0x7F]; };
 const v14dec = (lo, hi) => (lo | (hi << 7)) - 8192;
 function strEnc(s) { const a = []; for (const c of String(s)) a.push(c.charCodeAt(0) & 0x7F); a.push(0); return a; }
@@ -1332,6 +1333,10 @@ function fmtValue(d, v) {
   switch (d.fmt) {
     case F.PCT: return [String(d.max === 100 ? v : Math.trunc((v * 100 + 63) / 127)), "%"];   /* 0..100 (SWG): the value */
     case F.BIPCT: return [sign(Math.trunc(v * 100 / (v > 0 ? 63 : 64))), "%"];   /* (Skiff 1.3: +100 at the top, as the device) */
+    case F.PAN: return v ? [(v < 0 ? "L" : "R") + Math.trunc(v < 0 ? -v * 100 / 64 : v * 100 / 63), ""] : ["C", ""];
+    case F.SHAPE: return v <= 0 || v === 64 || v >= 127 ? [v <= 0 ? "LP" : v === 64 ? "BP" : "HP", ""]
+      : [String(Math.trunc(v < 64 ? (v * 100 + 32) / 64 : ((v - 64) * 100 + 31) / 63)), v < 64 ? "BP" : "HP"];
+    case F.TIMEOFF: if (!v) return ["OFF", ""];   /* else as TIME */   // fall through
     case F.TIME: {
       const ms10 = Math.round(10 * Math.pow(10000, (v & 127) / 127));
       if (ms10 < 100) return [(ms10 / 10).toFixed(1), "ms"];
@@ -1626,11 +1631,19 @@ const LEGACY_TP = ["LVL", "ATK", "DEC", "SUS", "REL", "FLT", "PIT", "SHP", "FX",
   "DEPTH", "SRC1", "DST1", "AMT1", "SRC2", "DST2", "AMT2", "SRC3", "DST3", "AMT3", "SRC4", "DST4", "AMT4",
   "ATK", "DEC", "SUS", "REL", "LVL", "ATK", "DEC", "SUS", "REL", "LVL", "ATK", "DEC", "SUS", "REL", "LVL", "ATK", "DEC", "SUS",
   "REL", "LVL", "CHRD", "VOIC", "KICK", "SNARE", "CLAP", "HATCL", "HATOP", "TOM", "RIM", "BELL", "DIR", "BY", "DEPTH", "REL"];
+/* labels the device renamed after U4: a file keyed by the old one finds its value under the new (when the device
+   has no parameter of the old name) */
+const RENAMED_TP = { DIST: "DRIVE" };            /* (2.8) FX's DIST is DRIVE (the stored id is the same) */
 function legacyKeys(fileKeys, keys) {
-  if (!fileKeys || !keys || !fileKeys.includes("LVL") || fileKeys.includes("LEVEL")) return fileKeys;
-  const old = paramKeys(LEGACY_TP.map((label) => ({ label })), LEGACY_TP.length, LEGACY_TP.length);
-  const to = new Map(old.map((k, i) => [k, keys[i]]));
-  return fileKeys.map((k) => (to.has(k) && to.get(k) ? to.get(k) : k));
+  if (!fileKeys || !keys) return fileKeys;
+  let fk = fileKeys;
+  if (fk.includes("LVL") && !fk.includes("LEVEL")) {
+    const old = paramKeys(LEGACY_TP.map((label) => ({ label })), LEGACY_TP.length, LEGACY_TP.length);
+    const to = new Map(old.map((k, i) => [k, keys[i]]));
+    fk = fk.map((k) => (to.has(k) && to.get(k) ? to.get(k) : k));
+  }
+  return fk.map((k) => (RENAMED_TP[k] && !keys.includes(k) && keys.includes(RENAMED_TP[k]) && !fk.includes(RENAMED_TP[k])
+    ? RENAMED_TP[k] : k));
 }
 /* values by fromKeys -> values by toKeys (null where the source has no such key) */
 function remapParams(p, fromKeys, toKeys, pe0) {
@@ -2264,7 +2277,7 @@ function makeMockDevice(opt = {}) {
   const E = (label, names, def) => D(label, F.ENUM, 0, names.length - 1, def, names);
   const MSRC = ["OFF", "LFO", "ENV", "VEL", "KEY", "RAND", "MODW", "AT", "EXPR", "ENV2", "S&H", "SLEW"];   /* ((Skiff phase 9) ENV2;
                                                        (1.3) S&H SLEW) */
-  const MDST = ["OFF", "PITCH", "CUT", "SHP", "AMP", "PAN", "DIST", "CHO", "DLY", "REV", "RATE", "VIB", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8",
+  const MDST = ["OFF", "PITCH", "CUTOFF", "SHAPE", "AMP", "PAN", "DRIVE", "CHORUS", "DELAY", "REVERB", "RATE", "VIBRATO", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8",
     "DEPTH", "VEL", "TIME"];                       /* ((1.3) the LFO's depth; at a note: VEL, TIME) */
   const TP = [
     D("LEVEL", F.DB, 0, 127, 104),
@@ -2276,8 +2289,8 @@ function makeMockDevice(opt = {}) {
     D("SWING", F.PCT, 0, 100, 0), D("CHANCE", F.PCT, 0, 127, 127), E("HOLD", NONOFF, 0), E("ORDER", ["NOTE", "PLAYED"], 0),
     D("ROOT", F.NOTE, 0, 11, 0), E("SCALE", ["CHR", "MAJ", "MIN", "DOR", "MIX", "PEN", "MPEN", "HARM", "PHRY", "LYD", "LOC", "MEL", "BLUES", "WHOLE", "DIMHW", "DIMWH"], 0), E("QUANTIZE", ["OFF", "SNAP", "WHITE", "SEQ", "SEQ+T", "SOLO"], 0), D("TRANSP", F.SEMI, -24, 24, 0),
     D("LENGTH", F.STEPS, 1, 64, 16), E("DIV", NDIV, 2), D("SWING", F.PCT, 0, 100, 0), D("GATE", F.PCT, 1, 127, 127),   /* ((2.0) 1 STEP) */
-    D("DIST", F.PCT, 0, 127, 0), D("CHORUS", F.PCT, 0, 127, 0), D("DELAY", F.PCT, 0, 127, 0), D("REVERB", F.PCT, 0, 127, 0),
-    E("VOICE", ["POLY", "MONO", "LEG", "UNI"], 0), D("GLIDE", F.TIME, 0, 127, 0), D("PAN", F.BIPCT, -64, 63, 0), E("MUTE", NONOFF, 0),
+    D("DRIVE", F.PCT, 0, 127, 0), D("CHORUS", F.PCT, 0, 127, 0), D("DELAY", F.PCT, 0, 127, 0), D("REVERB", F.PCT, 0, 127, 0),
+    E("VOICE", ["POLY", "MONO", "LEG", "UNI"], 0), D("GLIDE", F.TIMEOFF, 0, 127, 0), D("PAN", F.PAN, -64, 63, 0), E("MUTE", NONOFF, 0),
     E("GL MODE", ["RATE", "TIME"], 0), E("PRIORITY", ["LAST", "LOW", "HIGH"], 0), E("ALLOC", ["ROT", "REUSE"], 0), D("DETUNE", F.INT, 0, 127, 40),
     E("SLICER", ["OFF", "GATE", "STUT"], 0), D("PATTERN", F.INT, 1, 16, 1), E("RATE", ["1/8", "1/16", "1/32", "8T", "16T", "32T"], 1), D("DEPTH", F.PCT, 0, 127, 127),
     ...[1, 2, 3, 4].flatMap((k) => [E("SRC" + k, MSRC, 0), E("DEST" + k, MDST, 0), D("AMT" + k, F.BIPCT, -64, 63, 0)]),   /* the matrix */
@@ -2301,7 +2314,7 @@ function makeMockDevice(opt = {}) {
   const RATIO = [".5", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "14", "16"];
   const P = (name, e, env = [10, 70, 90, 60], mono = 0, pat = 0, more = []) => ({ name, e, env, mono, pat, more });
   const ENG = [
-    { name: "ANALOG", titles: ["OSC", "FLT"], edit: [E("WAVE", ["SAW", "SQR", "TRI", "SIN", "PWM", "SYNC", "SUB"], 0), D("DETUNE", F.INT, 0, 127, 10, null, "ct"), D("MIX", F.PCT, 0, 127, 64),
+    { name: "ANALOG", titles: ["OSC", "FILTER"], edit: [E("WAVE", ["SAW", "SQR", "TRI", "SIN", "PWM", "SYNC", "SUB"], 0), D("DETUNE", F.INT, 0, 127, 10, null, "ct"), D("MIX", F.PCT, 0, 127, 64),
         D("NOISE", F.PCT, 0, 127, 0), D("CUTOFF", F.CUTOFF, 0, 127, 90), D("RES", F.PCT, 0, 127, 30), D("DRIVE", F.PCT, 0, 127, 0), D("KEYTRK", F.PCT, 0, 127, 64)],
       presets: [P("SAW LEAD", [0, 12, 64, 0, 90, 30, 10, 64], [4, 70, 100, 50], 1, 4), P("SOFT PAD", [0, 20, 64, 4, 60, 10, 0, 32], [80, 90, 110, 95], 0, 5),
         P("SQR BASS", [1, 0, 0, 0, 50, 70, 40, 64], [0, 60, 40, 30], 1, 2), P("PWM STR", [4, 8, 40, 0, 75, 20, 0, 48], [60, 80, 110, 85], 0, 5),
@@ -2350,8 +2363,8 @@ function makeMockDevice(opt = {}) {
         /* (Skiff phase 9) more for every engine (src/eng_*.c) */
         P("TRI BASS", [0, 1, 64, 0, 0, 0, 0, 100], [0, 60, 90, 20], 1),
         P("CHIP BELL", [2, 0, 20, 0, 30, 0, 0, 110], [0, 70, 0, 50])] },
-    { name: "SAMPLE", titles: ["SET", "TONE"], edit: [E("SET", ["PIANO", "PIANO", "FLUTE", "SAX", "PIANO", "USR1", "USR2", "USR3"], 0), D("PITCH", F.SEMI, -24, 24, 0), D("BITS", F.INT, 0, 127, 0),
-        E("LOOP", NONOFF, 1), D("CUTOFF", F.INT, 0, 127, 127), NONE, D("DRIVE", F.PCT, 0, 127, 0), NONE],
+    { name: "SAMPLE", titles: ["SOURCE", "TONE"], edit: [E("SOURCE", ["PIANO", "PIANO", "FLUTE", "SAX", "PIANO", "USR1", "USR2", "USR3"], 0), D("PITCH", F.SEMI, -24, 24, 0), D("BITS", F.INT, 0, 127, 0),
+        E("LOOP", NONOFF, 1), D("CUTOFF", F.PCT, 0, 127, 127), NONE, D("DRIVE", F.PCT, 0, 127, 0), NONE],
       presets: [P("PIANO", [0, 0, 0, 1, 127, 0, 0, 0], [0, 127, 127, 70]), P("PIANO", [0, 0, 0, 1, 127, 0, 0, 0], [0, 127, 127, 70]),
         P("FLUTE", [2, 0, 0, 1, 127, 0, 0, 0], [12, 80, 120, 60]), P("SAX", [3, 0, 0, 1, 127, 0, 0, 0], [12, 80, 120, 60]),
         /* (Skiff phase 9) more for every engine (src/eng_*.c) */
@@ -2361,7 +2374,7 @@ function makeMockDevice(opt = {}) {
         P("FLUTE PAD", [2, 0, 0, 1, 90, 0, 0, 0], [80, 90, 120, 100]),
         P("DARK SAX", [3, -12, 0, 1, 26, 0, 48, 0], [22, 80, 120, 55], 1, 0, [[13, 8], [9, 84], [12, 100]]),
         P("KOTO", [0, 12, 0, 0, 120, 0, 22, 0], [0, 72, 0, 50], 0, 0, [[6, 2]])] },
-    { name: "VOICE", titles: ["VOWEL", "TONE"], edit: [D("VOWEL", F.INT, 0, 127, 0), D("VOWEL2", F.INT, 0, 127, 64), D("TALK", F.TIME, 0, 127, 0),
+    { name: "VOICE", titles: ["VOWEL", "TONE"], edit: [D("VOWEL", F.INT, 0, 127, 0), D("VOWEL2", F.INT, 0, 127, 64), D("TALK", F.TIMEOFF, 0, 127, 0),
         D("PITCH", F.SEMI, -12, 12, 0), D("BUZZ", F.PCT, 0, 127, 64), D("BREATH", F.PCT, 0, 127, 10), D("Q", F.PCT, 0, 127, 64), D("RANDOM", F.PCT, 0, 127, 0)],
       presets: [P("CHOIR AAH", [0, 0, 0, 0, 40, 22, 60, 0], [85, 90, 115, 95], 0, 5), P("VOX LEAD", [32, 0, 0, 2, 90, 8, 72, 0], [6, 70, 105, 55], 1, 4),
         P("WOW BASS", [95, 0, 68, 0, 100, 0, 80, 0], [0, 70, 70, 30], 1, 8), P("WHISPER", [0, 95, 88, 3, 50, 120, 50, 0], [50, 90, 110, 90], 0, 5),
@@ -2437,7 +2450,7 @@ function makeMockDevice(opt = {}) {
         P("DEEP DRUMS", [9, 64, 64, 64, 64, 100, 0, 0], [0, 100, 127, 100]),
         P("SNAP KIT", [10, 64, 64, 56, 64, 100, 0, 16], [0, 100, 127, 100]),
         P("PERC KIT", [11, 64, 64, 64, 64, 100, 0, 0], [0, 100, 127, 100])] },
-    { name: "NOISE", titles: ["SOURCE", "MOVE"], edit: [E("MODE", ["ANLG", "DUST", "LFSR", "META"], 0), D("COLOR", F.PCT, 0, 127, 64),
+    { name: "NOISE", titles: ["SOURCE", "MOVE"], edit: [E("MODE", ["ANALOG", "DUST", "LFSR", "META"], 0), D("COLOR", F.PCT, 0, 127, 64),
         D("CUTOFF", F.CUTOFF, 0, 127, 80), D("RES", F.PCT, 0, 127, 30), D("KEYTRK", F.PCT, 0, 127, 64), D("DENSITY", F.PCT, 0, 127, 0),
         D("DRIFT", F.PCT, 0, 127, 0), D("CRUSH", F.PCT, 0, 127, 0)],
       presets: [P("WIND", [0, 64, 70, 100, 127, 0, 70, 0], [90, 90, 110, 90], 0, 5), P("RAIN", [1, 30, 88, 80, 64, 105, 40, 0], [50, 90, 127, 70], 0, 5),
@@ -2448,7 +2461,7 @@ function makeMockDevice(opt = {}) {
         P("PLASMA", [3, 0, 90, 90, 100, 40, 80, 0], [60, 90, 110, 90], 0, 0, [[9, 56], [14, 18]]),
         /* (Skiff phase 9) more for every engine (src/eng_*.c) */
         P("OCEAN", [0, 50, 60, 20, 0, 0, 40, 0], [100, 90, 120, 110], 0, 0, [[9, 20], [14, 40], [10, 1]])] },
-    { name: "FM6", titles: ["OPS", "PATCH"], edit: [D("ALGO", F.INT, 0, 32, 0), D("FEEDBACK", F.INT, -7, 7, 0), D("MOD LVL", F.BIPCT, -64, 63, 0),
+    { name: "FM6", titles: ["OPS", "PATCH"], edit: [D("ALGORITHM", F.INT, 0, 32, 0), D("FEEDBACK", F.INT, -7, 7, 0), D("MOD LVL", F.BIPCT, -64, 63, 0),
         D("RATIO", F.INT, -16, 16, 0), D("MOD ENV", F.BIPCT, -64, 63, 0), D("VEL MOD", F.INT, -7, 7, 0), D("DETUNE", F.PCT, 0, 127, 0),
         D("PATCH", F.INT, 0, FM6.FACTORY_PK.length, 0)],   /* F1..F8, then OWN (eng_fm6.c, 1.0.3) */
       presets: [P("TINE EP", [0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 127, 0], 0, 6), P("GLASS BELL", [0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 127, 0], 0, 7),
@@ -2465,7 +2478,7 @@ function makeMockDevice(opt = {}) {
         P("GROWL BASS", [0, 5, 8, 0, 20, 0, 8, 3], [0, 0, 127, 0], 1, 0, [[14, 36], [9, 80], [95, 2]])] },
     { name: "SLICE", titles: ["SLICE", "PLAYBACK"], edit: [E("SOURCE", ["BREAK", "USR1", "USR2", "USR3", "PIANO", "FUNK"], 0),
         E("DIV", ["4", "8", "16", "32", "AUTO", "MAN"], 2), D("START", F.INT, 0, 31, 0), D("PITCH", F.SEMI, -24, 24, 0),
-        E("MODE", ["ONE", "GATE", "LOOP"], 0), E("RVRS", ["OFF", "ON"], 0), D("DECAY", F.TIME, 0, 127, 127), D("CUTOFF", F.INT, 0, 127, 127)],
+        E("MODE", ["ONE", "GATE", "LOOP"], 0), E("RVRS", ["OFF", "ON"], 0), D("DECAY", F.TIME, 0, 127, 127), D("CUTOFF", F.PCT, 0, 127, 127)],
       presets: [P("CHOP", [0, 2, 0, 0, 0, 0, 127, 127], [0, 127, 127, 30], 0, 9), P("STUTTER", [0, 1, 0, 0, 1, 0, 90, 110], [0, 127, 127, 12], 0, 10),
         /* (Skiff phase 9) more for every engine (src/eng_*.c) */
         P("LOW BREAK", [0, 2, 0, -7, 0, 0, 127, 100], [0, 127, 127, 30]),
@@ -2526,11 +2539,11 @@ function makeMockDevice(opt = {}) {
   TP.push(E("SYNC", ["OFF", "4BAR", "2BAR", "1/1", "1/2", "1/4", "1/8", "8T", "1/16", "16T", "1/32"], 0),   /* 117..119: (1.3) LFO 2 */
     E("TRIG", ["NOTE", "FREE"], 0), E("POLARITY", ["BI", "UNI"], 0));
   TP.push(D("SPREAD", F.PCT, 0, 127, 0));         /* 120: (1.3) SPREAD */
-  TP.push(E("TYPE", ["OFF", "SOFT", "HARD", "FOLD", "FUZZ", "CRUSH", "PHASR", "FLANG", "CHOR", "FILTR"], 0),   /* 121..125: (1.3)
+  TP.push(E("TYPE", ["OFF", "SOFT", "HARD", "FOLD", "FUZZ", "CRUSH", "PHASER", "FLANGER", "CHORUS", "FILTR"], 0),   /* 121..125: (1.3)
                                                     the INSERT; (2.5) FILTR appended */
     D("A", F.PCT, 0, 127, 64), D("B", F.PCT, 0, 127, 96), D("C", F.PCT, 0, 127, 96), D("MIX", F.PCT, 0, 127, 127));
   TP.push(E("ENV SYNC", NONOFF, 0));              /* 126: (1.3) ENV SYNC ((2.0) on LFO 2: its whole name) */
-  for (let k = 0; k < 8; k++) TP.push(D("PAN", F.BIPCT, -64, 63, 0));   /* 127..134: (2.0, #36) the DRUM lanes' PAN */
+  for (let k = 0; k < 8; k++) TP.push(D("PAN", F.PAN, -64, 63, 0));   /* 127..134: (2.0, #36) the DRUM lanes' PAN */
   TP.push(E("FOLLOW", ["OFF", "T1", "T2", "T3", "T4", "T5", "T6"], 0), E("MODE", ["KEY", "SCALE", "FIT"], 0),
     E("NOTE", ["ROOT", "LOW", "HIGH", "LAST"], 0));   /* 135..137: (2.1) the chord follow */
   TP.push(D("STRUM", F.INT, 0, 100, 0, null, "ms"), E("DIR", ["DOWN", "UP", "ALT"], 0));   /* 138, 139: (2.5) STRUM (0

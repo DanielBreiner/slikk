@@ -96,7 +96,7 @@ async function editorMock() {
     for (let i = 49; i < 61; i++) md.push(E.parse[E.CMD.DESC](await rq(E.req.desc(0, i))));
     ok(md.map((d) => d.label).join() === "SRC1,DEST1,AMT1,SRC2,DEST2,AMT2,SRC3,DEST3,AMT3,SRC4,DEST4,AMT4"
       && md[0].names.join() === "OFF,LFO,ENV,VEL,KEY,RAND,MODW,AT,EXPR,ENV2,S&H,SLEW" && md[1].names.length === 23
-      && md[1].names[11] === "VIB" && md[1].names[19] === "E8" && md[1].names[22] === "TIME" && md[2].min === -64 && md[2].max === 63 && md.every((d) => d.def === 0),
+      && md[1].names[11] === "VIBRATO" && md[1].names[19] === "E8" && md[1].names[22] === "TIME" && md[2].min === -64 && md[2].max === 63 && md.every((d) => d.def === 0),
       "editor: matrix parameters 49..60 over DESC (23 DST names: (1.3) DEPTH VEL TIME)");
     await rq(E.req.set(0, 52, 1));
     await rq(E.req.set(0, 53, 12));
@@ -751,6 +751,11 @@ async function editorLibrarian() {
     const oldKeys = E.paramKeys(OLD.map((label) => ({ label })), OLD.length, OLD.length).concat(keys.slice(OLD.length));   /* ((phase 9) 95..: today's) */
     const lp = E.readLibraryFile({ ...file, paramLabels: oldKeys }, ctx).patches[0].p;
     ok(oldKeys[0] === "LVL" && keys[0] === "LEVEL" && eq(lp, cap.p), "library file: a file keyed by the labels before U4 (LVL ATK ..) maps by id");
+  }
+  {   /* (2.8) a file of 2.7's labels: FX's DIST (now DRIVE) keeps its value */
+    const k27 = keys.map((k) => (k === "DRIVE" ? "DIST" : k)), at = keys.indexOf("DRIVE");
+    const lp = E.readLibraryFile({ ...file, paramLabels: k27 }, ctx).patches[0].p;
+    ok(at > 0 && k27[at] === "DIST" && eq(lp, cap.p), "library file: a file of 2.7 (DIST, today DRIVE) keeps that value");
   }
   /* a future firmware: one more parameter at id 5, engines in another order and one of them gone */
   const keys2 = [...keys.slice(0, 5), "NEW", ...keys.slice(5)];
