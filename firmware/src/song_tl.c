@@ -24,22 +24,9 @@
  * one before it) when it has none, so what follows sounds as before. (Not kept: going back to the track's own sound
  * after a pasted piece with one.) The scenes keep their entry letters, which an edit may move. */
 
-#define TLP_N 40u                                   /* the pieces of the track at work */
 #define TLC_N 64u                                   /* the clipboard's pieces, every track */
 #define TL_BAR 192u                                 /* a bar in 48ths of a quarter */
-typedef struct {
-    uint32_t gap;                                   /* a gap: its length (48ths); a pattern: 0 */
-    uint8_t pat;                                    /* the lists' byte: a pattern's id + 1, PAT_REST a chain's rest
-                                                     * part (its length in gap); 0 a gap */
-    uint8_t s0, s1;                                 /* its entry's sound (lists.snd) */
-    uint8_t ch;                                     /* on CHAIN into the next */
-    uint8_t reps;                                   /* a chain's last part: the chain's; 1..255 */
-    uint8_t src;                                    /* the entry its block began as + 1 (0 pasted): a cut's two ends
-                                                     * of one entry joined again (tl_seam); a gap's TL_FRAG: below */
-    uint16_t end;                                   /* ((fork) LENGTH) a block's last piece: its END, the steps into
-                                                     * its last round (lists.end) */
-    uint16_t d;                                     /* .. a chain's rest part: the 48ths of its steps (bank.c ent_shape) */
-} tlp_t;
+/* (tlp_t, TLP_N: ui_graph.c, with the area the pieces at work share with the drawing, tl_scr) */
 #define TL_FRAG 255u                                /* (half bars) what is left of a pass cut part-way (tl_cut's head):
                                                      * the edit takes it out, else it is refused (tl_store) */
 static struct {
@@ -49,11 +36,11 @@ static struct {
     uint8_t cn[NTRK];                               /* its pieces per track; 255: the track had no list */
     tlp_t clip[TLC_N];
 } tlr;
-static tlp_t tlw[TLP_N];
+#define tlw (tl_scr.e.w)                          /* the pieces of the track at work (tl_load on) */
 static uint32_t tlw_n;
 static uint8_t tl_was[sizeof lists];                /* the lists before an edit (refused: back; done: the undo copy) */
 static void tl_seek(uint32_t at);
-static tl_clip_t tl_cb[NENT];                       /* (a track's clips: ui_graph.c tl_clips) */
+#define tl_cb (tl_scr.e.cb)                         /* (a track's clips: ui_graph.c tl_clips) */
 
 static uint32_t tlp_len(const tlp_t *p)             /* a piece's pass (a gap: all of it) */
 {
@@ -111,6 +98,7 @@ static int tl_load(uint32_t k)
 {
     uint32_t e, b0, b1, j, d;
     k %= NTRK;
+    TL_SCR_TAKE(TL_SCR_EDIT);                       /* (the area the drawing shares: ui_graph.c tl_scr) */
     tlw_n = 0;
     for (e = 0; e < NENT; e = b1 + 1u) {
         (void)ent_block(k, e, &b0, &b1);
@@ -176,7 +164,7 @@ static void tl_snd_before(uint32_t i, uint8_t *s)
  * 1 no room, 3 inside a pass (head: not on a step), 4 past the list's end */
 static int tl_cut(uint32_t t, uint32_t *at, int head)
 {
-    static tlp_t nw[3u * NENT + 2u];                /* (a block's parts three times at most, a fragment) */
+    tlp_t *nw = tl_scr.e.nw;                        /* (a block's parts three times at most, a fragment) */
     uint32_t i, z, pos = 0, n, j, L, span, o, pass, off, c, cut, R, last, E, ks, p, sp;
     for (i = 0; i < tlw_n; i = z + 1u, pos += span) {
         z = tl_bend(i);
@@ -475,6 +463,7 @@ static void tl_entry_follow(void)
 {
     tl_clip_t *c = tl_cb;
     uint32_t k = song.sel % NTRK, n, i, end, at = (uint32_t)tlr.bar * TL_BAR, e, o;
+    TL_SCR_TAKE(TL_SCR_EDIT);
     n = tl_clips(k, c, &end);
     for (i = 0; i < n; i++)
         if (at >= c[i].at && at < TL_CEND(&c[i])) {
@@ -509,6 +498,7 @@ static void tl_entry_moved(void)                    /* KNOB 1 on SONG: the curso
 {
     tl_clip_t *c = tl_cb;
     uint32_t k = song.sel % NTRK, n, i, end, e = sg.entry % NENT;
+    TL_SCR_TAKE(TL_SCR_EDIT);
     n = tl_clips(k, c, &end);
     for (i = 0; i < n; i++)
         if (e >= c[i].e0 && e <= c[i].e1) {
@@ -805,6 +795,7 @@ static void tl_seek(uint32_t at)
 {
     tl_clip_t *c = tl_cb;
     uint32_t j, i, n, end, o, e;
+    TL_SCR_TAKE(TL_SCR_EDIT);
     for (j = 0; j < NTRK; j++) {
         sl_at[j] = at;
         n = tl_clips(j, c, &end);

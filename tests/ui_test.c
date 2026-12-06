@@ -113,6 +113,7 @@ static struct { uint32_t stage; } felucca_dbg;
 #include "../firmware/src/ui.c"
 #include "../firmware/src/menu_items.c"
 #include "../firmware/src/icons.c"
+#define TL_SCR_CHECK 1                                  /* (ui_graph.c tl_scr: poisoned as it changes hands) */
 #include "../firmware/src/ui_graph.c"
 #include "../firmware/src/ui_draw.c"
 #include "../firmware/src/ui_menu.c"

@@ -1850,6 +1850,64 @@ static void tl_view(uint32_t total, uint32_t cb, int pos, uint32_t at, uint32_t 
 typedef struct { uint32_t at, len, sh; uint8_t reps, e0, e1, rest; } tl_clip_t;   /* ((fork) sh: END's, bank.c ent_sh48;
                                                      * reps ent_reps's 1..16: 16 B a clip) */
 _Static_assert(sizeof(tl_clip_t) == 16u, "tl_clip_t: 16 B (graph_song_tl.cl, tl_pos, tl_cb)");
+/* song_tl.c's piece: an edit of the timeline holds a track as these (16 B a piece) */
+#define TLP_N 40u                                   /* the pieces of the track at work */
+typedef struct {
+    uint32_t gap;                                   /* a gap: its length (48ths); a pattern: 0 */
+    uint8_t pat;                                    /* the lists' byte: a pattern's id + 1, PAT_REST a chain's rest
+                                                     * part (its length in gap); 0 a gap */
+    uint8_t s0, s1;                                 /* its entry's sound (lists.snd) */
+    uint8_t ch;                                     /* on CHAIN into the next */
+    uint8_t reps;                                   /* a chain's last part: the chain's; 1..255 */
+    uint8_t src;                                    /* the entry its block began as + 1 (0 pasted): a cut's two ends
+                                                     * of one entry joined again (tl_seam); a gap's TL_FRAG: song_tl.c */
+    uint16_t end;                                   /* ((fork) LENGTH) a block's last piece: its END, the steps into
+                                                     * its last round (lists.end) */
+    uint16_t d;                                     /* .. a chain's rest part: the 48ths of its steps (bank.c ent_shape) */
+} tlp_t;
+_Static_assert(sizeof(tlp_t) == 16u, "tlp_t: 16 B (tlr.clip, the pieces at work)");
+/* One area for the timeline's drawing (graph_song_tl's clips, tl_pos's) and song_tl.c's edits (the pieces at work,
+ * a cut's new pieces, a track's clips): the two never run at once. The UI's frame draws (ui_draw) and takes the
+ * panel (ui_input) one after the other in the main loop; the drawing calls nothing of song_tl.c's but tli_why and
+ * tli_unit (neither touches the area), and every edit loads its track (tl_load) before it reads a piece, or makes
+ * the clips it reads (tl_clips). Neither keeps anything here from one call to the next. 1,792 B for 3,488.
+ * TL_SCR_CHECK (the host tests): the area poisoned whenever it changes hands, and an edit inside a drawing stops the
+ * test, so a piece or a clip read before it is made shows. */
+static union {
+    struct {
+        tl_clip_t cl[NTRK][NENT];                    /* graph_song_tl: every track's clips */
+        tl_clip_t pos[NENT];                         /* tl_pos: a track's */
+    } d;
+    struct {
+        tlp_t w[TLP_N];                              /* song_tl.c tlw: the pieces of the track at work */
+        tlp_t nw[3u * NENT + 2u];                    /* tl_cut's new pieces */
+        tl_clip_t cb[NENT];                          /* tl_cb: a track's clips (tl_seek, tl_entry_follow, ..) */
+    } e;
+} tl_scr;
+#ifndef TL_SCR_CHECK
+#define TL_SCR_CHECK 0
+#endif
+#if TL_SCR_CHECK
+#define TL_SCR_DRAW 1u
+#define TL_SCR_EDIT 2u
+static uint32_t tl_scr_by, tl_scr_drawing;
+static void tl_scr_take(uint32_t by)
+{
+    if (by == TL_SCR_EDIT && tl_scr_drawing) {
+        fprintf(stderr, "tl_scr: an edit inside the timeline's drawing\n");
+        abort();
+    }
+    if (tl_scr_by != by) {
+        memset(&tl_scr, 0xA5, sizeof tl_scr);
+        tl_scr_by = by;
+    }
+}
+#define TL_SCR_TAKE(by) tl_scr_take(by)
+#define TL_SCR_DRAWING(v) (tl_scr_drawing += (v) ? 1u : (uint32_t)-1)
+#else
+#define TL_SCR_TAKE(by) ((void)0)
+#define TL_SCR_DRAWING(v) ((void)0)
+#endif
 #define TL_MARK 6                                     /* ((the review's P5) the SOUND and END corners: 6 px (4 px went unseen) */
 #define TL_CEND(c) ((c)->at + (c)->len * (c)->reps - (c)->sh)   /* where clip c ends */
 /* track k's clips in time (48ths of a quarter; a bar 192), at most NENT; *end where its list ends */
@@ -1881,9 +1939,10 @@ static uint32_t tl_clips(uint32_t k, tl_clip_t *c, uint32_t *end)
  * a repeated chain it runs ahead) */
 static uint32_t tl_pos(uint32_t *at, uint32_t *kout)
 {
-    static tl_clip_t c[NENT];
+    tl_clip_t *c = tl_scr.d.pos;
     uint32_t k, kb = 0, best = 0, end, n, i, j, cur, u, p;
     const track_t *t;
+    TL_SCR_TAKE(TL_SCR_DRAW);
     *at = 0;
     for (k = 0; k < NTRK; k++) {
         (void)tl_clips(k, c, &end);
@@ -1936,11 +1995,13 @@ static int32_t tl_scale(int32_t d, uint32_t num, uint32_t den)
 
 static void graph_song_tl(void)
 {
-    static tl_clip_t cl[NTRK][NENT];
+    tl_clip_t (*cl)[NENT] = tl_scr.d.cl;
     uint32_t n[NTRK], k, i, r, total = 0, end, w0 = 0, wn, sel = song.sel % NTRK, ce = sg.entry % NENT, step, cb, lo, hi;
     int32_t rh = ((int32_t)CV_H - TL_RULE - 2 - TL_SB) / (int32_t)NTRK, top = TL_RULE + 2, tab_x, tab_w, ybot;
     uint32_t at = 0, len = 0, pxb, sb;
     char s[16];
+    TL_SCR_TAKE(TL_SCR_DRAW);
+    TL_SCR_DRAWING(1);
     cv_rect(0, 0, 240, (int32_t)CV_H, T_BG);
     cv_bg = T_BG;
     for (k = 0; k < NTRK; k++) {
@@ -2143,6 +2204,7 @@ static void graph_song_tl(void)
 #undef TL_SBX
     }
 #undef TL_X
+    TL_SCR_DRAWING(0);
 }
 /* SEQ > AUTOMATION (ui_events.c; 1.1.5's AUTO LIST): the track's records around the one selected, a row each: the kind
  * (LOCK in the accent, AUTO), the step, the parameter's name, the value at the right; the last row + ADD LOCK. (Skiff
