@@ -318,7 +318,7 @@ static uint32_t name_leds(uint32_t *br, uint32_t *mid, uint32_t *glow)
  * then 12 cells (M): the cursor an ACCENT box, the letter being cycled a THEME cell (INK), a space a DIM dot, an
  * empty name its placeholder in DIM. The panel: the keypad, 4 rows of 3 as the keys lie (each group its black
  * keys' row over its white keys' row, half a key to the right, the black keys' printed labels in their corner): ABC
- * the letters (M), 123 the digits; the cycling key THEME, the letter typed now boxed, the next ACCENT; SPACE's
+ * the letters (M), 123 the digits; the cycling key THEME, the letter typed now boxed (the next: no ACCENT, (fork) the owner's note); SPACE's
  * bracket, the mode (both words, the one in use ACCENT), DELETE's tag. At the right the cursor's arrows over their
  * labels, MONO POLY. The footer: OCT+ / OCT-, then the knobs and the keys */
 #define NM_CX(i) (12 + 18 * (int32_t)(i))              /* cell i: 18 x 22 at y 18 of the card */
@@ -386,7 +386,7 @@ static void nm_key(uint32_t i)                         /* phone key i, where it 
     cv_rrect(x, y, w, h, 3, f, T_BG);
     if (blk)                                           /* the printed label: OP1 .. OP3, OP6 PIT GLO */
         ka_micro(x + 8, y + 3, KA_PRINT[key_place(NP_KEY[i])], on ? T_INK : T_DIM);
-    if (i < 9u && !nm.num) {                           /* the letters, the one typed boxed, the next ACCENT */
+    if (i < 9u && !nm.num) {                           /* the letters, the one typed boxed */
         const char *g = NM_ABC[i];
         int32_t n = (int32_t)str_len(g), j, gw = 0, sp = 4, xx, ty = y + 11;
         for (j = 0; j < n; j++) {
@@ -404,8 +404,6 @@ static void nm_key(uint32_t i)                         /* phone key i, where it 
             if (on && j == (int32_t)nm.tap) {
                 cv_rrect(xx - 2, ty - 3, cw + 4, AF_M_CAP_H + 6, 1, T_INK, f);
                 ci = T_THEME, cb = T_INK;
-            } else if (on && j == ((int32_t)nm.tap + 1) % n) {
-                ci = T_ACCENT;
             }
             cv_text_on(xx, ty - AF_M_CAP_Y, &AF_M, ch, ci, cb);
             xx += cw + sp;

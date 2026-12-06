@@ -282,13 +282,13 @@ static int32_t ka_span(int32_t x, int32_t y, int32_t kw, int32_t hb, int32_t hw,
 }
 /* one key that holds a list (tap again: down it) as ONE button, its items inside it: x y w h, n items
  * (a word each, an icon each or 0), cur the item now (-1: another key's), dim a mask of items that can't be had now.
- * The key now: an ACCENT edge, its item ACCENT filled, the next one (a tap away) ACCENT ink. Rows: 3 always, so the
- * buttons of a map line up */
+ * The key now: an ACCENT edge, its item ACCENT filled; the others (the next a tap away too: (fork, the owner's note
+ * from the FM-1) its ACCENT ink read as a second "now") TEXT. Rows: 3 always, so the buttons of a map line up */
 static void ka_group(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t n, const char *const *nm, const uint8_t *ic,
                      int cur, uint32_t dim)
 {
     uint16_t fill = cv_bg == T_SURF ? T_RAISE : T_SURF;
-    int32_t rh = (h - 6) / 3, i, nx = cur >= 0 ? (cur + 1) % (int32_t)n : -1;
+    int32_t rh = (h - 6) / 3, i;
     if (cur >= 0) {
         cv_rrect(x, y, w, h, 4, T_ACCENT, cv_bg);
         cv_rrect(x + 2, y + 2, w - 4, h - 4, 3, fill, T_ACCENT);
@@ -297,7 +297,7 @@ static void ka_group(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t n, con
     }
     for (i = 0; i < (int32_t)n; i++) {
         int32_t ry = y + 3 + rh * i, on = i == cur;
-        uint16_t f = on ? T_ACCENT : fill, ink = on ? T_BG : i == nx ? T_ACCENT : (dim >> i) & 1u ? T_DIM : T_TEXT;
+        uint16_t f = on ? T_ACCENT : fill, ink = on ? T_BG : (dim >> i) & 1u ? T_DIM : T_TEXT;
         if (on)
             cv_rrect(x + 4, ry + 1, w - 8, rh - 2, 2, T_ACCENT, fill);
         else if (i && i - 1 != cur)                   /* a hairline between two items */

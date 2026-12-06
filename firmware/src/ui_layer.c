@@ -996,7 +996,7 @@ static void layer_glo(void)
     ka_tick = 0, ka_side = 0, ka_num = 0, ka_print = 0, ka_big = 0;
 }
 /* SCL: the root on the first octave by note name (the root HOT, the scale's notes ON), the scale on the second: six
- * buttons of three scales each (ka_group: the one now ACCENT, the next a tap away ACCENT ink) */
+ * buttons of three scales each (ka_group: the one now ACCENT) */
 static const char *const NOTE_NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 static void map_scl(void)
 {
@@ -1133,7 +1133,7 @@ static uint32_t perf_sig(void)
     return (h ^ m) * 16777619u;
 }
 /* EDIT: the engines three a key (ka_group: one button each, F3 G3 A3, C4 D4: the groups of three, as NAME's), the
- * engine now ACCENT, the next one (a tap away) ACCENT ink, the ones the track may not play DIM; INIT SOUND its own
+ * engine now ACCENT, the ones the track may not play DIM; INIT SOUND its own
  * button on G5 (the warning sign, as the dialog it opens); the sound under them (a DRUM track: the lanes' MUTE of black
  * keys 1..8 in its place) */
 static void map_edit(void)
