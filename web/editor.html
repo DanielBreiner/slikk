@@ -749,8 +749,7 @@ const parse = {
     o.song2 = 0;                                  /* (2.0, INFO 58 01 caps) bit 0: LIST2, NEW, COPY+, CHAIN, ONCE, the pool's
                                                      EMPTY and CLEAR UNUSED */
     o.cast = 0;                                   /* (Skiff Studio, INFO 59 01 caps) bit 0: the cast (cmd 83), the Screen tab;
-                                                     (2.7) bit 1: PANEL (cmd 84, an FM-1's); bit 2: an SMK-37's cast (its
-                                                     copy: felucca_cast_smk.wasm) */
+                                                     (2.7) bit 1: PANEL (cmd 84) */
     for (const p of [8, 11]) if (o.motionMax && trailer[p] === 0x46 && trailer[p + 1] === 1) {   /* for the editor's */
       o.fm6 = { factory: trailer[p + 2], bank: trailer[p + 3], caps: 0 };                         /* PRESET / G_ENGSEL */
       if (trailer[p + 4] === 0x53 && trailer[p + 5] === 1) o.syncCaps = trailer[p + 6] & 3;
@@ -1135,7 +1134,7 @@ function replyMatches(cmd, args, a) {
 /* (2.0.1, #50) the ports a unit may be on, as the installer finds them (fm1ota.js find): an input and an output of the
    same name, connected, the name one a unit can have (macOS can give its port a generic name: the installer found the
    unit, the editor looked for "Felucca" only). "Felucca" first; connect() takes the first pair that answers INFO */
-const UNIT_PORT = /fm-1|smk|elite|mke-p37|starry|felucca|composite|sinco|usb-midi/i;
+const UNIT_PORT = /fm-1|felucca|composite|sinco|usb-midi/i;
 function portPairs(access) {
   const outs = [...access.outputs.values()], pairs = [];
   for (const i of access.inputs.values()) {
@@ -3619,7 +3618,7 @@ const TEXT = {
     scrFull: "全画面", scrExit: "全画面を終了", scrCtl: "操作", scrCtlNeedFw: "操作には FM-1 の Skiff 2.7 以降が必要です。",
     scrNoPanel: "パネルの絵を読み込めませんでした。",
     scrKeys: "キーボード：Z〜' と Q〜O で鍵盤、1〜= でボタン（FX … REC）、[ ] で OCT、↑↓ で SELECT、←→ で ALGORITHM。ボタンは Shift＋クリックか右クリックで押したままになります（SHIFT は HOME を押したまま）。",
-    scrNeedFw: "このファームウェアは画面を送れません。画面タブには Skiff 2.6 以降（FM-1）、Skiff 2.7 以降（SMK-37）が必要です。",
+    scrNeedFw: "このファームウェアは画面を送れません。画面タブには Skiff 2.6 以降が必要です。",
     scrBackup: "FM-1 のバックアップ中… ", scrRestart: "FM-1 を再起動しています。触らないでください…",
     scrWait: "FM-1 を待っています…", scrFollow: "FM-1 に合わせて表示しています（ずれなし）。フレームの {pct} % が完全に一致。",
     scrOut: "FM-1 とずれました（チェック {n} / {m}）。スタートでやり直してください。",
@@ -3779,7 +3778,7 @@ const TEXT = {
     scrFull: "Full screen", scrExit: "Exit full screen", scrCtl: "Controls", scrCtlNeedFw: "Controls need Skiff 2.7 or later on the FM-1.",
     scrNoPanel: "The panel's drawing didn't load.",
     scrKeys: "Keyboard: Z–' and Q–O play the keys, 1–= the buttons (FX … REC), [ ] OCT, ↑ ↓ SELECT, ← → ALGORITHM. Shift-click or right-click holds a button down (SHIFT is HOME held).",
-    scrNeedFw: "This firmware can't send its screen. The Screen tab needs Skiff 2.6 or later on an FM-1, 2.7 or later on an SMK-37.",
+    scrNeedFw: "This firmware can't send its screen. The Screen tab needs Skiff 2.6 or later.",
     scrBackup: "Taking a backup of your FM-1… ", scrRestart: "Restarting your FM-1. Please don't touch it…",
     scrWait: "Waiting for your FM-1…", scrFollow: "Following your FM-1, in step. {pct} % of frames exactly alike.",
     scrOut: "This copy is out of step with your FM-1 ({n} of {m} checks). Press Start to begin again.",
@@ -4310,7 +4309,7 @@ async function connect() {
     connectedDevice = dev;
     setLabel($("connect"), t("disconnect"));
     await load(connectedDevice);
-    pnlBuild();                                    /* ((2.7) the Screen tab: an SMK-37 has no panel drawing) */
+    pnlBuild();                                    /* ((2.7) the Screen tab's panel drawing */
   } catch (e) {
     console.error(e);
     if (connectedDevice && connectedDevice === dev) { /* an old connection must not close a replacement */
@@ -7357,7 +7356,6 @@ const scr = { state: "idle", wasm: null, wasmName: "", copy: null, queue: [], se
 const scrCtx = $("scr-screen").getContext("2d"), scrImg = scrCtx.createImageData(240, 240);
 function scrSay(text, bad = false) { $("scr-status").textContent = text; $("scr-status").classList.toggle("bad", bad); }
 function scrButtons() { $("scr-start").disabled = scr.state !== "idle"; $("scr-stop").disabled = scr.state === "idle"; }
-const scrSmk = () => !!(dev && dev.info && dev.info.cast & 4);   /* (2.7) an SMK-37's cast: its copy, no panel yet */
 async function scrInstance(wasm) {
   const { instance } = await WebAssembly.instantiate(wasm, {});
   instance.exports._initialize();
@@ -7380,13 +7378,13 @@ async function scrStart() {
   const d = dev;
   if (scr.state !== "idle") return;
   if (!d || !d.info) { scrSay(t("scrNeedDev"), true); return; }
-  if (!(d.info.cast & 5)) { scrSay(t("scrNeedFw"), true); return; }   /* (bit 0 an FM-1's cast, bit 2 an SMK-37's) */
+  if (!(d.info.cast & 1)) { scrSay(t("scrNeedFw"), true); return; }   /* (bit 0: the cast) */
   scr.state = "prep";
   scrButtons();
-  pnlBuild();                                      /* (an SMK-37: the screen alone, no FM-1 panel) */
+  pnlBuild();
   await op(async () => {                           /* (the editor's polling waits meanwhile) */
     try {
-      const copyName = scrSmk() ? "felucca_cast_smk.wasm" : "felucca_cast.wasm";   /* (bit 2: an SMK-37's) */
+      const copyName = "felucca_cast.wasm";
       if (scr.wasmName !== copyName) {
         scr.wasm = await fetch(copyName).then((r) => {
           if (!r.ok) throw new Error(t("scrNoCopy") + r.status);
@@ -7597,11 +7595,10 @@ function pnlLights([litB, litK, dimB, dimK, brB, brK, midK]) {
 }
 /* the drawing (or none: the screen alone), its targets over it (the drawing takes no pointer: as Try Skiff's) */
 function pnlBuild() {
-  const dv = $("scr-dev"), cv = $("scr-screen"), svg = $("scr-svg"), smk = scrSmk();
+  const dv = $("scr-dev"), cv = $("scr-screen"), svg = $("scr-svg");
   for (const d of dv.querySelectorAll(".hit")) d.remove();
-  $("scr-ctl").parentElement.hidden = smk;         /* (Controls: the FM-1's panel only, for now) */
-  $("scr-keys").hidden = !pnl.on || smk;
-  if (!pnl.on || !window.PANEL || smk) {
+  $("scr-keys").hidden = !pnl.on;
+  if (!pnl.on || !window.PANEL) {
     svg.replaceChildren();
     dv.classList.remove("ctl", "tall");
     dv.style.setProperty("--ar", 1);

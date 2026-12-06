@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import vm from "node:vm";
 import { logicalImage, productOf, flashSpan, validateStockPackage } from "./fm1pkg.js";
-import { Updater, pack7, unpack7, WriteMeter, packageFor, needsStockUpdate, stockRefusal } from "./fm1ota.js";
+import { Updater, pack7, unpack7, WriteMeter, packageFor, stockRefusal } from "./fm1ota.js";
 
 let failed = 0;
 const ok = (cond, what) => { console.log(`${what.padEnd(64)} ${cond ? "ok" : "FAIL"}`); if (!cond) failed++; };
@@ -316,7 +316,7 @@ async function editorMock() {
     const names = (a) => E.portPairs(a).map(([i, o]) => `${i.name}|${o.name}`).join();
     const mac = names(access([port("USB Composite Device"), port("Arturia KeyStep 37")],
       [port("Arturia KeyStep 37"), port("USB Composite Device")]));
-    const two = names(access([port("USB-MIDI"), port("Felucca 0"), port("Felucca 1", "disconnected"), port("SMK-37 Pro")],
+    const two = names(access([port("USB-MIDI"), port("Felucca 0"), port("Felucca 1", "disconnected"), port("KeyStep 37")],
       [port("USB-MIDI"), port("Felucca 0"), port("Felucca 1")]));
     ok(mac === "USB Composite Device|USB Composite Device" && two === "Felucca 0|Felucca 0,USB-MIDI|USB-MIDI",
       `editor: (#50) the unit's ports by the installer's names, "Felucca" first, other gear and lone or gone ports left out (${mac}; ${two})`);
@@ -1958,7 +1958,7 @@ const UPGRADE = [0xF0, 0x22, 0x24, 0x35, 0x7F, 0xF7];
 class FakeFM1 {
   /* writeReads: the loader's [addr, len] reads (default: six of 512 B); drops: request counts at which it drops
      off the bus and comes back in update mode 200 ms later (a pulled cable, a power cut, a loader reset);
-     loader: the identity the update loader reports (the STARRYKEY37 PLAY build: its package identity, no hyphen) */
+     loader: the identity the update loader reports */
   constructor(image, { unplugAfter = Infinity, back = ["FM-1_900", "Felucca"], writeReads = null, drops = [],
                        loaderName = "Felucca Update", loader = "ota-FM-1_900" } = {}) {
     this.image = image; this.unplugAfter = unplugAfter; this.served = 0; this.bad = 0; this.back = back;
@@ -2035,42 +2035,18 @@ async function updater() {
   const done = await new Updater(dev2.access, null, { resumeWaitMs: 500 }).resume(image, null, "FM-1_900");
   ok(done === false && Date.now() - t0 < 6000, "fm1ota.js: unplugged during the write, never back -> stops after the wait");
   /* resume() checks the loader's model against the package, as install() checks the running firmware */
-  const smkOta = new FakeFM1(image);
-  smkOta.boot("ota-SMK-37 Pro_900", "Felucca Update");
-  const m1 = await new Updater(smkOta.access).resume(image, null, "FM-1_900").then(() => null, (x) => x);
-  ok(m1 && m1.code === "model" && smkOta.served === 0, "fm1ota.js: an SMK-37 Pro in update mode is never given an FM-1 package ('model')");
+  const otherOta = new FakeFM1(image);
+  otherOta.boot("ota-Other_900", "Felucca Update");
+  const m1 = await new Updater(otherOta.access).resume(image, null, "FM-1_900").then(() => null, (x) => x);
+  ok(m1 && m1.code === "model" && otherOta.served === 0, "fm1ota.js: another model in update mode is never given an FM-1 package ('model')");
   const fm1Ota = new FakeFM1(image);
   fm1Ota.boot("ota-FM-1_900", "Felucca Update");
-  const m3 = await new Updater(fm1Ota.access).resume(image, null, "SMK-37 Pro_900").then(() => null, (x) => x);
-  ok(m3 && m3.code === "model" && fm1Ota.served === 0, "fm1ota.js: an FM-1 in update mode is never given an SMK package ('model')");
+  const m3 = await new Updater(fm1Ota.access).resume(image, null, "Other_900").then(() => null, (x) => x);
+  ok(m3 && m3.code === "model" && fm1Ota.served === 0, "fm1ota.js: an FM-1 in update mode is never given another model's package ('model')");
   const noPkg = new FakeFM1(image);
   noPkg.boot("ota-FM-1_900", "Felucca Update");
   const m2 = await new Updater(noPkg.access).resume(image).then(() => null, (x) => x);
   ok(m2 && m2.code === "model" && noPkg.served === 0, "fm1ota.js: resume without the package's identity writes nothing");
-  const elite = new FakeFM1(image);
-  elite.boot("ota-SMK-37 Elite_900", "Felucca Update");
-  const m4 = await new Updater(elite.access).resume(image, null, "SMK-37 Pro_900").then(() => null, (x) => x);
-  ok(m4 && m4.code === "model" && elite.served === 0, "fm1ota.js: an SMK-37 Elite in update mode is never given an SMK-37 Pro package ('model')");
-  const smkPro = new FakeFM1(image, { back: ["SMK-37 Pro_900", "Felucca"] });
-  smkPro.boot("ota-SMK-37 Pro_900", "Felucca Update");
-  const r3 = await new Updater(smkPro.access).resume(image, null, "SMK-37 Pro_900");
-  ok(r3 === true && smkPro.served > 0 && smkPro.bad === 0, "fm1ota.js: resume: an SMK-37 Pro in update mode takes an SMK-37 Pro package");
-
-  /* the STARRYKEY-37 PLAY, a fourth name of the same keyboard: its package identity has no hyphen
-     ("STARRYKEY37 PLAY_nnn", the package's marker string keeps 20 characters), the unit reports the true name */
-  const starry = new FakeFM1(image, { back: ["STARRYKEY-37 PLAY_900", "Felucca"], loader: "ota-STARRYKEY37 PLAY_900" });
-  starry.boot("STARRYKEY-37 PLAY_016", "STARRYKEY-37 PLAY");
-  const gs = await new Updater(starry.access).install(image, "STARRYKEY37 PLAY_900");
-  ok(gs === "STARRYKEY-37 PLAY_900" && starry.bad === 0 && starry.served > 0,
-    "fm1ota.js: install: the STARRYKEY-37 PLAY takes its hyphen-less package and reports its true name back");
-  const starrySmk = new FakeFM1(image);
-  starrySmk.boot("SMK-37 Pro_016", "SMK-37 Pro Midi");
-  const es = await new Updater(starrySmk.access).install(image, "STARRYKEY37 PLAY_900").then(() => null, (x) => x);
-  ok(es && es.code === "model" && starrySmk.served === 0, "fm1ota.js: a STARRYKEY37 PLAY package is never given to an SMK-37 Pro ('model')");
-  const smkStarry = new FakeFM1(image);
-  smkStarry.boot("STARRYKEY-37 PLAY_016", "STARRYKEY-37 PLAY Midi");
-  const es2 = await new Updater(smkStarry.access).install(image, "SMK-37 Pro_900").then(() => null, (x) => x);
-  ok(es2 && es2.code === "model" && smkStarry.served === 0, "fm1ota.js: an SMK-37 Pro package is never given to a STARRYKEY-37 PLAY ('model')");
 
   const dev3 = new FakeFM1(image, { unplugAfter: 2 });
   const e = await new Updater(dev3.access).install(image, "FM-1_900").then(() => null, (x) => x);
@@ -2083,7 +2059,7 @@ async function updater() {
   const eh = await new Updater(hidden.access, null, { loaderWaitMs: 1500 }).install(image, "FM-1_900").then(() => null, (x) => x);
   ok(eh && eh.code === "noloader" && /USB Audio Device/.test(eh.detail) && /MIDI ports seen/.test(eh.message),
     "fm1ota.js: (2.2, #83) no update loader in time -> 'noloader' with the MIDI ports seen meanwhile");
-  /* (2.5, #83) macOS showed an SMK-37 Elite's update loader as "FMini-1 Update": the installer probes that name too */
+  /* (2.5, #83) macOS can show an update loader as "FMini-1 Update": the installer probes that name too */
   const fmini = new FakeFM1(image, { loaderName: "FMini-1 Update" });
   const gf = await new Updater(fmini.access, null, { loaderWaitMs: 5000 }).install(image, "FM-1_900");
   ok(gf === "FM-1_900" && fmini.bad === 0, "fm1ota.js: (2.5, #83) the loader as macOS names it ('FMini-1 Update') is found");
@@ -2100,14 +2076,14 @@ async function updater() {
   const asteps = [];
   const ar = await new Updater(always.access, null, { resumeWaitMs: 3000, resumeMax: 5 }).resume(image, (k) => asteps.push(k), "FM-1_900");
   ok(ar === false && asteps.filter((k) => k === "dropped").length === 4, "fm1ota.js: dropping on every try -> gives up after 5 tries");
-  /* an FM-1 and an SMK-37 Pro on one computer, the SMK listed first and running: an FM-1 package goes to the FM-1
-     and its return is the FM-1's, not the SMK's identity */
-  const twoSmk = new FakeFM1(image), twoFm1 = new FakeFM1(image);
-  twoSmk.boot("SMK-37 Pro_016", "SMK-37 Pro");
-  const both = { get inputs() { return new Map([...twoSmk.access.inputs, ...twoFm1.access.inputs]); },
-                 get outputs() { return new Map([...twoSmk.access.outputs, ...twoFm1.access.outputs]); } };
+  /* an FM-1 and another unit answering the same handshake on one computer, the other listed first and running: an
+     FM-1 package goes to the FM-1 and its return is the FM-1's, not the other's identity */
+  const twoOther = new FakeFM1(image), twoFm1 = new FakeFM1(image);
+  twoOther.boot("Other_016", "USB-MIDI");
+  const both = { get inputs() { return new Map([...twoOther.access.inputs, ...twoFm1.access.inputs]); },
+                 get outputs() { return new Map([...twoOther.access.outputs, ...twoFm1.access.outputs]); } };
   const tw = await new Updater(both).install(image, "FM-1_900").then((v) => v, (x) => x);
-  ok(tw === "FM-1_900" && twoFm1.bad === 0 && twoFm1.served > 0 && twoSmk.served === 0,
+  ok(tw === "FM-1_900" && twoFm1.bad === 0 && twoFm1.served > 0 && twoOther.served === 0,
     "fm1ota.js: two units, the other one listed first: the package's own unit and its return");
   const flaky2 = new FakeFM1(image, { drops: [9] });
   const ir = await new Updater(flaky2.access, null, { resumeWaitMs: 3000 }).install(image, "FM-1_900");
@@ -2136,23 +2112,10 @@ async function updater() {
   await new Updater(pdev.access).resume(big, (k, a) => { if (k === "write") pv.push(a); }, "FM-1_900");
   ok(pv.length > 400 && pv.every((x, i) => i === 0 || x >= pv[i - 1]) && pdev.bad === 0, "fm1ota.js: the write's step('write', %) moves forward only");
 
-  /* the site's packages: one per model; a stock SMK older than V016 is sent to M-VAVE's updater first */
-  const pk = [{ product: "FM-1_714", pkg: "a" }, { product: "SMK-37 Pro_714", pkg: "b" }, { product: "SMK-37 Elite_714", pkg: "c" }, { product: "MKE-P37_714", pkg: "d" }, { product: "STARRYKEY37 PLAY_714", pkg: "e" }];
-  ok(packageFor(pk, "FM-1").pkg === "a" && packageFor(pk, "ota-SMK-37 Pro").pkg === "b" && packageFor(pk, "SMK-37 Elite").pkg === "c"
-     && packageFor(pk, "MKE-P37").pkg === "d" && packageFor(pk, "STARRYKEY-37 PLAY").pkg === "e" && packageFor(pk, "SMK-37") === null,
+  /* the site's package: the one for the connected model, none for another */
+  const pk = [{ product: "FM-1_714", pkg: "a" }];
+  ok(packageFor(pk, "FM-1").pkg === "a" && packageFor(pk, "ota-FM-1").pkg === "a" && packageFor(pk, "FM1") === null && packageFor(pk, "Other") === null,
     "installer: the package for the connected model, never another model's");
-  const idOf = (txt) => { const m = /^([^_]+)_(\d+)$/.exec(txt); return { text: txt, model: m[1], version: parseInt(m[2], 10) }; };
-  ok(needsStockUpdate(idOf("SMK-37 Pro_012")) && needsStockUpdate(idOf("SMK-37 Elite_015")) && needsStockUpdate(idOf("MKE-P37_013"))
-     && needsStockUpdate(idOf("STARRYKEY-37 PLAY_012")) && !needsStockUpdate(idOf("STARRYKEY-37 PLAY_016"))
-     && !needsStockUpdate(idOf("SMK-37 Pro_016")) && !needsStockUpdate(idOf("SMK-37 Pro_714")) && !needsStockUpdate(idOf("SMK-37 Pro_900"))
-     && !needsStockUpdate(idOf("SMK-37 Pro_000")) && !needsStockUpdate(idOf("FM-1_015")), "installer: a stock SMK below V016 is updated with M-VAVE's tool first");
-  const v016 = process.env.SMK_STOCK_DIR && join(process.env.SMK_STOCK_DIR, "SMK-37_Pro_016.fwsc");
-  if (v016 && existsSync(v016)) {
-    const st = await validateStockPackage(new Uint8Array(readFileSync(v016)));
-    ok(st.product === "SMK-37 Pro_016" && st.image.length > 0x9D000, "fm1pkg.js: the official SMK-37 Pro V016 is accepted for the return to stock");
-  } else console.log("official SMK-37 Pro V016: skipped (SMK_STOCK_DIR not set)");
-  const notStock = await validateStockPackage(new Uint8Array(705252)).then(() => null, (x) => x);
-  ok(notStock && /official firmware/.test(notStock.message), "fm1pkg.js: a file of V016's size that is not V016 is refused");
   /* (2.0.2, #64) the official FM-1 V15 and V16 (FM1_STOCK_DIR: FM-1.fwsc, FM-1_016.fwsc), each accepted as itself */
   for (const [f, product, fl] of [["FM-1.fwsc", "FM-1_015", 0x93000], ["FM-1_016.fwsc", "FM-1_016", 0xA9000]]) {
     const p = process.env.FM1_STOCK_DIR && join(process.env.FM1_STOCK_DIR, f);
@@ -2169,10 +2132,8 @@ async function updater() {
      && stockRefusal("FM-1_015", stopped(3)) === null && stockRefusal("FM-1_015", stopped(36)) === null
      && stockRefusal("FM-1_015", stopped(4, "lost")) === null,
     "installer: where a running Skiff stopped reading an official FM-1 file names the version the unit needs, or a Skiff too old for V16");
-  ok(stockRefusal("SMK-37 Pro_016", stopped(4)) === "stockSmkHead" && stockRefusal("SMK-37 Pro_016", stopped(35)) === "stockSmkHead"
-     && stockRefusal("SMK-37 Pro_016", stopped(2)) === null && stockRefusal("SMK-37 Pro_016", stopped(36)) === null
-     && stockRefusal("SMK-37 Pro_016", stopped(4, "lost")) === null && stockRefusal("Other_016", stopped(4)) === null,
-    "installer: (2.0.3, #64) an SMK-37 whose start-up part is not V016's is told so (nothing written), not to replug");
+  ok(stockRefusal("Other_016", stopped(4)) === null && stockRefusal("Other_016", stopped(2)) === null,
+    "installer: another model's stop is no FM-1 version message");
   const pkgPage = readFileSync(join(HERE, "index_pkg.html"), "utf8");   // (#156) m-bootloader's start-up part: neither
   ok(["stockNeedsV16", "stockNeedsV15"].every((k) => (pkgPage.match(new RegExp(`${k}: "[^"]*M-Flasher[^"]*"`, "g")) || []).length === 2),
     "installer: (#156) both FM-1 start-up messages, Japanese and English, say to put the stock bootloader back after M-Flasher's m-bootloader");

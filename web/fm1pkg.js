@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
 //
-// FM-1 (and SMK-37 Pro) .fwsc packages in the browser: the package identity and the image the
+// FM-1 .fwsc packages in the browser: the package identity and the image the
 // device reads during an update.
 
 const BLOCKS = 20, BLK = 0x30, KEEP = 0x2F, MAX_BLOCKS = 64;
@@ -17,10 +17,6 @@ const FM1_STOCK = {
   [STOCK_V15_SHA256]: { product: "FM-1_015", flash: 602112, appOff: 16672, app: STOCK_APP_SIZE },
   [STOCK_V16_SHA256]: { product: "FM-1_016", flash: 692224, appOff: 16704, app: 0x91FA8 },
 };
-// the unmodified official SMK-37 Pro V016 (SMK-37_Pro_016.fwsc, 36 interleave blocks): the return of an SMK-37 Pro
-// (the same pin as tools/fm1_install.py)
-export const STOCK_SMK016_SHA256 = "2d98ce72530e71d617384963423820536f094501299e2cfec0a8d3c3fb6bcfb0";
-export const STOCK_SMK016_SIZE = 705252;
 
 const T = new Uint16Array(256);
 for (let i = 0; i < 256; i++) {
@@ -221,7 +217,7 @@ export class Package {
   }
 }
 
-// the package identity ("FM-1_904", "SMK-37 Pro_016"): one marker byte after each of the first 20 blocks
+// the package identity ("FM-1_904"): one marker byte after each of the first 20 blocks
 export function productOf(fwsc) {
   if (fwsc.length < BLOCKS * BLK) throw new Error("not an FM-1 package (too short)");
   let s = "";
@@ -232,7 +228,7 @@ export function productOf(fwsc) {
   return s;
 }
 
-// interleave blocks: 20, then more while the marker is the unused 0x7D (the stock SMK-37 Pro v016 has 36)
+// interleave blocks: 20, then more while the marker is the unused 0x7D
 export function blockCount(fwsc) {
   let n = BLOCKS;
   while (n < MAX_BLOCKS && (n + 1) * BLK <= fwsc.length && fwsc[n * BLK + KEEP] === 0x7D) n++;
@@ -298,20 +294,13 @@ export async function sha256hex(bytes) {
   return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-// Only the user's unmodified official firmware is accepted for a return to stock: FM-1 V15 or V16 (FM-1.fwsc) or
-// SMK-37 Pro V016 (SMK-37_Pro_016.fwsc). The digest pins every file, loader and flash layout; filenames are
-// not evidence. (On an SMK, Skiff stages its own loader for it: M-VAVE's must not run from Skiff's staging.)
+// Only the user's unmodified official firmware is accepted for a return to stock: FM-1 V15 or V16 (FM-1.fwsc).
+// The digest pins every file, loader and flash layout; filenames are not evidence.
 export async function validateStockPackage(bytes) {
   const sha = await sha256hex(bytes);
-  if (bytes.length === STOCK_SMK016_SIZE && sha === STOCK_SMK016_SHA256) {
-    const image = logicalImage(bytes);
-    if (productOf(bytes) !== "SMK-37 Pro_016" || !filesOk(image))
-      throw new Error("The official firmware has an unsupported SMK-37 layout.");
-    return { product: "SMK-37 Pro_016", image, sha256: sha };
-  }
   const L = FM1_STOCK[sha];
   if (!L || bytes.length !== (L.product === "FM-1_016" ? STOCK_V16_SIZE : STOCK_V15_SIZE))
-    throw new Error("Select the unmodified official firmware: FM-1.fwsc (FM-1 V15 or V16) or SMK-37_Pro_016.fwsc (SMK-37 Pro V016).");
+    throw new Error("Select the unmodified official firmware: FM-1.fwsc (FM-1 V15 or V16).");
   const pkg = new Package(bytes);
   if (pkg.product !== L.product || pkg.flashFileOff !== 1044 || pkg.flashSize !== L.flash ||
       pkg.appBase !== 16384 || pkg.appOff !== L.appOff || pkg.app.size !== L.app ||

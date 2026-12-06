@@ -15,14 +15,10 @@
   panel.js, fonts/            the panel's drawing and the fonts the Learn page shares, at the paths it has in web/
   src/                        not touched
 
-  web/make_site.py build/skiff-X.Y.fwsc X.Y OUT_DIR [SMK_PACKAGE ...]
+  web/make_site.py build/skiff-X.Y.fwsc X.Y OUT_DIR
 
-The packages must be ones made by tools/fm1pkg_make.py (Felucca's own loader, no vendor files).
-Their identities are read from them (FM-1_7xx, and for the SMK-37 builds SMK-37 Pro_7xx,
-SMK-37 Elite_7xx, MKE-P37_7xx, STARRYKEY37 PLAY_7xx, one per model); the installer picks the one for the connected
-model (the STARRYKEY-37 PLAY unit reports its name with the hyphen; the package identity drops it, 20 characters
-at most), and the device must report it after the install. Names: skiff-X.Y.fwsc (FM-1),
-skiff-X.Y-smk37.fwsc, skiff-X.Y-smk37-elite.fwsc, skiff-X.Y-smk37-mke.fwsc, skiff-X.Y-smk37-starry.fwsc.
+The package must be one made by tools/fm1pkg_make.py (Felucca's own loader, no vendor files).
+Its identity is read from it (FM-1_7xx); the device must report it after the install. Name: skiff-X.Y.fwsc.
 """
 import json
 import re
@@ -44,33 +40,22 @@ def product_of(raw):
     return "".join(chr((m - i - 1) & 0xFF) for i in range(BLOCKS) if (m := raw[i * BLK + KEEP]) != 0x7D)
 
 
-MODELS = {"FM-1": "", "SMK-37 Pro": "-smk37", "SMK-37 Elite": "-smk37-elite", "MKE-P37": "-smk37-mke",
-          "STARRYKEY37 PLAY": "-smk37-starry"}   # (the package identity: no hyphen, 20 characters at most)
-
-
 def package(path, version):
-    """one of our packages -> (product, raw, published name); the model sets the name"""
+    """our package -> (product, raw, published name)"""
     raw = Path(path).read_bytes()
     product = product_of(raw)
-    model, _, num = product.rpartition("_")
-    if model not in MODELS or not re.fullmatch(r"7\d\d", num):
-        raise SystemExit(f"{path}: identity {product!r} is not one of our packages "
-                         f"(FM-1_7xx, SMK-37 Pro_7xx, SMK-37 Elite_7xx, MKE-P37_7xx)")
+    if not re.fullmatch(r"FM-1_7\d\d", product):
+        raise SystemExit(f"{path}: identity {product!r} is not one of our packages (FM-1_7xx)")
     if b"FELUCCA-LOADER-1" not in raw:              # Felucca loader marker: never publish a package with vendor files
         raise SystemExit(f"{path}: no Felucca loader in it; the site ships only fm1pkg_make.py packages "
                          "(a package patched from an official one carries vendor files)")
-    return product, raw, f"skiff-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}{MODELS[model]}.fwsc"
+    return product, raw, f"skiff-{re.sub(r'[^A-Za-z0-9.-]', '-', version)}.fwsc"
 
 
-def main(pkg, version, out, *more):
+def main(pkg, version, out):
     out = Path(out)
-    pkgs = [package(p, version) for p in (pkg, *more)]
+    pkgs = [package(pkg, version)]
     product, raw, name = pkgs[0]
-    if not product.startswith("FM-1_"):
-        raise SystemExit(f"{pkg}: the first package is the FM-1's (FM-1_7xx), not {product!r}")
-    models = [p.rpartition("_")[0] for p, _, _ in pkgs]
-    if len(set(models)) != len(models):
-        raise SystemExit(f"one package per model: {models}")
     html = (HERE / "index_pkg.html").read_text(encoding="utf-8")
     lib = strip_module((HERE / "fm1pkg.js").read_text(encoding="utf-8")) + "\n" + \
         strip_module((HERE / "fm1ota.js").read_text(encoding="utf-8")) + "\n" + \
@@ -109,10 +94,9 @@ def main(pkg, version, out, *more):
     for f in ("fukiai.ttf", "FUKIAI-LICENSE.txt", "fm1backup.js", "panel.js"):   # ((2.7) panel.js: the Screen tab's panel)
         if (HERE / f).exists():
             shutil.copy(HERE / f, ed / f)
-    for name in ("felucca_cast.wasm", "felucca_cast_smk.wasm"):   # ((Skiff Studio) the Screen tab's copies, an FM-1's and
-        cast = HERE.parent / "build" / "cast" / name                # an SMK-37's: web/emu/build.sh's
-        if cast.exists():
-            shutil.copy(cast, ed / name)
+    cast = HERE.parent / "build" / "cast" / "felucca_cast.wasm"   # ((Skiff Studio) the Screen tab's copy: web/emu/build.sh's
+    if cast.exists():
+        shutil.copy(cast, ed / cast.name)
     (ed / "conv").mkdir(exist_ok=True)              # ((2.0) the converter: the editor's Restore, the installer's write-back)
     shutil.copy(HERE / "conv" / "conv.js", ed / "conv" / "conv.js")
     shutil.copy(conv, ed / "conv" / "conv.wasm")
@@ -139,6 +123,6 @@ def main(pkg, version, out, *more):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 4:
+    if len(sys.argv) != 4:
         sys.exit(__doc__)
     main(*sys.argv[1:])
