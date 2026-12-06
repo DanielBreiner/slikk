@@ -1915,6 +1915,23 @@ static void tl_reps_txt(char *s, uint32_t k, const tl_clip_t *c)
 {
     reps_txt(s, c->reps, ent_end(k, c->e1), blk_round(k, c->e0, c->e1, 0));
 }
+/* d * num / den, truncated as the C division, in 32 bits: the FM-1's runtime has no 64-bit division (__divdi3).
+ * Exact while den <= 0x7FFFFF (num <= 255: r * num < 2^31); a longer span (a song of 44,000 bars and more) is
+ * halved, with d, until it is: a pixel at most. */
+static int32_t tl_scale(int32_t d, uint32_t num, uint32_t den)
+{
+    int32_t q, r;
+    while (den > 0x7FFFFFu) {
+        d /= 2;
+        den /= 2u;
+    }
+    if (!den)
+        return 0;
+    q = d / (int32_t)den;
+    r = d % (int32_t)den;
+    return q * (int32_t)num + r * (int32_t)num / (int32_t)den;
+}
+
 static void graph_song_tl(void)
 {
     static tl_clip_t cl[NTRK][NENT];
@@ -1938,7 +1955,7 @@ static void graph_song_tl(void)
         len = tl_pos(&at, 0);
     tl_view(total, cb, len != 0u, at, &w0, &wn);     /* (zoom: the window) */
     ybot = top + (int32_t)NTRK * rh;
-#define TL_X(a) (TL_X0 + (int32_t)(((int64_t)(a) - (int64_t)w0) * (TL_X1 - TL_X0) / (int64_t)wn))
+#define TL_X(a) (TL_X0 + tl_scale((int32_t)((uint32_t)(a) - w0), TL_X1 - TL_X0, wn))
     /* the ruler: a tick a bar (when 2 px apart or more), a number every 4 (every bar or 2 zoomed in, 8, 16 when
      * tight); zoomed in, a tick a beat */
     pxb = (TL_X1 - TL_X0) * 192u / wn;
@@ -2113,7 +2130,7 @@ static void graph_song_tl(void)
     sb = (total + 191u) / 192u * 192u;               /* (zoom) the scroll bar: the whole song, the window on it */
     if (wn < total) {
         int32_t y = (int32_t)CV_H - 2, wsb = TL_X1 - TL_X0;
-#define TL_SBX(a) (TL_X0 + (int32_t)((int64_t)(a) * wsb / (int64_t)sb))
+#define TL_SBX(a) (TL_X0 + tl_scale((int32_t)(a), (uint32_t)wsb, sb))
         cv_rect(TL_X0, y, wsb, 2, ux_mix(T_BG, T_DIM, 55));
         if (lo <= hi)
             cv_rect(TL_SBX(lo * 192u), y, TL_SBX((hi + 1u) * 192u) - TL_SBX(lo * 192u) + 1, 2, T_THEME);
