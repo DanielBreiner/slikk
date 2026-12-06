@@ -1121,7 +1121,7 @@ synth track. Below: a DRUM track.*
 - **The first octave** is now the pattern's tools, with no gap: REVERSE, RANDOM, COOK, BEAT (a DRUM track only),
   EUCLID, x2, /2.
 - **The second octave** is the lane's tools on a DRUM track (CLEAR, REVERSE, FILL, RANDOM on F4..B4), then the right
-  end (C5..G5) at a smaller pitch. On a synth track F4..B4 have no job; the screen says "LANE TOOLS: DRUM TRACKS".
+  end (C5..G5) at a smaller pitch. On a synth track F4..B4 have no job and their place stays empty (no note: your call after the first build).
 - **The lanes** stay on their black keys (OP1..GLO), the selected one blue.
 - **Bigger labels:** every key now uses `ka_big`: a bigger icon (16 or 24 px) high in the key and the word on one
   baseline. The words are still the small font. A key is 32 px wide, and that holds 4 letters ("RAND", "EUCL"). A

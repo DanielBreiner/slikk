@@ -1239,11 +1239,7 @@ static void layer_seq(void)
         ka_bw = 17;
         ka_span(140, 66, 20, 14, 42, 11u, 15u);        /* the right end, C5 .. G5 */
         ka_tick = 0, ka_print = 0, ka_big = 0, ka_keep = 0, ka_bw = 0;
-        if (!drum) {
-            cv_text_on(8, 96 - AF_S_CAP_Y, &AF_S, "LANE TOOLS:", T_DIM, cv_bg);
-            cv_text_on(8, 108 - AF_S_CAP_Y, &AF_S, "DRUM TRACKS", T_DIM, cv_bg);
-        }
-        return;
+        return;                                         /* (a melodic track: the lanes' keys empty, no note) */
     }
     layer_euclid();
     for (p = 0; drum && p < NLANE; p++) {               /* the lanes (black keys 1..8): 8 cells of 18 px, 2 px apart */
