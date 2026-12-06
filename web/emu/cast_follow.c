@@ -14,9 +14,7 @@
  * its pieces' stamps; ui_input passes between frames at the takes' blocks, idle ones at each ms and after each audio
  * half); the audio ISR's records (N keys, M MIDI, o overflow, s shed) at their block. A half's length and the unit's
  * ms boundaries are estimated as the records come (the replayer fits them over a whole recording).
- * -DBOARD_SMK37=1 (felucca_cast_smk.wasm): an SMK-37 Pro's cast (B's CAST_SMK layout): its T and U, the outer keys (X)
- * and the velocities (V) at their block, the pads' taps (D) and the faders, wheels and pedal (A) for its frame's
- * smk_ui_frame; its wheels' MIDI comes as the unit's M records (SMK_MIDI_PUT: none of the copy's own). */
+ * The FM-1's only: a cast with B's board bit (CAST_SMK, an SMK-37's from before) is refused (cf_board_off). */
 #ifndef FELUCCA_CAST
 #define FELUCCA_CAST 1
 #endif
@@ -32,7 +30,6 @@ static void cf_read(void);
 #define GFX_HOOK_BEGIN() cf_piece()                 /* gfx.c cv_begin: a piece of the frame begins */
 #define GFX_HOOK_PIXELS(n) ((void)0)
 #define CAST_READ() cf_read()                       /* ui_graph.c's scope reads the sound: a piece too (layout 4) */
-#define SMK_MIDI_PUT(pkt) ((void)(pkt))             /* (SMK: the wheels' MIDI, the unit's M records instead) */
 #include "felucca_web.c"
 /* the editor's SysEx (editor.c) as the unit runs it, behind the web build (no USB): at each R, the page's frame of
  * that request through ed_service, so the copy changes what the unit changed (after the Learn build's edlink.h) */
@@ -140,19 +137,6 @@ static void web_cast_block(void)
             mi_w++;
         } else if (r->ty == 'o')
             midi_in_overflow = 1;
-#if BOARD_SMK37
-        else if (r->ty == 'X') {                    /* (seq.c kb_outer takes it from the queue, as the scan put it) */
-            uint32_t e = r->w[2] & 0xFFFFu, bed = e >> 8;
-            if ((e & 0xFFu) && bed < 37u)
-                fm1_in.key_vel[bed] = (uint8_t)e;
-            fm1_in.buttons = r->w[3];
-            smk_extq[smk_extq_w] = (uint16_t)e;
-            smk_extq_w = (uint8_t)((smk_extq_w + 1u) % SMK_EXTQ);
-        } else if (r->ty == 'V') {
-            if (r->w[2] < 27u)
-                fm1_in.key_vel[kb_bed(r->w[2])] = (uint8_t)r->w[3];
-        }
-#endif
         else {
             n_shed++;
             pend_shed = 1;                          /* (s: put before the half's blocks: at the last one's count) */
@@ -192,22 +176,12 @@ static void advance(const cf_rec_t *r)
 }
 static void apply_take(const cf_rec_t *r)
 {
-#if BOARD_SMK37
-    if (r->ty == 'T') {                             /* (18 buttons: what they did in U) */
-        fm1_in.buttons = r->w[2] & 0x3FFFFu;
-        fm1_in.notes = r->w[3] & 0x7FFFFFFu;
-    } else if (r->ty == 'U') {
-        web_notes_pressed |= r->w[2];
-        web_pressed |= r->w[3] & 0x3FFFFu;
-    }
-#else
     if (r->ty == 'T') {
         fm1_in.buttons = r->w[2] & 0x3FFFu;
         web_pressed |= (r->w[2] >> 14) & 0x3FFFu;
         fm1_in.notes = r->w[3] & 0x7FFFFFFu;
     } else if (r->ty == 'U')
         web_notes_pressed |= r->w[2];
-#endif
     else if (r->ty == 'K') {
         uint32_t role = r->w[2] & 0xFFu;
         if (role < NE)
@@ -306,22 +280,6 @@ static uint32_t cf_frame(uint32_t i)
         }
     felucca_dbg.ui_frames++;
     ui_input();
-#if BOARD_SMK37
-    for (j = i + 1; j < cf_nr && cf_r[j].ty != 'e' && cf_r[j].ty != 'F'; j++)
-        if (cf_r[j].ty == 'A') {                    /* (smk_ui_frame's reading) */
-            uint32_t a = cf_r[j].w[2], w = cf_r[j].w[3], f;
-            for (f = 0; f < 4u; f++)
-                fm1_in.fader[f] = (uint8_t)(a >> (7u * f) & 127u);
-            fm1_in.frames = (a >> 28 & 1u) ? 300u : 0u;
-            fm1_in.wheel[0] = (uint16_t)(w & 1023u);
-            fm1_in.wheel[1] = (uint16_t)(w >> 10 & 1023u);
-            fm1_in.pedal = (uint16_t)(w >> 20 & 1023u);
-        } else if (cf_r[j].ty == 'D') {             /* (its taps, as smk_padq_take gave them) */
-            smk_padq[smk_padq_w] = (uint16_t)cf_r[j].w[2];
-            smk_padq_w = (uint8_t)((smk_padq_w + 1u) % SMK_PADQ);
-        }
-    smk_ui_frame();
-#endif
     settings_poll();
     autosave_poll();
     ui_leds();
@@ -357,7 +315,7 @@ static void cf_boot(void)
     set_clock(B->t);
     fm1_ms = B->w[2];
     cf_ver = (B->w[3] >> 24) & 0x3Fu;
-    cf_board_off = ((B->w[3] >> 30) & 1u) != (uint32_t)BOARD_SMK37;   /* (CAST_SMK: the editor picked another copy) */
+    cf_board_off = (B->w[3] >> 30) & 1u;           /* (CAST_SMK: an SMK-37's cast, no copy for it now) */
     master_knob = (int32_t)(B->w[3] & 0xFFFFFFu);
     song.master_q12 = master_of_pot((uint32_t)(master_knob / 16));
     kb_boot_hold = 0;                               /* (main.c after cast_boot_hold) */
