@@ -1419,8 +1419,8 @@ static uint32_t graph_signature(void)
         const uint8_t *lb = &lists.ent[0][0][0];
         for (i = 0; i < sizeof lists.ent; i++)
             h = (h ^ lb[i]) * 16777619u;
-        for (i = 0; i < sizeof lists.end; i++)        /* ((fork) half bars) */
-            h = (h ^ (&lists.end[0][0])[i]) * 16777619u;
+        for (i = 0; i < sizeof lists.end; i++)        /* ((fork) half bars; byte by byte: sizeof counts bytes) */
+            h = (h ^ ((const uint8_t *)&lists.end[0][0])[i]) * 16777619u;
         for (i = 0; i < NTRK; i++)
             h = (h ^ (bank_cur(i) | bank_next(i) << 8 | (uint32_t)trk_pid[i] << 16)) * 16777619u;
         h = (h ^ (sg.entry * 40503u + song_pick() * 769u + bank_gen() * 2654435761u)) * 16777619u;   /* ((2.0) COPY+) */
