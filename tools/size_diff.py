@@ -3,43 +3,32 @@
 """(Skiff 2.0) What a change costs in flash and RAM: two builds' ELFs compared, section by section, symbol by symbol
 and source file by source file, the biggest changes first. Build the base commit in a mirror of its own (git archive),
 never in another session's build dir.
-  size_diff.py OLD.elf NEW.elf [N]      (N: the rows of each list, default 30; needs binutils' nm and readelf)
+  size_diff.py OLD.elf NEW.elf [N]      (N: the rows of each list, default 30)
 The image is what the app slot holds: .text + .ram_text + .data. Symbols named .GJTIE* lie inside other functions
 (their jump tables): left out, as are unsized labels."""
-import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import elfinfo  # noqa: E402
 import size_fns  # noqa: E402
 
 SECTIONS = (".text", ".ram_text", ".data", ".bss", ".pool", ".noinit", ".ramx")
 IMAGE = (".text", ".ram_text", ".data")
 
 
-def run(*cmd):
-    return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
-
-
 def load(elf):
     """{section: size}, {symbol: (section, size)}"""
-    sec, bounds = {}, []
-    for line in run("readelf", "-S", "-W", elf).splitlines():
-        p = line.replace("[ ", "[").split()
-        if len(p) > 5 and p[1] in SECTIONS:
-            a, n = int(p[3], 16), int(p[5], 16)
-            sec[p[1]] = n
-            bounds.append((a, a + n, p[1]))
+    sec = {n: v[1] for n, v in elfinfo.sections(elf).items() if n in SECTIONS}
+    bounds = [(a, a + n, s) for s, (a, n) in elfinfo.sections(elf).items() if s in SECTIONS]
     syms = {}
-    for line in run("nm", "-S", "--defined-only", elf).splitlines():
-        p = line.split()
-        if len(p) != 4 or p[3].startswith("."):
+    for name, a, n, _ in elfinfo.symbols(elf):
+        if not n or name.startswith("."):
             continue
-        a, n = int(p[0], 16), int(p[1], 16)
         s = next((b[2] for b in bounds if b[0] <= a < b[1]), None)
         if s:
-            syms[p[3]] = (s, syms.get(p[3], (s, 0))[1] + n)   # (a name static in two places: summed)
+            syms[name] = (s, syms.get(name, (s, 0))[1] + n)   # (a name static in two places: summed)
     return sec, syms
 
 
