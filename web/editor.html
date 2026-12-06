@@ -8,7 +8,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skiff Editor</title>
+<title>Slikk Editor</title>
 <style>
   /* Fukiai: Hügelton Instruments' icon font (MIT, FUKIAI-LICENSE.txt). Icons are text in .ic spans;
      they stay hidden until the face has loaded (html.fk), so a missing font never shows boxes. */
@@ -357,7 +357,7 @@
 <body>
 <main>
   <button class="lang" id="lang"></button>
-  <h1>Skiff Editor</h1>
+  <h1>Slikk Editor</h1>
   <p class="dim"><a href="../installer/" style="color:inherit" data-t="installer"></a></p>
   <!-- always visible: connection, version, sync mode, the tabs and (Sound / Sequencer / Tracks) the track selector -->
   <header class="top">
@@ -596,7 +596,7 @@
     </div>
   </section>
 
-  <footer>Skiff by illuminus5 (<a href="https://github.com/illuminus5/skiff" target="_blank" rel="noopener">github.com/illuminus5/skiff</a>), built on Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments</a>. GPL-3.0.<br>
+  <footer>Slikk (<a href="https://github.com/DanielBreiner/slikk" target="_blank" rel="noopener">github.com/DanielBreiner/slikk</a>), from Skiff by illuminus5 (<a href="https://github.com/illuminus5/skiff" target="_blank" rel="noopener">github.com/illuminus5/skiff</a>), built on Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments</a>. GPL-3.0.<br>
     <span data-t="foot"></span> M-VAVE and FM-1 are trademarks of their respective owners.<br>
     <a href="FUKIAI-LICENSE.txt" data-t="iconsCredit"></a></footer>
 </main>
@@ -3043,7 +3043,7 @@ function makeMockDevice(opt = {}) {
         break;
       }
       case CMD.INFO:
-        s(opt.legacy ? "FELUCCA 0.4 BETA (MOCK)" : "SKIFF (MOCK)"); b(ENG.length); b(Math.min(P_COUNT, 127)); b(G_COUNT); b(NSTEP); b(Math.min(P_E0, 127));
+        s(opt.legacy ? "FELUCCA 0.4 BETA (MOCK)" : "FELUCCA SLIKK (MOCK)"); b(ENG.length); b(Math.min(P_COUNT, 127)); b(G_COUNT); b(NSTEP); b(Math.min(P_E0, 127));
         ENG.forEach((e) => s(e.name));
         if (!opt.legacy) b(NTRK);
         if (!opt.legacy && !opt.v3 && !opt.v5) {
@@ -3580,7 +3580,7 @@ const TEXT = {
     sgEmpty: "空です", sgAutoFull: "完了（オートメーションなし: AUTOMATION FULL）", sgStopClear: "停止してからクリアしてください",
     sgApc: "APC mini mk2 接続中: 1〜6列は T1〜T6 のエントリー、7・8列はシーン、下のボタン1〜6は MUTE、右上の2つはページ（A–H / I–P）、右下は PLAY、フェーダー1〜6は LEVEL",
     sgFull: "パターンがいっぱいです: プールで未使用のものをクリアしてください", sgFailed: "本体で失敗しました", sgNothing: "クリアするものがありません", sgInUse: "使用中です",
-    sgNoFw: "このファームウェアにはソングのコマンドがありません。Skiff を更新してください。",
+    sgNoFw: "このファームウェアにはソングのコマンドがありません。Slikk を更新してください。",
     confirmSave: "スロット {n} に上書き保存しますか？", confirmLoad: "スロット {n} を読み込みますか？ すべてのトラックの音色とシーケンスが置き換わります（元に戻せません）。",
     confirmLoadFile: "「{name}」を読み込みますか？ 今の音色は置き換わります（本体の SAVE 長押しで元に戻せます）。",
     confirmLoadFileSteps: "「{name}」を読み込みますか？ 今の音色とシーケンス（64 ステップ）が置き換わります。",
@@ -3626,12 +3626,12 @@ const TEXT = {
     tabSeq: "シーケンサー", tabTracks: "ミキサー", tabSettings: "設定",   /* ((Skiff W5) the device's MIXER) */
     /* (Skiff Studio) the Screen tab */
     tabScreen: "画面", scrTitle: "本体の画面",
-    scrHelp: "スタートを押すとバックアップを取ってから FM-1 を再起動し、同じ瞬間から本体の画面をここに映します。曲はそのまま残ります。「全画面」で画面いっぱいに映し、「操作」で画面のまわりに FM-1 のパネルを出して、マウス・指・キーボードで FM-1 を操作できます（FM-1 の Skiff 2.7 以降）。",
+    scrHelp: "スタートを押すとバックアップを取ってから FM-1 を再起動し、同じ瞬間から本体の画面をここに映します。曲はそのまま残ります。「全画面」で画面いっぱいに映し、「操作」で画面のまわりに FM-1 のパネルを出して、マウス・指・キーボードで FM-1 を操作できます（FM-1 の Slikk、または Skiff 2.7 以降）。",
     scrStart: "スタート", scrStop: "ストップ", scrNeedDev: "先に FM-1 を接続してください。",
-    scrFull: "全画面", scrExit: "全画面を終了", scrCtl: "操作", scrCtlNeedFw: "操作には FM-1 の Skiff 2.7 以降が必要です。",
+    scrFull: "全画面", scrExit: "全画面を終了", scrCtl: "操作", scrCtlNeedFw: "操作には FM-1 の Slikk（または Skiff 2.7 以降）が必要です。",
     scrNoPanel: "パネルの絵を読み込めませんでした。",
     scrKeys: "キーボード：Z〜' と Q〜O で鍵盤、1〜= でボタン（FX … REC）、[ ] で OCT、↑↓ で SELECT、←→ で ALGORITHM。ボタンは Shift＋クリックか右クリックで押したままになります（SHIFT は HOME を押したまま）。",
-    scrNeedFw: "このファームウェアは画面を送れません。画面タブには Skiff 2.6 以降が必要です。",
+    scrNeedFw: "このファームウェアは画面を送れません。画面タブには Slikk（または Skiff 2.6 以降）が必要です。",
     scrBackup: "FM-1 のバックアップ中… ", scrRestart: "FM-1 を再起動しています。触らないでください…",
     scrWait: "FM-1 を待っています…", scrFollow: "FM-1 に合わせて表示しています（ずれなし）。フレームの {pct} % が完全に一致。",
     scrOut: "FM-1 とずれました（チェック {n} / {m}）。スタートでやり直してください。",
@@ -3740,7 +3740,7 @@ const TEXT = {
     sgEmpty: "Empty", sgAutoFull: "Done, without its automation (AUTOMATION FULL)", sgStopClear: "Stop to clear",
     sgApc: "APC mini mk2 connected: columns 1–6 T1–T6's entries, columns 7–8 the scenes, bottom buttons 1–6 MUTE, the top two side buttons the page (A–H, I–P), the bottom one PLAY, faders 1–6 LEVEL",
     sgFull: "Patterns full: clear unused ones in the pool", sgFailed: "Failed on the device", sgNothing: "Nothing to clear", sgInUse: "In use",
-    sgNoFw: "This firmware has no song commands: update Skiff.",
+    sgNoFw: "This firmware has no song commands: update Slikk.",
     confirmSave: "Overwrite slot {n}?", confirmLoad: "Load slot {n}? The sounds and sequences of every track are replaced (no undo).",
     confirmLoadFile: "Load \"{name}\"? It replaces the current sound (hold SAVE on the device to undo).",
     confirmLoadFileSteps: "Load \"{name}\"? It replaces the current sound and the sequence (64 steps).",
@@ -3786,12 +3786,12 @@ const TEXT = {
     tabSeq: "Sequencer", tabTracks: "Mixer", tabSettings: "Settings",   /* ((Skiff W5) the device's MIXER) */
     /* (Skiff Studio) the Screen tab */
     tabScreen: "Screen", scrTitle: "The FM-1's screen",
-    scrHelp: "Start takes a backup of your FM-1, then restarts it, so that this copy starts at the same moment and shows its screen here as it changes. Your music is kept. Full screen fills the display; Controls draws the FM-1's panel round the screen, to work the FM-1 with the mouse, a finger or the keyboard (Skiff 2.7 or later on the FM-1).",
+    scrHelp: "Start takes a backup of your FM-1, then restarts it, so that this copy starts at the same moment and shows its screen here as it changes. Your music is kept. Full screen fills the display; Controls draws the FM-1's panel round the screen, to work the FM-1 with the mouse, a finger or the keyboard (Slikk, or Skiff 2.7 or later, on the FM-1).",
     scrStart: "Start", scrStop: "Stop", scrNeedDev: "Connect your FM-1 first.",
-    scrFull: "Full screen", scrExit: "Exit full screen", scrCtl: "Controls", scrCtlNeedFw: "Controls need Skiff 2.7 or later on the FM-1.",
+    scrFull: "Full screen", scrExit: "Exit full screen", scrCtl: "Controls", scrCtlNeedFw: "Controls need Slikk, or Skiff 2.7 or later, on the FM-1.",
     scrNoPanel: "The panel's drawing didn't load.",
     scrKeys: "Keyboard: Z–' and Q–O play the keys, 1–= the buttons (FX … REC), [ ] OCT, ↑ ↓ SELECT, ← → ALGORITHM. Shift-click or right-click holds a button down (SHIFT is HOME held).",
-    scrNeedFw: "This firmware can't send its screen. The Screen tab needs Skiff 2.6 or later.",
+    scrNeedFw: "This firmware can't send its screen. The Screen tab needs Slikk, or Skiff 2.6 or later.",
     scrBackup: "Taking a backup of your FM-1… ", scrRestart: "Restarting your FM-1. Please don't touch it…",
     scrWait: "Waiting for your FM-1…", scrFollow: "Following your FM-1, in step. {pct} % of frames exactly alike.",
     scrOut: "This copy is out of step with your FM-1 ({n} of {m} checks). Press Start to begin again.",
@@ -4904,7 +4904,7 @@ $("backup-export").addEventListener("click", () => op(async () => {
   assertSession(d);
   const file = await captureBackup((r, o) => sessionRequest(d, r, o), d.info.version, backupProgress);
   assertSession(d);
-  download(`Skiff-backup-${new Date().toISOString().slice(0, 10)}.json`, file);
+  download(`Slikk-backup-${new Date().toISOString().slice(0, 10)}.json`, file);
   sayK("backupDone");
 }));
 $("backup-import").addEventListener("click", () => { if (dev?.info?.backupCaps & 2) $("backup-file").click(); });
@@ -6701,7 +6701,7 @@ $("savefile").addEventListener("click", () => op(async () => {
     steps: dev.steps.map((s) => ({ n: s.n, notes: s.notes.slice(), time: s.time, flags: s.flags, vel: s.vel,   /* ((Skiff W1) */
       hit: s.hit | 0, acc: s.acc | 0, chance: s.chance ?? 100, ratchet: s.ratchet ?? 1, flam: s.flam | 0, cond: s.cond | 0,   /* whole) */
       nudge: s.nudge | 0, ties: s.ties | 0 })) };                                                                    /* ((2.0) */
-  download(`skiff-${fileSlug(data.engineName || "patch")}-${fileSlug(data.presetName || preset)}.json`, data);
+  download(`slikk-${fileSlug(data.engineName || "patch")}-${fileSlug(data.presetName || preset)}.json`, data);
 }));
 $("loadfile").addEventListener("click", () => { $("file").value = ""; $("file").click(); });
 $("file").addEventListener("change", async () => {
