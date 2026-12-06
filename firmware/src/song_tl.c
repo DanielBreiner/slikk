@@ -697,7 +697,7 @@ static int tl_copy(int cut)
 /* the clipboard at the cursor's bar, what was there moved on */
 static void tl_paste(void)
 {
-    uint32_t t = (uint32_t)tlr.bar * TL_BAR, C = (uint32_t)tlr.cbars * TL_BAR, k, i, T, at, first = 0, cn;
+    uint32_t t = (uint32_t)tlr.bar * TL_BAR, C = (uint32_t)tlr.cbars * TL_BAR, k, T, at, first = 0, cn;
     uint8_t s[2];
     int rc = 0;
     if (tli.on)
@@ -709,7 +709,6 @@ static void tl_paste(void)
     if (tl_begin())
         return;
     for (k = 0; k < NTRK; first += cn == 255u ? 0u : cn, k++) {
-        static tlp_t ins[TLC_N];
         cn = tlr.cn[k];
         if ((rc = tl_load(k)) != 0)
             break;
@@ -729,15 +728,10 @@ static void tl_paste(void)
             tlw[at].s1 = s[1];
         }
         if (cn == 255u) {                           /* (no list where it was copied: silence) */
-            ins[0] = (tlp_t){C, 0, 0, 0, 0, 1};
-            cn = 1;
-            rc = tl_splice(at, 0, ins, 1);
-            cn = 255u;
-        } else {
-            for (i = 0; i < cn; i++)
-                ins[i] = tlr.clip[first + i];
-            rc = tl_splice(at, 0, ins, cn);
-        }
+            tlp_t g = {C, 0, 0, 0, 0, 1};
+            rc = tl_splice(at, 0, &g, 1);
+        } else                                      /* (straight from the clipboard: tl_splice only reads it) */
+            rc = tl_splice(at, 0, &tlr.clip[first], cn);
         if (rc || (rc = tl_store(k)) != 0)
             break;
     }
