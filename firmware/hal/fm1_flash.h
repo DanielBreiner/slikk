@@ -15,8 +15,8 @@
 
 #if defined(FELUCCA_LOADER)
 /* (the update loader) all of it runs from RAM, so the helpers may be calls, not a copy in each entry point, and the
- * entry points it never calls go: the staged loader must fit the 7,936 B the stock app leaves for one (SMK37.md,
- * build.py LDR_MAX) */
+ * entry points it never calls go: the staged loader must fit the 7,936 B the stock app leaves for one (build.py
+ * LDR_MAX) */
 #define RAMFN  __attribute__((section(".ram_text"), noinline))
 #define RAMINL static
 #else
@@ -43,7 +43,7 @@ static inline void *fl_far(void *p) { void *volatile q = p; return q; }
 #define T4_CNT          REG32(0x10804u)            /* TIMER4, 24 MHz free-running */
 
 #define FL_XIP(off)     FM1_XIP(off)              /* fm1_xip.h */
-#include "fm1_flash_map.h"                  /* FL_IN, FL_STORE_OK, FL_RANGE_OK, FL_GUARD, FL_JEDEC_OK, FL_PLAIN_LO: per board */
+#include "fm1_flash_map.h"                  /* FL_IN, FL_STORE_OK, FL_RANGE_OK, FL_GUARD, FL_JEDEC_OK, FL_PLAIN_LO */
 
 typedef struct { uint32_t sfc_con, spi_con; } fl_saved_t;
 
@@ -209,7 +209,7 @@ static RAMFN int fl_read_ram(uint32_t off, uint8_t *dst, uint32_t n)   /* 0x0B f
 static void fl_plain_window_init(void)
 {
     SFCENC_CON &= (uint8_t)~2u;
-    SFCENC_UNENC_L = FL_XIP(FL_PLAIN_LO);         /* FM-1 0x0208F000 (0x93000); SMK 0x02099000 (0x9D000) */
+    SFCENC_UNENC_L = FL_XIP(FL_PLAIN_LO);         /* 0x0208F000 (0x93000) */
     SFCENC_UNENC_H = 0x07FFFFFFu;
     SFCENC_CON |= 2u;
     __asm__ volatile("cli" ::: "memory");

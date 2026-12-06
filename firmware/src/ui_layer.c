@@ -341,11 +341,7 @@ static void free_hint(void)
         return;
     layer_seen |= 1u;
     settings_save();
-#if BOARD_SMK37
-    ui_message("SHIFT + BT: FREE TAKE");               /* (the SMK's SAVE: BT) */
-#else
     ui_message("SHIFT + SAVE: FREE TAKE");
-#endif
     ui.msg_t = 130;                                     /* (as a layer's hint, ~2 s) */
 }
 
@@ -1465,18 +1461,9 @@ static void draw_layer(void)
  * DELETE (SONG: CUT), F#5 the MENU */
 enum { C_PRESETS, C_SELECT, C_ALGO, C_OCTM, C_OCTP, C_K1, C_K2, C_K3, C_K4,
        C_FX, C_SEL, C_ENV, C_LFO, C_EDIT, C_GLO, C_HOME, C_SAVE, C_ARP, C_SEQ, C_PLAY, C_REC, C_N };
-#if BOARD_SMK37
-/* (SMK-37 Pro, SMK37_UX.md question 10) the controls by the SMK's printed names: K2 SELECT, K3 ALGORITHM, K4 PRESETS,
- * PARA EDIT, BT SAVE, SEQ REC REC, GLOBE GLO. PLAY stays PLAY: the SMK prints a play sign there, which the screen's
- * fonts don't have */
-static const char *const SM_NAME[C_N] = {"K4", "K2", "K3", "OCT-", "OCT+", "KNOB 1", "KNOB 2", "KNOB 3", "KNOB 4",
-                                         "FX", "SEL", "ENV", "LFO", "PARA", "GLOBE", "HOME", "BT", "ARP", "SEQ",
-                                         "PLAY", "SEQ REC"};
-#else
 static const char *const SM_NAME[C_N] = {"PRESETS", "SELECT", "ALGO", "OCT-", "OCT+", "KNOB 1", "KNOB 2", "KNOB 3",
                                          "KNOB 4", "FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP",
                                          "SEQ", "PLAY", "REC"};
-#endif
 typedef struct {
     const char *job[C_N];
     uint8_t own[C_N];

@@ -25,10 +25,6 @@ void fm1_timer5_irq(void)
     mo.now = t0;
     felucca_dbg.timer_irqs++;
     fm1_input_tick();
-#if BOARD_SMK37
-    mo_trs(t0);                                 /* ((2.2) the TRS jack's MIDI OUT: the events due, as USB's) */
-    smk_uart_tx_tick();                         /* (the TRS jack's MIDI OUT: a byte once the last has gone) */
-#endif
     {   /* milliseconds from the 24 MHz TIMER4 (robust to a late tick) */
         static uint32_t last, acc;
         acc += t0 - last;
@@ -221,15 +217,8 @@ static void fm1_main(void)
     }
     fm1_input_init();
     fm1_adc_init();
-#if BOARD_SMK37 && FELUCCA_FLASH
-    if (flash_ok)                                   /* the unit's key / pad velocity curves (USRTRIM, read only) */
-        smk_trim_load(fm1_xip_ptr(SMK_TRIM_FLASH));
-#endif
     panel_init();
     felucca_init();
-#if BOARD_SMK37
-    smk_ui_boot();                            /* (MASTER where it was left, KEY VELOCITY: smk_ui.c) */
-#endif
     master_boot();
     kb_boot_hold = 1;                         /* #137: no notes from the keys before the UI (seq.c keyboard_block) */
 #if FELUCCA_CPU2
@@ -237,7 +226,7 @@ static void fm1_main(void)
         /* (Skiff 1.3, as Felucca 1.6.1) the second core (hal/fm1_cpu1.h; fx.c mix_block hands it tracks), at power-on,
          * before the audio and the timers (started later it never reaches its entry) and before fm1_guard_lock_top
          * (its entry word is at the top of RAM). It starts in the chip's ROM: the PC limits open meanwhile. MENU > CPU
-         * 1 CORE ((2.5) the SMK-37's default), a crash in the last boot's first 30 s, or no answer: never started, one
+         * 1 CORE, a crash in the last boot's first 30 s, or no answer: never started, one
          * core. ((2.7, #126) The last boot crashed or hung, whenever: never started, and 1 CORE from now on, said in
          * the loop as a core that stopped answering is; MENU > SYSTEM > CPU 2 CORES turns it on again. Before, a crash
          * after the first 30 s restarted on 2 CORES: a unit that crashes on 2 CORES did so again and again) */
@@ -250,9 +239,6 @@ static void fm1_main(void)
     usb_start();
 #if FELUCCA_UART
     uart_midi_init();
-#endif
-#if BOARD_SMK37
-    smk_uart_tx_init();                       /* the TRS jack: MIDI OUT */
 #endif
     boot_leds();
     timer5_start();
@@ -391,16 +377,10 @@ static void fm1_main(void)
         felucca_dbg.home = ui.home;
         felucca_dbg.stage = 1;
         ui_input();
-#if BOARD_SMK37
-        smk_ui_frame();                               /* the SMK-37's own controls (smk_ui.c) */
-#endif
         settings_poll();                              /* queued settings save: only while stopped */
         autosave_poll();                              /* (1.2) the music, stopped and idle: project.c */
         felucca_dbg.stage = 2;
         ui_leds();
-#if BOARD_SMK37
-        padled_flush();                               /* the pads' colours, between LCD transfers (lcd.c) */
-#endif
         CAST(cast_piece());                           /* (Skiff Studio: the draw begins, piece 0: what changed is read now) */
         ui_draw();
         CAST(cast_rec('e', cast.px, 0u));             /* (Skiff Studio: drawn, its pixels' hash; the panel is read again) */

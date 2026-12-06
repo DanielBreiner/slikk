@@ -130,11 +130,11 @@ static uint32_t up_gen;                      /* bumped on every user bank change
 /* (Skiff 1.3) MENU > SYSTEM > CPU 2 CORES: the second core from the next power-on (main.c, hal/fm1_cpu1.h), bit 0
  * of a settings byte ([15][5]); clear: one core, as 1.2. It clears itself when core 1 misreads or stops answering
  * ((2.7, #126) or the boot before ended in a crash or a hang; main.c). (2.5) CPU2_DEFAULT: the FM-1 starts on 2
- * CORES (RESET SETTINGS, and every unit once: cpu2_move), so its 16 voices are there out of the box; the SMK-37 stays
- * on 1 CORE until its second core is tried on the unit; the browser has none */
+ * CORES (RESET SETTINGS, and every unit once: cpu2_move), so its 16 voices are there out of the box; the browser has
+ * none */
 #define CPU2_BYTE (favorites.factory[15][5])
 #define CPU2_SET (CPU2_BYTE & 1u)
-#if FELUCCA_CPU2 && !BOARD_SMK37 && !defined(FELUCCA_WEB)
+#if FELUCCA_CPU2 && !defined(FELUCCA_WEB)
 #define CPU2_DEFAULT 1u
 #else
 #define CPU2_DEFAULT 0u
@@ -173,12 +173,6 @@ static const char *const CLK_WHY[11] = {"", "ALREADY 320", "SYS MODE", "PLL2 NOT
 /* (Skiff 1.3) MENU > MIDI > T1..T6 CHANNEL: each track's MIDI channel as its distance up from the track's own
  * (seq.c trk_midi_ch), settings bytes ([15][6..11]: 0 = channels 1..6) */
 #define ui_mch(i) (favorites.factory[15][6 + (i)])
-#if BOARD_SMK37
-/* (SMK-37 Pro) settings bytes ([15][12..13]: 0 the defaults): MENU > KEY VELOCITY (SMK_KV_*,
- * 0 DYNAMIC) and MASTER's level / 4 + 1 (K1, smk_ui.c; 0: none kept, the power-on level) */
-#define SMK_KV_BYTE (favorites.factory[15][12])
-#define SMK_MASTER_BYTE (favorites.factory[15][13])
-#endif
 static const uint8_t *const mch_io = &ui_mch(0);
 /* (2.2) MENU > MIDI's own (seq.c MSET): [15][17] NOTES OUT (bits 0..1: ALL KEYS OFF), CLOCK OUT OFF (2), CC OUT ON
  * (3), THRU ON (4) (SKS1's midi, its rsv17 before: 0 in every older setting, the defaults); REMOTE's channel in CPU2_BYTE's bits 3..7;
@@ -720,8 +714,7 @@ static void cpu2_move(void)
  * runs in 7, none at 320; curist's #14 the same). Every FM-1 on 2 CORES moves to 320 once (rev < 4; ui_set_rev 4 kept by
  * unit_g_boot, so MENU > CPU CLOCK 360 afterwards stays). After a crash or a hang on 2 CORES: at 360, 320 from now on
  * with both cores (*fell 2: said, saved); at 320 already, 1 CORE as 2.7 (*fell 1: the loop says CORE 2 FAILED). The
- * crash's clock is the byte's from before the move; the SMK-37 (CPU2_DEFAULT 0) falls back to 1 CORE as 2.7. The new
- * CPU2_BYTE */
+ * crash's clock is the byte's from before the move. The new CPU2_BYTE */
 #if FELUCCA_CPU2
 static uint8_t cpu_boot_byte(uint8_t b, uint8_t rev, uint32_t crashed, uint8_t *fell)
 {
@@ -1629,7 +1622,7 @@ static void load_motion_hold(track_t *t, uint32_t what)
 #define MOM_LFO 8u                                /* LFO's values at most (MOMENTARY FULL past them) */
 #define MOM_N (MOM_LFO + 4u)                      /* .. and FX's four macros */
 #define MOM_SNAP 2u                               /* mom_t t0, held: a list's value (back at once when let go) */
-typedef struct {                                  /* (12 bytes: the SMK's pool) */
+typedef struct {                                  /* (12 bytes) */
     volatile int16_t *vp;
     int16_t v, from, put;                         /* what it was; let go: from where, the value put last */
     uint16_t t0;                                  /* held: 0 (or MOM_SNAP); let go: when (fm1_ms, odd) */

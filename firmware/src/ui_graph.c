@@ -142,7 +142,7 @@ static void pr_knob(int32_t x, int32_t y, int32_t pos, int32_t n, uint16_t c, ui
     cv_line(cx, cy, cx + PT[k][0], cy + PT[k][1], T_TEXT);
 }
 /* (2.5, the user's 5B) a setting PRESETS turns on this page, as a card of its own in the panel, its top right at
- * (xr, y), 84 x 40: PRESETS (the SMK-37's K4) and its knob, the value (pos of n) in c, the job DIM; one line (lo:
+ * (xr, y), 84 x 40: PRESETS and its knob, the value (pos of n) in c, the job DIM; one line (lo:
  * 22 px, 112 wide, where 40 don't fit): PRESETS, the value, the knob */
 #define PR_CARD_W 84
 #define PR_CARD_H 40

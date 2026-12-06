@@ -18,11 +18,7 @@ static void name_draw(void);
 
 static int32_t batt_level(void)                         /* thresholds 531 / 561 / 591 on ADC ch3 */
 {
-#if BOARD_SMK37
-    return song.batt_raw >= 602 ? 3 : song.batt_raw >= 560 ? 2 : song.batt_raw >= 530 ? 1 : 0;   /* (the SMK's own) */
-#else
     return song.batt_raw >= 591 ? 3 : song.batt_raw >= 561 ? 2 : song.batt_raw >= 531 ? 1 : 0;
-#endif
 }
 /* A USB host powers us; there is no separate charger status line.
  * 4 means external power (a steady bolt inside the battery), otherwise its level. */
@@ -673,7 +669,7 @@ static void draw_foot(void)
         if (pg->graph == GR_STEPS || pg->graph == GR_DELAY) {
             cv_key_hint(8, ly - KC_TY, KC_PRESETS, pg->graph == GR_DELAY ? "MODE" : "DIR", 1, T_BG);
         } else {
-            x = cv_key_hint(8, ly - KC_TY, KC_PRESETS, "STEP", 1, T_BG) + 10;   /* (the SMK-37's K4: gfx.c kc_name) */
+            x = cv_key_hint(8, ly - KC_TY, KC_PRESETS, "STEP", 1, T_BG) + 10;
             if (pg->graph == GR_ROLL && sel_note(t))   /* ((2.5, the user's 4A) a note there: how it goes, for */
                 cv_free_hint(x, ly, (song.rec >> song.sel) & 1u ? "[EDIT] DELETE" : "SHIFT + G5: DELETE", T_MID,
                              T_BG, foot_hint_r(ti) - x);   /* KEYS'; armed: EDIT alone, the cursor's step) */
@@ -689,11 +685,7 @@ static void draw_foot(void)
         tx = r - text_w(&AF_S, ti) - (pi != ICON_NONE ? 16 : 0);
         (void)need;
         if (home_lanes() && !ui_hints_off)             /* Skiff BLOCKS on HOME: the lanes name the sounds; the hint */
-#if BOARD_SMK37
-            cv_free_hint(8, ly, "HOLD [KNOB BANK] SHIFT", T_MID, T_BG, 160);   /* (SMK37_UX.md extra buttons A) */
-#else
             cv_free_hint(8, ly, "HOLD [HOME] SHIFT", T_MID, T_BG, 160);
-#endif
         if ((home_lanes() && !ui_hints_off) || hints) {   /* (an action page's or a grid's hints: the title) */
             if (pi != ICON_NONE) {
                 GFX_HOOK_ALIGN(0, ly + AF_S_CAP_Y, 0, ly + AF_S_CAP_Y + AF_S_CAP_H, AL_V, "footer icons on the names' line");

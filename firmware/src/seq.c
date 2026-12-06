@@ -36,22 +36,10 @@ static const uint16_t SCALE_MASK[] = {
 static uint32_t kb_prev;
 static volatile uint8_t kb_boot_hold;    /* #137: set from power-on to the end of the splash (main.c): the keys sound nothing,
                                           * and one held across its end stays silent until it is let go and pressed again */
-#if BOARD_SMK37
-/* (SMK-37 Pro, SMK37_UX.md outer keys A) 37 keys: the FM-1's 27 (F3..G5) as keys 0..26, the outer ten after them, C3..E3
- * as 27..31 and G#5..C6 as 32..36 (kb_outer): kb_bed, the keybed's key; kb_semi, its offset from F3 (the low five below
- * it: a negative one). Each key plays with its velocity through MENU > KEY VELOCITY (smk_input.h smk_vel); the FM-1's
- * all at 100. KB_IN: the key the arp keeps (in_key); the outer ones none, they play as MIDI IN does */
-#define KB_N 37u
-static uint32_t kb_bed(uint32_t k) { return k < 27u ? k + SMK_KEY_F3 : k < 32u ? k - 27u : k; }
-static uint32_t kb_semi(uint32_t k) { return k < 27u ? k : k < 32u ? k - 32u : k - 5u; }
-#define KB_VEL(k) smk_vel(fm1_in.key_vel[kb_bed(k)])
-#define KB_IN(k) ((k) < 27u ? (k) + 1u : 0u)
-#else
 #define KB_N 27u
 static uint32_t kb_semi(uint32_t k) { return k; }
 #define KB_VEL(k) 100u
 #define KB_IN(k) ((k) + 1u)
-#endif
 static uint8_t kb_note[KB_N], kb_trk[KB_N];   /* per key: the note it started and on which track */
 static uint8_t kb_sol[KB_N], in_solo;    /* (2.1, #74) per key: a black key of QNT SOLO (key_on); in_solo: the notes going
                                           * into input_on / input_off now are one's (they never go into the ARP) */
@@ -66,10 +54,6 @@ static int8_t held_dt[NTRK][16];
 static volatile uint8_t kb_asleep;       /* MENU > SCREEN OFF (ui.c): the screen dark or waking, a key pressed now only
                                           * wakes it (silent, no layer, its release nothing) */
 static uint8_t last_note = 60;
-#if BOARD_SMK37
-static uint8_t kb_last;                  /* (#161) the note + 1 the last key set last_note to, 0 a QNT SOLO black key's
-                                          * (key_on): a pad's step tap writes that note's chord (smk_ui.c smk_pad_tap) */
-#endif
 static uint8_t last_hits __attribute__((section(".pool")));   /* ((2.0) the notes struck, counted: the same key again
                                                                 * picks its lane again too, ui.c lane_follow) */
 static volatile uint8_t transport_req;   /* 1 start, 2 stop, 3 restart (from the UI) */
@@ -259,7 +243,7 @@ static uint32_t kb_map(const track_t *t, uint32_t k)
 }
 
 /* (2.1, #74) key k (as kb_map takes it) of track t is a black key of QNT SOLO: its note alone (no chord), never into the
- * ARP, held by the SMK's pedal only (not KBD HOLD). Not where the engine maps the keys itself */
+ * ARP, not held by KBD HOLD. Not where the engine maps the keys itself */
 static int kb_solo(const track_t *t, uint32_t k)
 {
     return t->p[P_QUANT] == QN_SOLO && key_black(k) && kb_engine(t, k) < 0;
@@ -1038,9 +1022,6 @@ static void key_on(uint32_t k, track_t *t)
     in_key = in_solo = 0;
     kb_chn[k] = (uint8_t)n;
     last_note = kb_note[k];                         /* (step entry, the SAMPLE zone: the key's note) */
-#if BOARD_SMK37
-    kb_last = kb_sol[k] ? 0u : (uint8_t)(kb_note[k] + 1u);
-#endif
 }
 
 /* key k is up: the notes it started end, but those another key still holds */
@@ -1076,8 +1057,8 @@ static __attribute__((noinline)) void kb_lat(uint32_t k)
 }
 #endif
 
-/* (SMK-37 Pro) the sustain pedal (smk_ui.c smk_pedal) holds the keys as MIDI IN's pedal its notes (midi_control.c);
- * ((2.0.3, #72) KBD HOLD, both boards) so does ARP 2's HOLD with the ARP's MODE OFF. While it holds, a key of the
+/* ((2.0.3, #72) KBD HOLD) ARP 2's HOLD with the ARP's MODE OFF holds the keys as MIDI IN's pedal its notes
+ * (midi_control.c); kb_pedal: no pedal on the FM-1. While it holds, a key of the
  * selected track let go keeps its notes (kb_ped) until the hold ends (the pedal up; HOLD off, or the ARP on), another
  * track is selected, the track lets go of what it plays (panic_req: a preset, engine or project load) or the key is
  * pressed again (its notes end first); with KBD HOLD a key pressed with no key down starts a new chord (kb_fresh). A
@@ -1086,11 +1067,7 @@ static __attribute__((noinline)) void kb_lat(uint32_t k)
 static uint8_t kb_ped[KB_N], kb_ped_trk;            /* the keys held; their track + 1 (0: none) */
 static int kb_pedal(void)
 {
-#if BOARD_SMK37
-    return smk_pedal != 0;
-#else
     return 0;
-#endif
 }
 static int kb_hold_on(const track_t *t) { return kb_pedal() || (t->p[P_AHOLD] && !t->p[P_AMODE]); }
 static uint8_t kb_ped_sol;                          /* (2.1, #74) a SOLO black key among the keys held (kb_sol_up) */
@@ -1126,7 +1103,7 @@ static __attribute__((noinline)) void kb_ped_end(void)
             }
         }
 }
-/* (2.1, #74) the SOLO black keys held end, unless the SMK's pedal is down: KBD HOLD holds none (kb_up holds them as the
+/* (2.1, #74) the SOLO black keys held end: KBD HOLD holds none (kb_up holds them as the
  * others; they end here, a block on). Not inlined, as kb_ped_end */
 static __attribute__((noinline)) void kb_sol_up(void)
 {
@@ -1149,7 +1126,7 @@ static void kb_ped_block(uint32_t pr)
     kb_ped_end();
 }
 /* ((2.0.3, #72) KBD HOLD) key k pressed to play: with no other key down (playing), a new chord: what the hold kept ends
- * first; pressed while others are down, it joins them. Not while the SMK's pedal is down: that keeps them all */
+ * first; pressed while others are down, it joins them */
 static __attribute__((noinline)) void kb_fresh(uint32_t k)
 {
     uint32_t j;
@@ -1161,36 +1138,6 @@ static __attribute__((noinline)) void kb_fresh(uint32_t k)
     kb_ped_end();
 }
 
-#if BOARD_SMK37
-/* the ten outer keys (smk_input.h's queue, from the scan): notes on the selected track as the others play them; in a
- * layer (its tiles are F3..G5's), NAME, the DRUM grid and under the splash nothing; SCREEN OFF's wake press silent */
-static void kb_outer(void)
-{
-    int32_t e;
-    while ((e = smk_extkey_take()) >= 0) {
-        uint32_t bed = (uint32_t)e >> 8, k = bed < 5u ? bed + 27u : bed;
-        CAST(cast_rec('X', (uint32_t)e, fm1_in.buttons));   /* (Skiff Studio: the event, the buttons it saw) */
-        if (k < 27u || k >= KB_N)
-            continue;
-        if (e & 0xFF) {
-            kb_again(k);
-            kb_trk[k] = song.sel;
-            kb_note[k] = KB_SILENT;
-            if (kb_boot_hold || kb_asleep || (fm1_in.buttons & kb_mask) || kb_lock || song.grid)
-                continue;
-            kb_note[k] = (uint8_t)kb_map(&trk[kb_trk[k]], kb_semi(k));
-            if (kb_note[k] != KB_SILENT) {
-                kb_fresh(k);
-                key_on(k, &trk[kb_trk[k]]);
-            }
-        } else if (kb_note[k] != KB_SILENT) {
-            kb_up(k);
-            kb_note[k] = KB_SILENT;
-        }
-    }
-}
-#endif
-
 /* the keys' changes, once a block. ((2.2) Not inlined, and measured on its own (tests/target_budget.py): its loop over
  * the 27 keys (which runs only when one changed) laid out inside the audio ISR's own made that ISR's static cost jump
  * with every small change in what it inlines (#74; a key's note to MIDI OUT here) */
@@ -1198,18 +1145,10 @@ static __attribute__((noinline)) void keyboard_block(void)
 {
     uint32_t cur = fm1_in.notes, ch, k;
     uint32_t lay, fx;
-#if BOARD_SMK37
-    kb_outer();
-#endif
     ch = cur ^ kb_prev;                           /* keys also sound while entering steps */
     if (!ch)
         return;
     CAST(cast_rec('N', cur, fm1_in.buttons));    /* (Skiff Studio: the keys and buttons this block sees) */
-#if BOARD_SMK37 && FELUCCA_CAST
-    for (k = 0; cast.on == 1u && k < 27u; k++)    /* (.. and the velocity of each key struck: KB_VEL) */
-        if ((ch & cur) >> k & 1u)
-            cast_rec('V', k, fm1_in.key_vel[kb_bed(k)]);
-#endif
     if (kb_boot_hold) {                           /* #137: under the splash; their release is silent too */
         for (k = 0; k < 27u; k++)
             if ((ch & cur) >> k & 1u)
@@ -1257,7 +1196,7 @@ static __attribute__((noinline)) void keyboard_block(void)
             }
             if (kb_note[k] == KB_SILENT)
                 continue;
-            kb_up(k);                             /* (held: the SMK's pedal, (2.0.3, #72) KBD HOLD) */
+            kb_up(k);                             /* (held: (2.0.3, #72) KBD HOLD) */
         }
     }
     kb_prev = cur;
@@ -1267,8 +1206,7 @@ static __attribute__((noinline)) void keyboard_block(void)
                                                       * line out (audio.c), on the sequencer's grid */
 
 /* -------------------------------------------------------- sequencer --- */
-/* (2.2) MENU > MIDI > CLOCK OUT (ON by default): with the internal clock, MIDI clock out of USB ((SMK-37 Pro) and the
- * TRS jack, as its 1.4 did): Start when the sequencer starts (after a count-in), its first pulse with step 0, then 24 a
+/* (2.2) MENU > MIDI > CLOCK OUT (ON by default): with the internal clock, MIDI clock out of USB: Start when the sequencer starts (after a count-in), its first pulse with step 0, then 24 a
  * beat, while stopped too (the gear that follows knows the tempo), Stop when it stops. The pulses keep the sequencer's
  * own grid: six to its 1/16 (div_samples, as the steps, the click and the launch points), each at its sample in the
  * block (mo_block_begin / mo_block_end). An external clock (MENU > CLOCK USB or TRS): none, the clock is someone else's */

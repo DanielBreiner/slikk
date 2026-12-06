@@ -144,7 +144,7 @@
 #define FM1_NCOL 11u
 #define FM1_NKEY 41u              /* ids: 0..13 buttons, 14..40 note keys */
 #define FM1_NENC 7u
-#define FM1_NBTN 14u              /* buttons: ids 0..13 (smk_input.h: 18) */
+#define FM1_NBTN 14u              /* buttons: ids 0..13 */
 
 
 /* key id at (physical column, packed row bit), -1 = none */

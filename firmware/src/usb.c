@@ -211,9 +211,8 @@ static int midi_enqueue(uint32_t pkt, uint32_t source)
  * each block); one from the main loop or TIMER5 (a knob's CC, TRS THRU) at mo.now, TIMER5's latest tick. ep1_tx sends
  * the head events that are due, in order (TIMER5, 2 kHz, also nested in a render), so they keep the audio's spacing
  * within the poll's 0.5 ms. Producers never overlap: the audio ISR (only a nested TIMER5, which produces nothing, can
- * preempt it), TIMER5 outside a render, the main loop with IRQs off. (SMK-37) the TRS jack takes the same events (mo_trs,
- * its own read index rt): a slot is free once both have passed it. Off the ISR's merged globals (the ISR's code keeps
- * its layout) and out of .pool (the SMK's is near its guard). (A host test on macOS: none, Mach-O names a section
+ * preempt it), TIMER5 outside a render, the main loop with IRQs off. Off the ISR's merged globals (the ISR's code keeps
+ * its layout) and out of .pool. (A host test on macOS: none, Mach-O names a section
  * "segment,section") */
 #ifdef __MACH__
 #define MO_SECTION
@@ -224,9 +223,6 @@ static struct {
     uint32_t due[MQO];
     uint32_t tick, now;          /* the block being rendered plays at; TIMER5's tick */
     uint32_t drops, flushes;     /* (diagnostics) the ring full; a packet nobody read, dropped */
-#if BOARD_SMK37
-    volatile uint32_t rt;        /* the TRS jack's read index */
-#endif
     uint8_t wait;                /* polls the last packet has waited for the host */
 } mo MO_SECTION;
 
@@ -246,13 +242,8 @@ static uint32_t mset_ch(uint32_t v) { return v >= 1u && v <= 16u ? v : 0u; }   /
 static int mo_put(uint32_t pkt, uint32_t due)
 {
     uint32_t used = mo_w - mo_r;
-#if BOARD_SMK37
-    uint32_t ut = mo_w - mo.rt;
-    used = !usb.config || ut > used ? ut : used;
-#else
     if (!usb.config)
         return 1;
-#endif
     if (used >= MQO) {
         mo.drops++;
         return 0;
@@ -285,34 +276,6 @@ static uint32_t mo_take(uint8_t *p, uint32_t max, uint32_t now)
     return n;
 }
 
-#if BOARD_SMK37
-/* (SMK-37 Pro) the due events to the TRS jack's MIDI OUT (hal/smk_uart_tx.h; TIMER5, before its tick): each event's
- * own bytes (by its CIN: 3, 2 or 1), realtime ahead of the bytes queued (smk_uart_tx_rt). 31250 baud is about 3 bytes a
- * ms: with fewer than 24 bytes left in the UART's ring a note-on is dropped (its note-off still goes) */
-static __attribute__((noinline)) void mo_trs(uint32_t now)
-{
-    while (mo.rt != mo_w) {
-        uint32_t at = mo.rt % MQO, pkt, nb, cin;
-        RING_PUBLISH();
-        if ((int32_t)(now - mo.due[at]) < 0)
-            break;
-        pkt = midi_out_q[at];
-        cin = pkt & 15u;
-        nb = (0x7AFFE7E0u >> (2u * cin)) & 3u;          /* a CIN's bytes: 2/3 system common, 8..E channel, F one */
-        if (nb == 1u && ((pkt >> 8) & 0xFFu) >= 0xF8u)
-            smk_uart_tx_rt((pkt >> 8) & 0xFFu);
-        else if (nb && !(cin == 9u && (pkt >> 24) && SMK_UT_TX_RING - (uint8_t)(smk_ut_w - smk_ut_r) < 24u)) {
-            smk_uart_tx_put((pkt >> 8) & 0xFFu);
-            if (nb > 1u)
-                smk_uart_tx_put((pkt >> 16) & 0x7Fu);
-            if (nb > 2u)
-                smk_uart_tx_put((pkt >> 24) & 0x7Fu);
-        }
-        RING_PUBLISH();
-        mo.rt++;
-    }
-}
-#endif
 #endif
 
 /* ------------------------------------------------------- descriptors --- */
@@ -949,10 +912,6 @@ static void midi_in_event(uint32_t pkt)                 /* one USB-MIDI event pa
     }
     if (cin == 0xFu && (st == 0xF8u || st == 0xFAu || st == 0xFBu || st == 0xFCu)) {
         midi_enqueue(0xFu | st << 8, 1u);
-#if BOARD_SMK37 && !defined(FELUCCA_LOADER)
-        if (MSET(15, 17) & MO_THRU_ON)                 /* ((2.2) THRU: USB IN to the TRS jack's MIDI OUT) */
-            smk_uart_tx_rt(st);
-#endif
         return;
     }
 #ifdef FELUCCA_LOADER
@@ -963,14 +922,6 @@ static void midi_in_event(uint32_t pkt)                 /* one USB-MIDI event pa
         ((cin == 0xCu || cin == 0xDu) || !(pkt & 0x80000000u))) {   /* ((2.2) and Song Position) */
 #endif
         midi_enqueue(pkt, 1u);
-#if BOARD_SMK37 && !defined(FELUCCA_LOADER)
-        if (MSET(15, 17) & MO_THRU_ON) {               /* (whole messages: TIMER5 is the jack's one writer) */
-            smk_uart_tx_put(st);
-            smk_uart_tx_put((pkt >> 16) & 0x7Fu);
-            if ((st & 0xE0u) != 0xC0u)
-                smk_uart_tx_put((pkt >> 24) & 0x7Fu);
-        }
-#endif
     }
 }
 

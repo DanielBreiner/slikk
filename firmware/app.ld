@@ -14,7 +14,7 @@
  * STACKS with 256-byte guard bands (Skiff: the main loop's 11.75 KiB, about 3x the deepest use measured in
  * the emulator, 4.1 KiB; its other 12 KiB went to the POOL; the interrupts' 7.75 KiB as they were: they carry USB
  * and updates too); NOINIT survives resets and UBOOT entry.
- * 0x01C7FD20..0x01C7FD4F: the SMK update loader's start record (loader/ldr_crumb.h), kept out of NOINIT.
+ * 0x01C7FD20..0x01C7FD4F: kept out of NOINIT (was an update loader's start record; unused now).
  * 0x01C7FD50.. is reserved: boot_info, boot-state mailbox, vector table. */
 MEMORY
 {

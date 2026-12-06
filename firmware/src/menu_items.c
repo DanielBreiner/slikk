@@ -7,7 +7,7 @@
  * USB LEVEL; 1.1: CLICK, CLICK LEVEL, COUNT-IN), USB SERIAL, RESTORE LAST (1.2), then CALIBRATION (the setup screen: HARDWARE CALIBRATION) and ABOUT, the two rows with no
  * value (MI_VALUES: the rows before them hold one). 1.0.5: in four tabs (MI_TAB). */
 /* (Skiff 2.0) a build without the serial console (FELUCCA_CDC=0: (2.7) build.py's but --console's) has no USB SERIAL row:
- * MI_SERIAL past MI_COUNT, as the SMK's LEDS, so its setting stays and no tab shows it */
+ * MI_SERIAL past MI_COUNT, so its setting stays and no tab shows it */
 #if FELUCCA_CDC
 #define MI_SERIAL_IN MI_SERIAL,
 #define MI_SERIAL_OUT
@@ -19,32 +19,18 @@
 #define MI_SERIAL_NAME
 #define MI_SERIAL_TAB
 #endif
-#if BOARD_SMK37
-/* (SMK-37 Pro, SMK37_UX.md) KEY VELOCITY in CONTROL (question 8); no LEDS row (button LEDs A: on or off only): MI_LEDS
- * past MI_COUNT, so its setting stays and no tab shows it */
-enum { MI_ANIM, MI_SCROFF, MI_HINTS, MI_HOLD, MI_ACCEL, MI_BPMLOCK, MI_SCLLED, MI_PREVIEW,
-       MI_RETURN, MI_KEEPS, MI_KVEL, MI_LOWCUT, MI_USB, MI_CLICK, MI_CLKLVL, MI_COUNTIN, MI_TUNE, MI_SYNC, MI_PPQN, MI_SYNCINV, MI_CLOCK, MI_CLKOUT, MI_ROUTE,
-       MI_AUTOCH, MI_TCH1, MI_TCH2, MI_TCH3, MI_TCH4, MI_TCH5, MI_TCH6, MI_NOTES, MI_CCOUT, MI_THRU, MI_REMOTE, MI_LEARN,
-       MI_LCLEAR, MI_SERIAL_IN MI_RESTORE, MI_CPU, MI_CLK, MI_PANEL, MI_RESET, MI_ABOUT, MI_COUNT, MI_LEDS MI_SERIAL_OUT };
-static const char *const KVEL_N[SMK_KV_N] = {"DYNAMIC", "SOFT", "HARD", "FIXED 64", "FIXED 100", "FIXED 127"};
-#else
 enum { MI_ANIM, MI_LEDS, MI_SCROFF, MI_HINTS, MI_HOLD, MI_ACCEL, MI_BPMLOCK, MI_SCLLED,
        MI_PREVIEW, MI_RETURN, MI_KEEPS, MI_LOWCUT, MI_USB, MI_CLICK, MI_CLKLVL, MI_COUNTIN, MI_TUNE, MI_SYNC, MI_PPQN, MI_SYNCINV, MI_CLOCK, MI_CLKOUT, MI_ROUTE,
        MI_AUTOCH, MI_TCH1, MI_TCH2, MI_TCH3, MI_TCH4, MI_TCH5, MI_TCH6, MI_NOTES, MI_CCOUT, MI_THRU, MI_REMOTE, MI_LEARN,
        MI_LCLEAR, MI_SERIAL_IN MI_RESTORE, MI_CPU, MI_CLK, MI_PANEL, MI_RESET, MI_ABOUT, MI_COUNT MI_SERIAL_OUT };
-#endif   /* ((Skiff U4, A3) HINTS; RESET SETTINGS, a row with no value: its dialog) */   /* ((Skiff U3, R8, R2) CLOCK, MIDI IN, TUNE: the unit's, GLOBAL's and SYSTEM's before; CPU: read) */   /* (1.1: the metronome's rows in
+/* ((Skiff U4, A3) HINTS; RESET SETTINGS, a row with no value: its dialog) */   /* ((Skiff U3, R8, R2) CLOCK, MIDI IN, TUNE: the unit's, GLOBAL's and SYSTEM's before; CPU: read) */   /* (1.1: the metronome's rows in
                                                                                              * AUDIO; 1.2: RESTORE LAST in SYSTEM, SCALE LEDS
                                                                                              * in CONTROL) */
 #define MI_VALUES MI_PANEL
 static const char *const MI_NAME[MI_COUNT] = {"ANIM",
-#if !BOARD_SMK37
                                               "LEDS",
-#endif
                                               "SCREEN OFF", "HINTS", "HOLD", "KNOB ACCEL", "BPM LOCK",
                                               "SCALE LEDS", "STEP PREVIEW", "RETURN", "KEEP SENDS",
-#if BOARD_SMK37
-                                              "KEY VELOCITY",
-#endif
                                               "SPEAKER EQ", "USB LEVEL", "CLICK", "CLICK LEVEL", "COUNT-IN", "TUNE",
                                               "SYNC OUT", "SYNC PPQN", "SYNC INVERT",
                                               "CLOCK", "CLOCK OUT", "MIDI IN", "AUTO CHANNEL",
@@ -63,10 +49,8 @@ static const char *const MTAB_NAME[MTAB_COUNT] = {"DISPLAY", "CONTROL", "AUDIO",
 static const uint8_t MI_TAB[MI_COUNT] = {
     MTAB_DISPLAY,                                                           /* ANIM (the relayout: THEME, LARGE and
                                                                              * (Skiff #27) PLAYHEAD gone) */
-#if !BOARD_SMK37
     MTAB_DISPLAY,                                                           /* LEDS ((Skiff U2) STYLE gone: BLOCKS is the
                                                                              * only look) */
-#endif
     MTAB_DISPLAY,                                                           /* SCREEN OFF (1.1.5) */
     MTAB_DISPLAY,                                                           /* (Skiff U4) HINTS */
     MTAB_CONTROL, MTAB_CONTROL, MTAB_CONTROL,                               /* HOLD KNOB ACCEL BPM LOCK ((Skiff U2) FX
@@ -75,9 +59,6 @@ static const uint8_t MI_TAB[MI_COUNT] = {
     MTAB_CONTROL,                                                           /* (Skiff 1.3) STEP PREVIEW */
     MTAB_CONTROL,                                                           /* (2.0, D 2A) RETURN */
     MTAB_CONTROL,                                                           /* (2.5) KEEP SENDS */
-#if BOARD_SMK37
-    MTAB_CONTROL,                                                           /* (SMK-37) KEY VELOCITY */
-#endif
     MTAB_AUDIO, MTAB_AUDIO, MTAB_AUDIO, MTAB_AUDIO, MTAB_AUDIO,             /* SPEAKER EQ, USB LEVEL, CLICK, CLICK LEVEL,
                                                                              * COUNT-IN */
     MTAB_AUDIO,                                                             /* (Skiff U3) TUNE */
@@ -120,7 +101,7 @@ typedef struct { uint8_t row; uint32_t bit; const char *name[2]; } menu_flag_t;
 static const menu_flag_t MENU_FLAGS[] = {
     {MI_CLKOUT, MO_CLOCK_OFF << 16, {"ON", "OFF"}},   /* (2.2) MIDI clock out from the internal clock (seq.c clock_out) */
     {MI_CCOUT, MO_CC_ON << 16, {"OFF", "ON"}},        /* (2.2) a knob's CC out (midi_learn.c cc_knob) */
-    {MI_THRU, MO_THRU_ON << 16, {"OFF", "ON"}},       /* (2.2) TRS IN to USB OUT ((SMK-37) USB IN to TRS OUT) */
+    {MI_THRU, MO_THRU_ON << 16, {"OFF", "ON"}},       /* (2.2) TRS IN to USB OUT */
     {MI_ANIM, PREF_ANIM_OFF, {"ON", "OFF"}},          /* #46: OFF, values snap (ui_draw.c roll_note, ui_graph.c pr_follow) */
     {MI_ACCEL, PREF_ACCEL, {"OFF", "ON"}},            /* #52: ui_input.c accel */
     {MI_USB, PREF_USB_FIXED, {"MASTER", "FIXED"}},     /* fx.c fx_usb_fixed: FIXED, USB at the full level */
@@ -189,9 +170,6 @@ static uint32_t menu_n(uint32_t row)
            row == MI_CLOCK ? NELEM(N_CLOCK) : row == MI_TUNE ? 101u : row == MI_SYNC ? 3u : row == MI_PPQN ? 24u : row == MI_CPU ? 1u + FELUCCA_CPU2 :
            MI_TCH(row) ? 33u : row == MI_LEARN || row == MI_LCLEAR ? 1u :
            row == MI_AUTOCH || row == MI_REMOTE ? 17u : row == MI_NOTES ? 3u :
-#if BOARD_SMK37
-           row == MI_KVEL ? SMK_KV_N :
-#endif
            2u;
 }
 static uint32_t menu_get(uint32_t row)
@@ -221,9 +199,6 @@ static uint32_t menu_get(uint32_t row)
     case MI_CPU: return CPU2_SET ? 1u : 0u;            /* ((Skiff 1.3) 1 CORE, 2 CORES (BETA): from the next power-on) */
 #endif
     case MI_CLK: return CLK320_SET ? 1u : 0u;          /* ((Skiff) 360 MHZ, 320 MHZ: from the next power-on) */
-#if BOARD_SMK37
-    case MI_KVEL: return SMK_KV_BYTE % SMK_KV_N;
-#endif
     case MI_LEDS:
         while (i + 1u < LEDS_COUNT && LEDS_MENU[i] != settings_leds)
             i++;
@@ -264,9 +239,6 @@ static const char *menu_vname(uint32_t row, uint32_t v)
         return c;
     }
     case MI_LEARN: return ui.ml.on ? "ON" : "";
-#if BOARD_SMK37
-    case MI_KVEL: return KVEL_N[v % SMK_KV_N];
-#endif
     case MI_HINTS: case MI_SYNCINV: return v & 1u ? "OFF" : "ON";   /* (SYNC INVERT: ON 0, as HINTS) */
     case MI_PREVIEW: return v & 1u ? "ON" : "OFF";
     case MI_RETURN: return RET_N[v % 3u];
@@ -342,9 +314,6 @@ static void menu_put(uint32_t row, uint32_t v)
         ui_sync = (uint8_t)((row == MI_SYNCINV ? v : sync_get(MI_SYNCINV)) << 7 | (row == MI_SYNC ? v : sync_get(MI_SYNC)) << 5 |
                             ((row == MI_PPQN ? v : sync_get(MI_PPQN)) ^ 1u));
         break;
-#if BOARD_SMK37
-    case MI_KVEL: SMK_KV_BYTE = (uint8_t)(v % SMK_KV_N); smk_kv_mode = SMK_KV_BYTE; break;
-#endif
     case MI_HINTS: ui_hints_off = (uint8_t)(v & 1u); ui.force = 1; break;
     case MI_PREVIEW:                                   /* ((Skiff 1.3) a bit of CPU2_BYTE) */
         CPU2_BYTE = (uint8_t)(v & 1u ? CPU2_BYTE | 2u : CPU2_BYTE & ~2u);
@@ -376,9 +345,6 @@ static void settings_reset(void)
     menu_put(MI_CLKLVL, 1);
     menu_put(MI_COUNTIN, 0);
     menu_put(MI_LEDS, 2);                              /* (LEDS_MENU: DIM HI) */
-#if BOARD_SMK37
-    menu_put(MI_KVEL, SMK_KV_DYN);
-#endif
     menu_put(MI_HOLD, HOLD_DEF);
     menu_put(MI_LOWCUT, 0);
     menu_put(MI_SCROFF, 3);                            /* (30 MIN) */
@@ -397,9 +363,9 @@ static void settings_reset(void)
     menu_put(MI_PREVIEW, 0);
     menu_put(MI_RETURN, RET_BAR);
 #if FELUCCA_CPU2
-    menu_put(MI_CPU, CPU2_DEFAULT);                    /* ((2.5) 2 CORES on the FM-1, 1 CORE on the SMK-37: ui.c) */
+    menu_put(MI_CPU, CPU2_DEFAULT);                    /* ((2.5) 2 CORES: ui.c) */
 #endif
-    menu_put(MI_CLK, CPU2_DEFAULT);                    /* ((2.7.1, #126) 320 MHZ with 2 CORES, 360 on the SMK-37) */
+    menu_put(MI_CLK, CPU2_DEFAULT);                    /* ((2.7.1, #126) 320 MHZ with 2 CORES) */
     settings_save();
 }
 /* the menu's step, any of KNOB 1..4 or OCT+ (s > 0) / OCT- (s < 0): the next / previous value, stopping at the ends

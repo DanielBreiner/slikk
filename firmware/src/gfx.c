@@ -705,14 +705,9 @@ static int32_t cv_free_text(int32_t x, int32_t y, const aafont_t *f, const char 
  * a dialog's buttons; a red M for a mute): the label in S on the keycap's band, in the keycap's colour (KEY: MID) */
 #define KC_TY (HALF_UP(KC_H - AF_S_CAP_H + 1) - AF_S_CAP_Y)   /* the word's pen in the keycap's band (a row left over
                                                                * below: where the keycap's own label sat) */
-/* (2.5) a control by the name the unit prints: on the SMK-37 Pro, K2 K3 K4 do SELECT, ALGORITHM, PRESETS (panel.c),
- * as SHIFT's map says them */
+/* (2.5) a control by the name the unit prints */
 static const char *kc_name(uint32_t id)
 {
-#if BOARD_SMK37
-    if (id == KC_SELECT || id == KC_ALGO || id == KC_PRESETS)
-        return KC[id == KC_SELECT ? KC_K2 : id == KC_ALGO ? KC_K3 : KC_K4].label;
-#endif
     return KC[id < KC_COUNT ? id : 0u].label;
 }
 static int32_t kc_w(uint32_t id) { return id < KC_COUNT ? text_w(&AF_S, kc_name(id)) : 0; }

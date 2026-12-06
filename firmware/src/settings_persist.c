@@ -32,7 +32,7 @@ typedef struct {                               /* Skiff's settings: favorites.fa
     uint8_t restore_slot, restore_clean[4];    /* RESTORE LAST: the slot + 1 (0 none), the music's value then (project.c) */
     uint8_t cpu;                               /* bit 0 CPU 2 CORES, 1 STEP PREVIEW, 2 CPU CLOCK 320 MHZ (ui.c CPU2_BYTE) */
     uint8_t mch[6];                            /* T1..T6 CHANNEL (ui.c ui_mch) */
-    uint8_t smk_kv, smk_master;                /* (SMK-37) KEY VELOCITY, MASTER's level / 4 + 1 (ui.c SMK_*_BYTE) */
+    uint8_t rsv_kv, rsv_master;                /* (retired: the SMK-37's KEY VELOCITY, MASTER; kept as read) */
     uint8_t cpal, playhead, ret, midi;         /* (THEME CUSTOM's flags, PLAYHEAD LINE: retired, as saved), RETURN (RET_BYTE),
                                                 * (2.2) MENU > MIDI's switches (ui.c MIDI_BYTE) */
     uint8_t unit_g[3];                         /* the unit's CLOCK, MIDI IN, TUNE (ui.c ui_unit_g) */
@@ -97,10 +97,6 @@ static int settings_import_per(persist_t *p, int n)
         p->favorites.factory[15][28] &= 0x7Fu;
         p->favorites.factory[15][24] = 0xA5u;      /* (as Skiff's now: the record read again, the same) */
     }
-#if BOARD_SMK37
-    if (p->favorites.factory[15][12] >= SMK_KV_N)  /* (SMK-37) KEY VELOCITY (ui.c SMK_KV_BYTE): unknown = DYNAMIC */
-        p->favorites.factory[15][12] = 0;
-#endif
     p->magic = PERSIST_MAGIC;
     p->palette = UI_THEME_TAG;                     /* ((the relayout) SKIFF's, whatever was stored) */
     settings.magic = SETTINGS_MAGIC;

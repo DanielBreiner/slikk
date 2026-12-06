@@ -74,15 +74,7 @@ _Static_assert(BK_POOL == NPAT, "the pool is the bank's records");
 static uint8_t bk_bufc;                            /* the chunk + 1 bk_buf holds whole (0: none, or changed; a backup's
                                                     * LIST reads a chunk in, its GETs read on: bank_chunk) */
 
-#if BOARD_SMK37
-/* (SMK-37 Pro) twenty sectors in a row in USRFLASH, after the user sample slot (fm1_flash_map.h FL_BANK); the first
- * erase there releases the stock mapping's marker (storage.c st_stock_release) */
-_Static_assert(FL_BANK_HI - FL_BANK_LO == BK_NSECT * 0x1000u && FL_BANK_LO >= FL_SMP_LO && FL_BANK_HI <= FL_SMP_HI,
-               "SMK: the pattern pool's sectors");
-static uint32_t bk_sector(uint32_t i) { return FL_BANK_LO + i % BK_NSECT * 0x1000u; }
-#else
 static uint32_t bk_sector(uint32_t i) { return i < 2u ? 0xE7000u + i * 0x1000u : 0xEA000u + (i - 2u) * 0x1000u; }
-#endif
 static uint32_t bk_chunk(uint32_t id) { return id % BK_POOL / BK_PER; }
 
 #if FELUCCA_FLASH
@@ -95,11 +87,7 @@ static int bk_prog(uint32_t off, const void *s, uint32_t n) { return st_prog(off
 static uint8_t bk_ram[BK_NSECT][0x1000];
 static uint8_t *bk_at(uint32_t off)
 {
-#if BOARD_SMK37
-    uint32_t i = (off - FL_BANK_LO) >> 12;
-#else
     uint32_t i = off < 0xEA000u ? (off - 0xE7000u) >> 12 : ((off - 0xEA000u) >> 12) + 2u;
-#endif
     return &bk_ram[i % BK_NSECT][off & 0xFFFu];
 }
 static int bk_read(uint32_t off, void *d, uint32_t n) { memcpy(d, bk_at(off), n); return 0; }

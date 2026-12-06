@@ -29,7 +29,6 @@
 #define FM1_PWR_CON (*(volatile uint32_t *)0x10000u)
 #define FM1_UPDATA_PARM ((volatile uint8_t *)0x01C7FD88u)
 #define FM1_UPDATA_PARM_LEN 112u
-#define FM1_LDR_CRUMB_ADDR 0x01C7FD20u    /* (SMK update loader) its start record, 48 B: app.ld keeps it out of NOINIT */
 
 static uint32_t fm1_p33_timeouts;
 
