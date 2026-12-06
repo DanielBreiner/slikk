@@ -1400,7 +1400,7 @@ static void draw_layer(void)
         sig += perf_solo * 31u + (uint32_t)song.g[G_CLOCK] * 5u + (uint32_t)seq_fill * 104729u +
                glo_mutes() * 131u + trk_top() * 1299709u + (perf_cut | perf_held >> PF_M1) * 2803u;   /* ((2.0) holds) */
     else if (l == LAYER_SCL)
-        sig += (uint32_t)TSEL->p[P_SCALE] * 31u;
+        sig += (uint32_t)TSEL->p[P_SCALE] * 31u + (uint32_t)TSEL->p[P_ROOT] * 7u + song.sel * 977u;   /* (the root moves the scale's notes) */
     else if (l == LAYER_REC)
         sig += (uint32_t)ui_rec_prefs * 31u + (uint32_t)rec_clearable() * 5u + song.sel * 977u;
     else if (l == LAYER_PERF)                           /* (Skiff) */

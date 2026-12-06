@@ -3695,8 +3695,10 @@ static int test_quick_layers(void)
     lay_combo(B_SCL, black(4));                                    /* D#4 */
     ok = TSEL->p[P_ROOT] == 3 && ui.layer == LAYER_SCL && !gates();
     key_up(black(4)); frame();
+    a = ui.layer_sig;                                              /* (the map drawn for D#) */
     key_down(white(1)); key_up(white(1)); frame();                  /* G3 */
     ok &= TSEL->p[P_ROOT] == 7;
+    bad += check("  SCL: a new ROOT redraws the map (the scale's notes move with it)", ui.layer_sig != a);
     turn(EN_K2, 1);
     ok &= TSEL->p[P_SCALE] == 2;
     a = layer_leds(0, &t_mid, &t_glow);                 /* (R5-2: the root on the first octave only) */
