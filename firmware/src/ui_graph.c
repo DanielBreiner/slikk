@@ -1847,7 +1847,9 @@ static void tl_view(uint32_t total, uint32_t cb, int pos, uint32_t at, uint32_t 
     *w0 = w * 192u;
     *wn = z * 192u;
 }
-typedef struct { uint32_t at, len, reps, sh; uint8_t e0, e1, rest; } tl_clip_t;   /* ((fork) sh: END's, bank.c ent_sh48) */
+typedef struct { uint32_t at, len, sh; uint8_t reps, e0, e1, rest; } tl_clip_t;   /* ((fork) sh: END's, bank.c ent_sh48;
+                                                     * reps ent_reps's 1..16: 16 B a clip) */
+_Static_assert(sizeof(tl_clip_t) == 16u, "tl_clip_t: 16 B (graph_song_tl.cl, tl_pos, tl_cb)");
 #define TL_MARK 6                                     /* ((the review's P5) the SOUND and END corners: 6 px (4 px went unseen) */
 #define TL_CEND(c) ((c)->at + (c)->len * (c)->reps - (c)->sh)   /* where clip c ends */
 /* track k's clips in time (48ths of a quarter; a bar 192), at most NENT; *end where its list ends */
@@ -1862,7 +1864,7 @@ static uint32_t tl_clips(uint32_t k, tl_clip_t *c, uint32_t *end)
             continue;
         c[n].at = at;
         c[n].len = len;
-        c[n].reps = ent_reps(k, b1);                 /* (a chain: its last part's REPS repeat it) */
+        c[n].reps = (uint8_t)ent_reps(k, b1);        /* (a chain: its last part's REPS repeat it; 1..16) */
         c[n].sh = ent_sh48(k, b1);                   /* ((fork) .. its END: the last pass ends early) */
         c[n].e0 = (uint8_t)b0;
         c[n].e1 = (uint8_t)b1;
