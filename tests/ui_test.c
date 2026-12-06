@@ -9104,24 +9104,25 @@ static int test_blocks(void)
     ui.force = 1; draw_head(); ui.force = 0;           /* (V11) stopped: the four pips DIM, no strip */
     ok = lg_px(25, 12) == T_DIM && lg_px(51, 12) == T_DIM && !px_in(22, 0, 56, H_HEAD - 1, T_TEXT) &&
          !px_in(0, H_HEAD - 3, 239, H_HEAD - 1, T_THEME);
-    song.playing = 1; TSEL->seq_idx = 5; clk_pos = 0; clk_step = 5;   /* the clock's beat 2, after its flash */
+    song.playing = 1; TSEL->seq_idx = 5; clk_pos = 0; clk_step = 5;   /* the clock's beat 2 */
     ui.force = 1; draw_head(); ui.force = 0;
     ok &= lg_px(25, 12) == T_TEXT && lg_px(35, 12) == T_TEXT && lg_px(43, 12) == T_DIM && lg_px(51, 12) == T_DIM &&
           !px_in(22, 0, 56, H_HEAD - 1, T_ACCENT) && !px_in(0, 0, 239, H_HEAD - 1, T_TRK(song.sel));
     ok &= !px_in(0, H_HEAD - 3, 239, H_HEAD - 1, T_THEME);   /* a 1-bar loop: no strip */
-    clk_step = 0;                                      /* the downbeat's first 16th: all four in the accent */
+    clk_step = 0;                                      /* ((fork) the downbeat's first 16th: no flash, the first pip */
     ui.force = 1; draw_head(); ui.force = 0;
-    ok &= lg_px(25, 12) == T_ACCENT && lg_px(35, 12) == T_ACCENT && lg_px(43, 12) == T_ACCENT && lg_px(51, 12) == T_ACCENT;
-    clk_step = 8;                                      /* beat 3's first 16th: its pip alone */
+    ok &= lg_px(25, 12) == T_TEXT && lg_px(35, 12) == T_DIM && lg_px(43, 12) == T_DIM && lg_px(51, 12) == T_DIM &&
+          !px_in(22, 0, 56, H_HEAD - 1, T_ACCENT);
+    clk_step = 8;                                      /* beat 3's first 16th: filled to it, no flash */
     ui.force = 1; draw_head(); ui.force = 0;
-    ok &= lg_px(25, 12) == T_TEXT && lg_px(43, 12) == T_ACCENT && lg_px(51, 12) == T_DIM;
+    ok &= lg_px(25, 12) == T_TEXT && lg_px(43, 12) == T_TEXT && lg_px(51, 12) == T_DIM && !px_in(22, 0, 56, H_HEAD - 1, T_ACCENT);
     TSEL->p[P_SLEN] = 64; TSEL->seq_idx = 37; clk_step = 5;   /* bar 3 of a 4-bar loop: the strip filled to 3/4 */
     ui.force = 1; draw_head(); ui.force = 0;
     ok &= lg_px(100, H_HEAD - 2) == T_THEME && lg_px(170, H_HEAD - 2) == T_THEME && lg_px(200, H_HEAD - 2) == T_LINE &&
           lg_px(60, H_HEAD - 2) == T_BG && lg_px(180, H_HEAD - 2) == T_BG;   /* (a notch at each bar's end) */
     TSEL->p[P_SLEN] = 16; TSEL->seq_idx = 0;
     song.playing = 0;
-    bad += check("BLOCKS header: the beat pips (the clock's, the flash), the loop's strip, the track in the footer", ok);
+    bad += check("BLOCKS header: the beat pips (the clock's, no flash), the loop's strip, the track in the footer", ok);
 
     ui.hot_t = 0;                                      /* GLO's T1..T4 LEVEL: each card its track's cushion and colour */
     btn_down(B_GLO);

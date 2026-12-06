@@ -11,7 +11,7 @@
  * past the BPM). Right: a layer's label (the octave and the battery give way); else the octave or the song
  * row (head_group, shortened or dropped when the title leaves no room before the BPM: #70) and the battery. No
  * metronome, no BPM LOCK mark (a turn says BPM LOCKED), no rolling digits. The selected track is
- * the footer's (its cushion before the engine). Redrawn when the beat, its flash or the strip's bar moves. */
+ * the footer's (its cushion before the engine). Redrawn when the beat or the strip's bar moves. */
 #define HB_POS_X 22                                   /* the pips' pen, a message's */
 #define HB_PIPS_W 34                                  /* the pips: 7 + 3 x 5, 3 px apart */
 #define HB_BPM_X (HB_POS_X + 1 + HB_PIPS_W + 3)       /* the BPM's pen */
@@ -126,24 +126,15 @@ static int head_nosample(void) { uint32_t c; return snd_missing(TSEL, &c) != 0; 
 /* ((the review's P5, the user's pick) BPM LOCK OFF on HOME: SELECT turns the tempo there, the unusual state (LOCK ON is
  * the default, so it is the one marked, not ON) */
 static int head_bpm_free(void) { return ui.home && !song.g[G_CLOCK] && !(ui_prefs & PREF_BPM_LOCK); }
-/* (V11) the beat's first 16th, its flash: the clock's (internal or external), or the count-in's first quarter beat */
-static int head_hit(void)
-{
-    if (seq_counting())
-        return cin_pos < click_beat_len() / 4u;
-    return song.playing && (clk_pos == CLK_START || clk_step % 4u == 0u);
-}
 /* (V11) four beat pips from x, the clock's beat (click_beat_now: the click's, the count-in's), never a track's step:
- * the bar's first wider and taller; filled up to the beat (TEXT), the rest DIM; a beat's first 16th its pip in the
- * accent, the downbeat's all four; stopped all DIM; counting in, filling in the accent */
-static void head_pips(int32_t x, int32_t beat, int hit)
+ * the bar's first wider and taller; filled up to the beat (TEXT), the rest DIM; stopped all DIM; counting in, filling
+ * in the accent. ((fork, the owner's note from the FM-1) no flash on a beat's first 16th: it blinked four times a bar) */
+static void head_pips(int32_t x, int32_t beat)
 {
     int32_t i;
     for (i = 0; i < 4; i++) {
         int32_t w = i ? 5 : 7, h = i ? 8 : 12;
         uint16_t c = beat < 0 || i > beat ? T_DIM : seq_counting() ? T_ACCENT : T_TEXT;
-        if (hit && (i == beat || beat == 0) && !seq_counting())
-            c = T_ACCENT;
         cv_rect(x, (H_HEAD - h) / 2, w, h, c);
         x += w + 3;
     }
@@ -190,7 +181,7 @@ static void draw_head_blocks(void)
     int msg = ui.msg_t || ui.layer;
     char b[8], pn[16], mk[16];
     uint32_t s_k, s_at, s_n = head_strip_at(&s_at, &s_k);   /* (V11) the strip: the song's or the loop's */
-    int32_t x, lx, beat = click_beat_now(), hit = head_hit();
+    int32_t x, lx, beat = click_beat_now();
     uint16_t ic;
     int mark = head_mark(mk);                        /* ((Skiff phase 5) SONG ON, the pattern edited) */
     project_cur_name(pn);                            /* (HOME's title) */
@@ -211,7 +202,7 @@ static void draw_head_blocks(void)
         head_problem(tli_why(), "", MSG_NO);
         return;
     }
-    sig = str_hash(id * 31u + ic + (uint32_t)(beat + 2) * 0x101u + (uint32_t)hit * 0x55u, b) + (ui.msg_t ? str_hash(7u, ui.msg) : ui.layer * 7919u +
+    sig = str_hash(id * 31u + ic + (uint32_t)(beat + 2) * 0x101u, b) + (ui.msg_t ? str_hash(7u, ui.msg) : ui.layer * 7919u +
           (uint32_t)layer_locked() * 3u + (ui.layer == LAYER_PERF ? launch_mode() * 131u : 0u)) + (ui.bpm_t != 0) * 31u +
           (uint32_t)(song.octave + 8) * 11u +
           (uint32_t)batt_shown() * 7777u + 0xB10C5u +
@@ -232,7 +223,7 @@ static void draw_head_blocks(void)
         head_msg(HB_POS_X, HEAD_BAT_X - 6 - HB_POS_X);
         goto strip;
     }
-    head_pips(HB_POS_X + 1, beat, hit);
+    head_pips(HB_POS_X + 1, beat);
     GFX_HOOK_ALIGN(0, 0, 0, H_HEAD, AL_V, "header text on its middle");
     if (ui.clk_wait)                                  /* ((the review's P5) PLAY found no pulses: WAIT in the BPM's
                                                        * place, so the red "USB" after it reads as what it waits for,
