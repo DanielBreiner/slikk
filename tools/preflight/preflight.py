@@ -77,7 +77,7 @@ class Report:
 
 def sh(cmd, cwd=SRC, env=None, timeout=None):
     t = time.time()
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=env, timeout=timeout)
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, errors="replace", env=env, timeout=timeout)
     return r.returncode, r.stdout + r.stderr, time.time() - t
 
 
@@ -139,13 +139,8 @@ def toolchain_env():
 # ------------------------------------------------------------------------------------------------------ checks
 
 def elf_sections(elf):
-    out = subprocess.run(["readelf", "-S", "-W", str(elf)], capture_output=True, text=True, check=True).stdout
-    sec = {}
-    for line in out.splitlines():
-        p = line.replace("[ ", "[").split()
-        if len(p) > 5 and p[1].startswith("."):
-            sec[p[1]] = int(p[5], 16)
-    return sec
+    import elfinfo
+    return {n: v[1] for n, v in elfinfo.sections(elf).items()}
 
 
 def device_numbers(tree):
@@ -231,8 +226,9 @@ def check_tests(r, a, built):
         r.item(SKIP, "tests/run_tests.sh needs the device build (its package and disassembly)")
         return
     rc, out, t = sh(["sh", "tests/run_tests.sh"])
-    fails = [ln for ln in out.splitlines() if re.search(r"\bFAIL", ln)]
-    r.item(GO if rc == 0 else STOP, f"tests/run_tests.sh: {'all passed' if rc == 0 else f'{len(fails)} failed'} ({t:.0f} s)")
+    (PF / "run_tests.log").write_text(out)
+    fails = [ln[len("!! FAILED: "):] for ln in out.splitlines() if ln.startswith("!! FAILED: ")]
+    r.item(GO if rc == 0 else STOP, f"tests/run_tests.sh: {'all passed' if rc == 0 else f'{len(fails)} failed'} ({t:.0f} s; log: build/preflight/run_tests.log)")
     if rc:
         r.detail(["### failing tests", "```", *fails[:60], "```"])
 
@@ -469,10 +465,11 @@ def main():
     ref = base_ref(a)
     r.section("What is compared")
     base_commit = prepare_base(ref)
-    dirty = git("status", "--porcelain", "--", "firmware", "web/emu", "tools/build.py", "tools/fm1pkg_make.py")
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", "firmware", "web/emu", "tools/build.py",
+                            "tools/fm1pkg_make.py"], cwd=SRC, capture_output=True, text=True).stdout
     r.item(INFO, f"this build: {head[:7]} ({git('log', '-1', '--format=%s', 'HEAD')[:70]})")
     r.item(CHECK if dirty else INFO, "with uncommitted firmware changes: " + ", ".join(
-        ln[3:] for ln in dirty.splitlines()) if dirty else "no uncommitted firmware changes")
+        ln[3:] for ln in dirty.splitlines() if ln) if dirty else "no uncommitted firmware changes")
     r.item(INFO, f"base: {ref} = {base_commit[:7]}, {len(git('rev-list', f'{base_commit}..HEAD').split())} commits back")
     py = python_with_pil()
     print("  (generating both trees' headers)", flush=True)
