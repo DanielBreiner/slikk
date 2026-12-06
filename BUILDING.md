@@ -1,4 +1,4 @@
-# Building Skiff
+# Building Slikk
 
 The build makes three files in `build/`:
 
@@ -43,18 +43,19 @@ On Linux x86-64 the toolchain runs natively and Docker is not needed.
 `JIELI_TOOLCHAIN` and `AC79_SDK` override the default locations
 (`~/.jieli/toolchain`, `~/fw-AC79_AIoT_SDK`).
 
-`./build.sh --release 1.2` makes a release build: the package identity becomes `FM-1_712`
-(Skiff's 7XY; Felucca's are 9XY) and the version string `v1.2`; the package is `build/skiff-1.2.fwsc`, and
+`./build.sh --release 0.1.0` makes a release build: the package identity becomes `FM-1_501`
+(Slikk's 5XY, X.Y of the version; Skiff's are 7XY, Felucca's 9XY) and the version string `v0.1.0`; the package is
+`build/slikk-0.1.0.fwsc`, and
 `build/release-1.2/` holds what a release ships: the package, the app
-(`skiff-1.2-app.bin`), `SHA256SUMS`, the samples' attributions (`ATTRIBUTION.txt` for the CC0 sets,
+(`slikk-0.1.0-app.bin`), `SHA256SUMS`, the samples' attributions (`ATTRIBUTION.txt` for the CC0 sets,
 `ATTRIBUTION-BREAKS.txt` for SLICE's BREAK and FUNK), `LICENSE`, `LICENSING.md` and
 `LICENSES/` (the package contains Apache-2.0 SDK files, so the licence texts travel with it).
-`web/make_site.py build/skiff-1.2.fwsc 1.2 OUT` makes the GitHub Pages site from it: the browser installer, the
+`web/make_site.py build/slikk-0.1.0.fwsc 0.1.0 OUT` makes the GitHub Pages site from it: the browser installer, the
 editor and the package with its licences.
 
 No build has the USB serial console (MENU > SYSTEM > USB SERIAL), a developer tool: the unit is a plain audio + MIDI
 device, as a release (before 2.7 every build but `--release` had it). `./build.sh --console` builds it in, and leaves
-out the cast behind the Skiff Editor's Screen tab (`FELUCCA_CAST=0`), so the FM-1's app still fits its flash. Run the
+out the cast behind the editor's Screen tab (`FELUCCA_CAST=0`), so the FM-1's app still fits its flash. Run the
 tests on a default build: a console build's TIMER5 interrupt polls the console too, past its target budget.
 
 Build options (environment, `0` or `1`; defaults in `firmware/src/felucca.c`, `core.h` and `icons.c`, `FELUCCA_CDC`'s
@@ -66,7 +67,7 @@ in `tools/build.py`: the host tests build the console in):
 | `FELUCCA_OTA` | 1 | update entry (needs `FELUCCA_FLASH`) |
 | `FELUCCA_CDC` | 0 | USB serial console and MENU > SYSTEM > USB SERIAL (`--console`; `1` keeps the cast too, if it fits) |
 | `FELUCCA_CDC_DEFAULT` | 1 | `0`: the console is built in but left out of USB from boot (as MENU > USB SERIAL OFF) |
-| `FELUCCA_CAST` | 1 | the FM-1's cast, the Skiff Editor's Screen tab (`--console`: 0) |
+| `FELUCCA_CAST` | 1 | the FM-1's cast, the editor's Screen tab (`--console`: 0) |
 | `FELUCCA_UAC` | 1 | USB audio input (the master output, stereo, 44.1 or 48 kHz) |
 | `FELUCCA_UAC_48K` | 1 | `0`: the USB audio input at 44.1 kHz only, as up to 1.0.5.2 (`firmware/src/usb.c`) |
 | `FELUCCA_UART` | 1 | TRS MIDI IN |
@@ -96,9 +97,9 @@ python3 -m http.server -d build 8790        # open http://localhost:8790/emu/ (t
 `web/emu/felucca_web.c` builds the firmware's sources as the host tests do, against a simulated FM-1, and
 Emscripten compiles it to WebAssembly (`build/emu/felucca.wasm`, with `index.html`, `worklet.js` and the font in `fonts/`). The page
 keeps the flash's storage sectors (projects, user presets, settings) in the browser. Not emulated: USB (audio,
-MIDI out, the editor, updates), TRS MIDI and the user sample slots. The site has it at
-<https://illuminus5.github.io/skiff/try/> (`web/make_site.py` copies `build/emu` there: build it with `EMU_PREVIEW=0` after
-the release build). It is Felucca's, after X0X's: <https://hugelton.github.io/Felucca/webapp/try/> runs Felucca.
+MIDI out, the editor, updates), TRS MIDI and the user sample slots. A site `web/make_site.py` makes has it at
+`try/` (it copies `build/emu` there: build it with `EMU_PREVIEW=0` after the release build); Skiff's runs at
+<https://illuminus5.github.io/skiff/try/>. It is Felucca's, after X0X's: <https://hugelton.github.io/Felucca/webapp/try/> runs Felucca.
 
 ## Tests
 

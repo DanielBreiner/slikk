@@ -1,16 +1,18 @@
-# Skiff licensing
+# Slikk licensing
 
-Skiff is free software, licensed under the GNU General Public License, version 3 only
+Slikk is free software, licensed under the GNU General Public License, version 3 only
 (`GPL-3.0-only`, full text in `LICENSE`). That covers the code and its own assets. A few
 bundled or ported parts keep their own licences; they are listed below, and their licence
 texts are in `LICENSES/`.
 
-Skiff is a fork of Felucca 1.1.5 by Hügelton Instruments (<https://github.com/hugelton/Felucca>),
-under the same licence. Felucca's files keep their copyright notices; Skiff's changes are marked
-(Skiff) in the sources.
+Slikk is a fork of Skiff 2.7.2 by illuminus5 (<https://github.com/illuminus5/skiff>), itself a fork of
+Felucca 1.1.5 by Hügelton Instruments (<https://github.com/hugelton/Felucca>), under the same licence. Felucca's
+and Skiff's files keep their copyright notices; Skiff's changes are marked (Skiff) in the sources, Slikk's (fork)
+or (Slikk).
 
 Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments (Felucca)
 Copyright (C) 2026 illuminus5 (Skiff's changes and additions)
+Copyright (C) 2026 Daniel Breiner (Slikk's changes and additions)
 
 ## What is GPL-3.0-only
 
@@ -27,9 +29,9 @@ Three source files are ports and keep the licence of their originals:
 licence: `firmware/hal/fm1_clk320.h` and `firmware/hal/fm1_clk320_probe.h` (fm1-clk320-probe,
 MIT). The firmware built with them is GPL-3.0-only as a whole.
 
-You may use, study, change and share Skiff under the GPL. If you distribute Skiff, or
+You may use, study, change and share Slikk under the GPL. If you distribute Slikk, or
 firmware derived from it, you must also give your recipients its complete corresponding
-source under the same licence. That includes devices that ship with modified Skiff inside.
+source under the same licence. That includes devices that ship with modified Slikk inside.
 
 ## Hügelton Instruments' own work
 
