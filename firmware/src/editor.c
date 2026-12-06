@@ -599,7 +599,8 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
                                                          * (bit 2 was the SMK-37's records: never set) */
 #endif
         };
-        ed_str("FELUCCA " FELUCCA_VERSION, 24);
+        ed_str("FELUCCA SLIKK " FELUCCA_VERSION, 24);   /* ((Slikk) "FELUCCA ": hosts take a unit for complete
+                                                       * backups by it, the stock way back too) */
         ed_b(NENGINES);
         ed_b(P_COUNT > 127u ? 127u : P_COUNT);            /* ((1.3) more: INFO 49 01) */
         ed_b(G_COUNT);
