@@ -12,6 +12,8 @@ The first Slikk, from Skiff 2.7.2. Package identity `FM-1_501` (Slikk's are `FM-
   Slikk's.
 
 **The screen**
+- A splash of Slikk's own: the wordmark SLIKK in blocks, leaning forward, over the six track colours as a
+  slanted band; the version and, dimmed, "from Skiff 2.7.2" and "on Felucca 1.1.5" under it.
 - One look (SKIFF's), a pixel font, and a relayout of every band: header, cards, panel, footer; dialogs 224 px.
 - A sky blue accent only for the one thing active now (the cursor, the knob just turned, the playhead). The next
   item on the EDIT and SEL maps and in NAME is white, not blue; the header's beat pips fill with the beat without
