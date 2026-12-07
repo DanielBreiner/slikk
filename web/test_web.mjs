@@ -1805,6 +1805,18 @@ function editorTabs() {
     "editor: no colours beyond the black / white tokens in the new styles");
 }
 
+/* ------------------------------------------- (Slikk) the mark on every page --- */
+/* the installer, the editor and the emulator carry one mark and one tab icon, tools/gen_mark.py's */
+function slikkMark() {
+  const pages = ["index_pkg.html", "editor.html", "emu/index.html"].map((f) => readFileSync(join(HERE, f), "utf8"));
+  const marks = pages.map((p) => (p.match(/<svg class="mark"[^]*?<\/svg>/) || [""])[0]);
+  const icons = pages.map((p) => (p.match(/<link rel="icon" href="([^"]*)"/) || ["", ""])[1]);
+  ok(marks[0] && marks.every((m) => m === marks[0]) && /aria-label="Slikk"/.test(marks[0]) && (marks[0].match(/<path fill="#/g) || []).length === 6,
+    "pages: the installer, the editor and the emulator show one Slikk mark (the wordmark, six band pieces)");
+  ok(icons[0].startsWith("data:image/svg+xml,") && !icons[0].includes("#") && icons.every((i) => i === icons[0]),
+    "pages: one tab icon, a data: URL with no raw #");
+}
+
 /* ------------------------------------------------- editor icons (Fukiai) --- */
 function editorIcons() {
   const blk = html.slice(html.indexOf("const GLYPH = {"), html.indexOf("};", html.indexOf("const GLYPH = {")));
@@ -2131,6 +2143,7 @@ fm6TabNoBank();
 await editorFm4();
 editorTabs();
 editorIcons();
+slikkMark();
 samplesMatch();
 await packages();
 await updater();
