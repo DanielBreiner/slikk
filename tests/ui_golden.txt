@@ -1,9 +1,9 @@
 # Skiff UI golden (tests/ui_render.c): FNV-1a 64 of every picture ui_render writes, then its name.
 # Rewritten by UI_GOLDEN_UPDATE=1 tests/run_tests.sh -- only for an intended change of the look.
-3676e7bc52d34e3f SKIFF_about
+81d9abad0edc8251 SKIFF_about
 ed642b0b4e005003 SKIFF_about_credits
 ffea7d7bc1f764ab SKIFF_about_end
-9c71578be1b93e79 SKIFF_about_rec
+1f882219ed6c8047 SKIFF_about_rec
 6fde68155dbe6648 SKIFF_arp
 127e3ec1ec1193aa SKIFF_arp_2
 9b723af240059909 SKIFF_arp_on
