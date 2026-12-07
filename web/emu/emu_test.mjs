@@ -56,14 +56,16 @@ const colours = (fb) => new Set(fb).size;
 const a = await device(null);
 a.render(200);
 const splash = colours(a.screen());
-{ // the power-on LED sweep (hal/fm1_led_anim.h) under the splash: at 200 ms its head on the middle of the keyboard, the
-  // keys it passed glowing (DIM HI), the ones ahead dark, the buttons not yet; the UI's LEDs untouched until it ends
+{ // the power-on LED sweep (hal/fm1_led_anim.h; (Slikk) from the middle out) under the splash: at 200 ms its two
+  // heads half way out, one each side of the middle key (D4, key 13), the keys they passed glowing (DIM HI), the ends
+  // ahead of them dark, the buttons not yet; the UI's LEDs untouched until it ends
   const p = a.ex.web_anim_levels(), lv = p ? Array.from(new Uint8Array(a.mem.buffer, p, 41)) : [];
-  const keys = lv.slice(14), head = keys.indexOf(Math.max(...keys.map((q) => q & 127)) | 128);
-  check(`power-on LED sweep: at 200 ms the head on key ${head}, glow behind, dark ahead, buttons dark`,
-        lv.length === 41 && head >= 8 && head <= 18 && keys.slice(0, head - 6).every((q) => q === 128) &&
-        keys.slice(head + 3).every((q) => q === 0) && lv.slice(0, 14).every((q) => q === 0) &&
-        a.ex.web_lit_keys() === 0 && a.ex.web_lit_buttons() === 0);
+  const keys = lv.slice(14), lvl = keys.map((q) => q & 127);
+  const left = lvl.indexOf(Math.max(...lvl.slice(0, 13))), right = 13 + lvl.slice(13).indexOf(Math.max(...lvl.slice(13)));
+  check(`power-on LED sweep: at 200 ms the heads on keys ${left} and ${right}, glow toward the middle, dark ahead, buttons dark`,
+        lv.length === 41 && left >= 3 && left <= 9 && right >= 17 && right <= 23 && keys[13] === 128 &&
+        keys.slice(0, left - 2).every((q) => q === 0) && keys.slice(right + 3).every((q) => q === 0) &&
+        lv.slice(0, 14).every((q) => q === 0) && a.ex.web_lit_keys() === 0 && a.ex.web_lit_buttons() === 0);
 }
 a.render(800);
 check("  over by 1 s (~0.70 s)", a.ex.web_anim_levels() === 0);

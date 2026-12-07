@@ -3,11 +3,14 @@
 /* The power-on LED sweep (Felucca 1.1, Discussion #135): its picture, frame by frame. Pure (no hardware): the
  * driver (hal/fm1_input.h fm1_led_anim_start, from the TIMER5 scan) and the browser emulator (web/emu) show it.
  *
- * A soft light runs over the keys from left to right, a bright head with a fading tail, then the buttons swell up
- * and settle. In frames of the scan (11 ticks of 100 us, 1.1 ms; ~909 a second), FM1_ANIM_FRAMES in all (~0.70 s):
- *   keys      frames 0..FM1_ANIM_SWEEP (~0.56 s): the head from 1.5 half white keys left of F3 to 8 right of G5,
- *             at a steady ~75 half white keys a second (F3 to G5, 30 of them, in ~0.43 s). The keys in the order of
- *             their place on the keyboard (FM1_ANIM_X, in half white keys: a black key between its two whites);
+ * ((Slikk 0.1) Slikk's own: from the middle out, no longer Felucca's run from left to right.) Two soft lights start
+ * on the middle key (D4) and run out to both ends together, each a bright head with a fading tail behind it (toward
+ * the middle), then the buttons swell up and settle. In frames of the scan (11 ticks of 100 us, 1.1 ms; ~909 a
+ * second), FM1_ANIM_FRAMES in all (~0.70 s):
+ *   keys      frames 0..FM1_ANIM_SWEEP (~0.56 s): each head from 1.5 half white keys short of the middle to 8 past
+ *             its end of the keyboard, at a steady ~45 half white keys a second (the middle to F3 or G5, 15 of them,
+ *             in ~0.33 s). A key by its distance from the middle (FM1_ANIM_X: its place, in half white keys, a black
+ *             key between its two whites; FM1_ANIM_MID the middle's);
  *   buttons   frames FM1_ANIM_BTN0..FM1_ANIM_FRAMES (~0.39 .. 0.70 s): together, from dark up to a quarter of lit
  *             (FM1_ANIM_BTN_PK, ~0.55 s) and down to the glow, a level the eye sees fall evenly (an exponential).
  * A key's brightness is 2^-e of lit, e = 0.75 per half white key behind the head (the tail: ~59 % of lit one key
@@ -22,8 +25,9 @@
 
 #define FM1_ANIM_FRAMES 640u      /* the whole sweep, frames (~0.70 s) */
 #define FM1_ANIM_SWEEP 512u       /* the head's run (a power of 2) */
-#define FM1_ANIM_H0 (-24)         /* the head at frame 0 and from FM1_ANIM_SWEEP: 1/16 half white key from F3 */
-#define FM1_ANIM_H1 608
+#define FM1_ANIM_H0 (-24)         /* a head at frame 0, in 1/16 half white key out from the middle (from FM1_ANIM_SWEEP: H1) */
+#define FM1_ANIM_H1 368           /* (Slikk) 15 half white keys out, + 8 past the end */
+#define FM1_ANIM_MID 15u          /* (Slikk) the middle key's place (D4, the 14th key): the heads start here */
 #define FM1_ANIM_BTN0 352u        /* the buttons: up from here, the peak, down until FM1_ANIM_FRAMES */
 #define FM1_ANIM_BTN_PK 496u
 #define FM1_ANIM_FULL 64u         /* a level: lit frames /64 */
@@ -66,8 +70,9 @@ static uint32_t fm1_anim_level(uint32_t f, uint32_t id, uint32_t glow)
     }
     if (id >= FM1_ANIM_NBTN + FM1_ANIM_NKEY)
         return 0;
+    d = 16 * ((int32_t)FM1_ANIM_X[id - FM1_ANIM_NBTN] - (int32_t)FM1_ANIM_MID);   /* (Slikk) out from the middle */
     d = FM1_ANIM_H0 + (int32_t)((uint32_t)(FM1_ANIM_H1 - FM1_ANIM_H0) * (f < FM1_ANIM_SWEEP ? f : FM1_ANIM_SWEEP) /
-                                FM1_ANIM_SWEEP) - 16 * (int32_t)FM1_ANIM_X[id - FM1_ANIM_NBTN];   /* behind the head */
+                                FM1_ANIM_SWEEP) - (d < 0 ? -d : d);   /* behind its head */
     e = d >= 0 ? (d * 3) >> 2 : (-d * 5) >> 1;    /* (no division: shifts) */
     return fm1_anim_q(fm1_anim_bright(e), glow && d > 0);
 }

@@ -230,14 +230,18 @@ static int32_t en_run(uint32_t until)
  *   - every LED, every frame, as its level asks (an own first order sigma-delta, lit frames /64; the glow under them
  *     or alone): exactly; over any 32 frames its lit frames within 1 of the level's sum; a dark run between lit frames
  *     at a level of 4 /64 or more <= 16 frames (~18 ms);
- *   - the picture: one peak at a time on the keys, falling away from it on both sides (a bright head, a fading tail),
- *     the head full and reaching every key left to right in place order (white and black interleaved), a tail of 4..6
- *     keys over the glow; the buttons dark until the keys are nearly done, then up to a quarter of lit and down;
+ *   - the picture ((Slikk) from the middle out): the keys alike on both sides of the middle key (D4: as far out, as
+ *     bright), on each side one peak falling away from it both ways (a bright head, a fading tail toward the middle),
+ *     the heads full and reaching every key by its distance from the middle (white and black interleaved), a tail of
+ *     4..6 keys over the glow; the buttons dark until the keys are nearly done, then up to a quarter of lit and down;
  *   - the end: nothing lit, the glow on every LED (DIM) or none (OFF), breath / mid clear: the idle glow as the UI
  *     shows it; then the tick as before (the same line writes as with no sweep ever started).
  * Prints the sweep: a row every 32 frames, the 27 keys left to right and the buttons' level. */
 static void anim_test(void)
 {
+    enum { MID = 13 };                         /* (Slikk) the middle key, D4: FM1_ANIM_X == FM1_ANIM_MID */
+#define O0(side, i) ((side) ? MID + (i) : MID - (i))
+#define DIST(k) (FM1_ANIM_X[k] > FM1_ANIM_MID ? FM1_ANIM_X[k] - FM1_ANIM_MID : FM1_ANIM_MID - FM1_ANIM_X[k])
     enum { NF = FM1_ANIM_FRAMES + 48u };
     static uint8_t on[NF][FM1_NKEY], gl[NF][FM1_NKEY], lvq[NF][FM1_NKEY];
     static int32_t fa[NF];
@@ -346,10 +350,10 @@ static void anim_test(void)
         check("  every LED every frame as its level asks: lit frames (sigma-delta), the glow under / alone", !bad);
         check("  32 frames: lit frames within 1 of the level; at 4 /64 and up a dark run <= 16 frames", !badsd && !badrun);
         {   /* the picture (DIM / OFF alike): over the sweep's frames, the keys' levels by place */
-            uint32_t peak_fr[FM1_ANIM_NKEY] = {0}, peak[FM1_ANIM_NKEY] = {0}, k, badpic = 0, tmin = 99, tmax = 0, bmax = 0, bbad = 0;
+            uint32_t peak_fr[FM1_ANIM_NKEY] = {0}, peak[FM1_ANIM_NKEY] = {0}, k, j, badpic = 0, tmin = 99, tmax = 0, bmax = 0, bbad = 0;
             for (fr = 1; fr < NF; fr++) {
                 int32_t f = fa[fr];
-                uint32_t lv[FM1_ANIM_NKEY], top = 0, j, tail = 0;
+                uint32_t lv[FM1_ANIM_NKEY], side;
                 if (f < 0 || f >= (int32_t)FM1_ANIM_FRAMES)
                     continue;
                 for (k = 0; k < FM1_ANIM_NKEY; k++) {
@@ -358,18 +362,28 @@ static void anim_test(void)
                         peak[k] = lv[k];
                         peak_fr[k] = (uint32_t)f;
                     }
-                    if (lv[k] > lv[top])
-                        top = k;
                 }
-                for (j = top; j > 0; j--)              /* falling away from the head on both sides */
-                    badpic += lv[j - 1u] > lv[j];
-                for (j = top; j + 1u < FM1_ANIM_NKEY; j++)
-                    badpic += lv[j + 1u] > lv[j];
-                for (j = top; j > 0 && lv[j - 1u]; j--)
-                    tail++;                            /* keys over the glow behind the head */
-                if (lv[top] >= 48u && top >= 6u && top + 3u < FM1_ANIM_NKEY) {   /* (the head well on the keyboard) */
-                    tmin = tail < tmin ? tail : tmin;
-                    tmax = tail > tmax ? tail : tmax;
+                for (k = 0; k < MID; k++)              /* alike on both sides: the keys as far out as each other */
+                    for (j = MID + 1u; j < FM1_ANIM_NKEY; j++)
+                        if (FM1_ANIM_MID - FM1_ANIM_X[k] == FM1_ANIM_X[j] - FM1_ANIM_MID)
+                            badpic += lv[k] != lv[j];
+                for (side = 0; side < 2u; side++) {    /* each side, the middle key to its end (o: out from the middle) */
+                    uint32_t top = 0, tail = 0, n = side ? FM1_ANIM_NKEY - MID : MID + 1u;
+#define O(i) (side ? MID + (i) : MID - (i))
+                    for (j = 1; j < n; j++)
+                        if (lv[O(j)] > lv[O(top)])
+                            top = j;
+                    for (j = top; j > 0; j--)          /* falling away from the head both ways */
+                        badpic += lv[O(j - 1u)] > lv[O(j)];
+                    for (j = top; j + 1u < n; j++)
+                        badpic += lv[O(j + 1u)] > lv[O(j)];
+                    for (j = top; j > 0 && lv[O(j - 1u)]; j--)
+                        tail++;                        /* keys over the glow behind the head (toward the middle) */
+#undef O
+                    if (lv[O0(side, top)] >= 48u && top >= 7u && top + 3u < n) {   /* (the head well out) */
+                        tmin = tail < tmin ? tail : tmin;
+                        tmax = tail > tmax ? tail : tmax;
+                    }
                 }
                 {
                     uint32_t b = fm1_anim_level((uint32_t)f, 0, g != 1u) & 0x7Fu;
@@ -384,11 +398,12 @@ static void anim_test(void)
                     bmax = b > bmax ? b : bmax;
                 }
             }
-            for (k = 0; k < FM1_ANIM_NKEY; k++) {
-                badpic += peak[k] != FM1_ANIM_FULL;
-                badpic += k && (peak_fr[k] <= peak_fr[k - 1u] || FM1_ANIM_X[k] <= FM1_ANIM_X[k - 1u]);
+            for (k = 0; k < FM1_ANIM_NKEY; k++) {   /* a key's peak: full, later the farther out it is */
+                badpic += peak[k] != FM1_ANIM_FULL || (k && FM1_ANIM_X[k] <= FM1_ANIM_X[k - 1u]);
+                for (j = 0; j < FM1_ANIM_NKEY; j++)
+                    badpic += DIST(j) > DIST(k) && peak_fr[j] <= peak_fr[k];
             }
-            snprintf(what, sizeof what, "  the picture: one head, full, left to right in place order; a tail of %u..%u keys",
+            snprintf(what, sizeof what, "  the picture: from the middle key out, alike both sides; heads full, by distance; a tail of %u..%u keys",
                      (unsigned)tmin, (unsigned)tmax);
             check(what, !badpic && tmin >= 4u && tmax <= 6u);
             snprintf(what, sizeof what, "  the buttons: dark until frame %u, up to %u /64, down to the end",
