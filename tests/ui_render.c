@@ -2055,7 +2055,7 @@ static void draw(int s)
         draw_splash();
         in_splash = 0;
         {   /* (Slikk 0.1) the wordmark and the band: their ink centred across (1 px over to the right at most), the
-             * wordmark all TEXT, each of the band's six parallelograms its track's colour, in order */
+             * wordmark upright and all TEXT, each of the band's six parallelograms its track's colour, in order */
             uint16_t bg = host_screen[0];
             int32_t x, y, l = 240, r = -1, bad = 0, k;
             for (y = SPL_Y; y < SPL_BAND_Y + 10; y++)
@@ -2067,7 +2067,9 @@ static void draw(int s)
                     if (y < SPL_Y + 5 * SPL_U && p != T_TEXT) bad = 1;
                 }
             for (k = 0; k < (int32_t)NTRK; k++)     /* each one's middle row, its middle */
-                bad |= swap16(host_screen[(uint32_t)(SPL_BAND_Y + 5) * 240u + (uint32_t)(l + 1 + k * 30 + 4 + 13)]) != T_TRK(k);
+                bad |= swap16(host_screen[(uint32_t)(SPL_BAND_Y + 5) * 240u + (uint32_t)(l + k * 29 + 4 + 13)]) != T_TRK(k);
+            bad |= swap16(host_screen[(uint32_t)SPL_Y * 240u + (uint32_t)l]) != T_TEXT   /* S's left edge, top and bottom */
+                || swap16(host_screen[(uint32_t)(SPL_Y + 4 * SPL_U) * 240u + (uint32_t)l]) != T_TEXT;
             if (bad || (239 - r) - l < 0 || (239 - r) - l > 1) {
                 if (rep) fprintf(rep, "FIND %-26s the splash's wordmark or band off (colours %s, ink %d..%d)\n",
                                  cur_name, bad ? "off" : "ok", (int)l, (int)r);

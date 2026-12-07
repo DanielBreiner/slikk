@@ -1120,31 +1120,44 @@ static void draw_columns(void)
 }
 
 
-/* The power-on splash (main.c fm1_main, web/emu felucca_web.c; (Slikk 0.1) its own: no longer Skiff's square): on
- * the background, the wordmark SLIKK in blocks (SPL_U px, five rows, each row SPL_SLANT px right of the one below:
- * leaning forward), under it the tracks' six colours as a slanted band (a parallelogram each, the same lean), then
- * the version and, dimmed, what Slikk comes from. In SKIFF's palette (settings_init before it) */
+/* (Slikk 0.1) Slikk's mark, on the splash and ABOUT: the wordmark SLIKK in blocks of u px (20 across, 5 down: S 4,
+ * L 3, I 1, K 4, K 4, a block between), and gap px under it the tracks' six colours as a slanted band, bh rows, its
+ * pieces leaning forward a px a row, the band as wide as the wordmark. fill draws a rectangle: on the screen
+ * (lcd_rect) or on a canvas (cv_rect) */
+typedef void (*mark_fill_t)(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c);
+static const uint32_t MARK_WORD[5] = {0x94a2fu, 0x52a21u, 0x31a2fu, 0x52a28u, 0x94aefu};   /* a row each, bit c column c */
+#define MARK_W(u) (20 * (u))                        /* the mark's width */
+#define MARK_H(u, gap, bh) (5 * (u) + (gap) + (bh)) /* its height */
+static void lcd_rect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c)
+{
+    lcd_fill((uint32_t)x, (uint32_t)y, (uint32_t)w, (uint32_t)h, c);
+}
+static void slikk_mark(mark_fill_t fill, int32_t x, int32_t y, int32_t u, int32_t gap, int32_t bh, uint16_t ink)
+{
+    int32_t g = u / 3 > 1 ? u / 3 : 1;              /* between the band's pieces */
+    int32_t pw = (MARK_W(u) - (bh - 1) - 5 * g) / 6;   /* a piece's width (its lean outside it) */
+    int32_t bx = x + (MARK_W(u) - (bh - 1) - 5 * g - 6 * pw) / 2, r, c, k;   /* (what is left over: half each side) */
+    for (r = 0; r < 5; r++)
+        for (c = 0; c < 20; c++)
+            if (MARK_WORD[r] >> c & 1u)
+                fill(x + c * u, y + r * u, u, u, ink);
+    for (k = 0; k < (int32_t)NTRK; k++)
+        for (r = 0; r < bh; r++)
+            fill(bx + k * (pw + g) + (bh - 1 - r), y + 5 * u + gap + r, pw, 1, T_TRK(k));
+}
+
+/* The power-on splash (main.c fm1_main, web/emu felucca_web.c; (Slikk 0.1) its own, no longer Skiff's square): on
+ * the background, Slikk's mark (SPL_U px blocks, a 10-row band 14 px under), then the version and, dimmed, what
+ * Slikk comes from. In SKIFF's palette (settings_init before it) */
 #define SPL_U 9                                     /* a block of the wordmark */
-#define SPL_SLANT 2                                 /* the lean: px per row (of the wordmark, and per SPL_U of the band) */
 #define SPL_Y 60                                    /* the wordmark's top */
 #define SPL_BAND_Y (SPL_Y + 5 * SPL_U + 14)         /* the band's top: 10 rows */
 #define SPL_TXT_Y 148                               /* the text's canvas: from here to the bottom */
-/* SLIKK, 20 blocks across (S 4, L 3, I 1, K 4, K 4, a block between): a row each, bit c the block in column c */
-static const uint32_t SPL_WORD[5] = {0x94a2fu, 0x52a21u, 0x31a2fu, 0x52a28u, 0x94aefu};
 static const char *const SPLASH_LINES[] = {FELUCCA_VERSION, "from Skiff 2.7.2", "on Felucca 1.1.5"};
 static void draw_splash(void)
 {
-    const int32_t x0 = (240 - 20 * SPL_U - 4 * SPL_SLANT) / 2;    /* the wordmark's lean included: centred */
-    uint32_t r, c, k;
     lcd_fill(0, 0, 240, 240, T_BG);
-    for (r = 0; r < 5u; r++)
-        for (c = 0; c < 20u; c++)
-            if (SPL_WORD[r] >> c & 1u)
-                lcd_fill((uint32_t)(x0 + (int32_t)(c * SPL_U + (4u - r) * SPL_SLANT)), SPL_Y + r * SPL_U, SPL_U, SPL_U,
-                         T_TEXT);
-    for (k = 0; k < NTRK; k++)                      /* the band: 27 px each, 3 apart, under the wordmark's width */
-        for (r = 0; r < 10u; r++)
-            lcd_fill((uint32_t)(x0 + 1 + (int32_t)(k * 30u + (9u - r))), SPL_BAND_Y + r, 27, 1, T_TRK(k));
+    slikk_mark(lcd_rect, (240 - MARK_W(SPL_U)) / 2, SPL_Y, SPL_U, SPL_BAND_Y - SPL_Y - 5 * SPL_U, 10, T_TEXT);
     cv_begin(240, 240 - SPL_TXT_Y, T_BG);
     GFX_HOOK_ALIGN(0, 0, 240, 0, AL_H | AL_N(3), "splash lines centred");
     cv_text_in(0, 0, 240, &AF_M, SPLASH_LINES[0], T_TEXT, T_BG);
