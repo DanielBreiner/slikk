@@ -1121,11 +1121,12 @@ static void draw_columns(void)
 
 
 /* (Slikk 0.1) Slikk's mark, on the splash and ABOUT: the wordmark SLIKK in blocks of u px (20 across, 5 down: S 4,
- * L 3, I 1, K 4, K 4, a block between), and gap px under it the tracks' six colours as a slanted band, bh rows, its
- * pieces leaning forward a px a row, the band as wide as the wordmark. fill draws a rectangle: on the screen
- * (lcd_rect) or on a canvas (cv_rect) */
+ * its two outer corners left out so that its bends meet corner to corner as the K's arms do; L 3, I 1, K 4, K 4; a
+ * block between), and gap px under it the tracks' six colours as a slanted band, bh rows, its pieces leaning forward
+ * a px a row, the band as wide as the wordmark. fill draws a rectangle: on the screen (lcd_rect) or on a canvas
+ * (cv_rect) */
 typedef void (*mark_fill_t)(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c);
-static const uint32_t MARK_WORD[5] = {0x94a2fu, 0x52a21u, 0x31a2fu, 0x52a28u, 0x94aefu};   /* a row each, bit c column c */
+static const uint32_t MARK_WORD[5] = {0x94a2eu, 0x52a21u, 0x31a2fu, 0x52a28u, 0x94ae7u};   /* a row each, bit c column c */
 #define MARK_W(u) (20 * (u))                        /* the mark's width */
 #define MARK_H(u, gap, bh) (5 * (u) + (gap) + (bh)) /* its height */
 static void lcd_rect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c)

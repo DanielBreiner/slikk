@@ -2068,8 +2068,14 @@ static void draw(int s)
                 }
             for (k = 0; k < (int32_t)NTRK; k++)     /* each one's middle row, its middle */
                 bad |= swap16(host_screen[(uint32_t)(SPL_BAND_Y + 5) * 240u + (uint32_t)(l + k * 29 + 4 + 13)]) != T_TRK(k);
-            bad |= swap16(host_screen[(uint32_t)SPL_Y * 240u + (uint32_t)l]) != T_TEXT   /* S's left edge, top and bottom */
-                || swap16(host_screen[(uint32_t)(SPL_Y + 4 * SPL_U) * 240u + (uint32_t)l]) != T_TEXT;
+            /* the S upright: its left edge ink, its top-left and bottom-right corners out (blocks touching corner
+             * to corner, as the K's arms), the blocks beside those corners in */
+            bad |= swap16(host_screen[(uint32_t)(SPL_Y + SPL_U) * 240u + (uint32_t)l]) != T_TEXT
+                || swap16(host_screen[(uint32_t)(SPL_Y + 4 * SPL_U) * 240u + (uint32_t)l]) != T_TEXT
+                || swap16(host_screen[(uint32_t)SPL_Y * 240u + (uint32_t)l]) == T_TEXT
+                || swap16(host_screen[(uint32_t)SPL_Y * 240u + (uint32_t)(l + SPL_U)]) != T_TEXT
+                || swap16(host_screen[(uint32_t)(SPL_Y + 4 * SPL_U) * 240u + (uint32_t)(l + 3 * SPL_U)]) == T_TEXT
+                || swap16(host_screen[(uint32_t)(SPL_Y + 3 * SPL_U) * 240u + (uint32_t)(l + 3 * SPL_U)]) != T_TEXT;
             if (bad || (239 - r) - l < 0 || (239 - r) - l > 1) {
                 if (rep) fprintf(rep, "FIND %-26s the splash's wordmark or band off (colours %s, ink %d..%d)\n",
                                  cur_name, bad ? "off" : "ok", (int)l, (int)r);

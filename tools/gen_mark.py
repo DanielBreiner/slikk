@@ -11,7 +11,7 @@ the wordmark SLIKK in blocks (20 across, 5 down) and the tracks' six colours as 
 import sys
 from urllib.parse import quote
 
-WORD = [0x94a2f, 0x52a21, 0x31a2f, 0x52a28, 0x94aef]                # ui_draw.c MARK_WORD: a row each, bit c column c
+WORD = [0x94a2e, 0x52a21, 0x31a2f, 0x52a28, 0x94ae7]                # ui_draw.c MARK_WORD: a row each, bit c column c
 TRK = ["#ff5a36", "#22c3b4", "#ffbf00", "#9580ff", "#ff6fae", "#a3e635"]   # the tracks' colours (web/editor.html --t1..)
 
 
