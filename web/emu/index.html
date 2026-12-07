@@ -98,14 +98,14 @@ footer small { font-size: 11px; opacity: .8; }
   <small class="version">@VERSION@@PREVIEW@</small><br>
   Slikk, from Skiff by illuminus5, built on Felucca by Leo Kuroshita, Hügelton Instruments · <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a> · browser build after charlesvestal's <a href="https://github.com/charlesvestal/fm1-x0x">X0X</a> · DotGothic16 font, <a href="fonts/OFL.txt">SIL OFL 1.1</a><br>
   Saves stay in this browser. Not here: USB (the editor, MIDI out, audio), the TRS MIDI jack.<br>
-  <nav><a href="../webapp/installer/">Install</a><a href="../webapp/editor/">Editor</a><a href="../learn/">Learn</a><a href="https://github.com/DanielBreiner/slikk">Source</a></nav>
+  <nav><a href="../webapp/installer/">Install</a><a href="../webapp/editor/">Editor</a><a href="https://github.com/DanielBreiner/slikk">Source</a></nav>
   <small>M-VAVE and FM-1 are trademarks of their respective owners. Slikk is not affiliated with or endorsed by them.</small>
 </footer>
 </main>
 
 <script src="../panel.js"></script>
 <script type="module">
-// the panel's controls and its drawing: ../panel.js (window.PANEL, shared with the Learn page)
+// the panel's controls and its drawing: ../panel.js (window.PANEL)
 const { B, EN, PLAY_GREEN, WHITE, ROW1, ROW2, KNOBS } = window.PANEL;
 // (fork) ?sample=NAME: a sample song (samples/NAME.json, web/emu/samples.c), kept apart from your own flash: its own
 // storage, which starts from the file and keeps your edits until "start it over"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-// The FM-1's panel drawn in SVG, shared by the browser emulator (web/emu), the Learn page (web/learn) and (2.7) the
+// The FM-1's panel drawn in SVG, shared by the browser emulator (web/emu) and (2.7) the
 // editor's Screen tab: drawings of the same controls, WIDE after the unit's own layout, TALL for a phone held upright,
 // SIDE (the Screen tab's) with the screen large and the controls beside it. A classic script (it loads
 // from file:// too), as window.PANEL. Colours come from the page's CSS: --body --tray --part --edge --label, and the

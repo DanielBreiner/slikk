@@ -34,6 +34,6 @@ mkdir -p build/emu/samples
 cc -O2 -ffp-contract=off -w "-DFELUCCA_VERSION=\"$VERSION\"" -Ibuild/gen -Ifirmware/src -o build/emu/samples-gen \
     web/emu/samples.c -lm
 for s in average edge; do build/emu/samples-gen $s build/emu/samples/$s.json; done
-cp web/panel.js build/                       # (the panel's drawing, shared with the Learn page: ../panel.js)
+cp web/panel.js build/                       # (the panel's drawing: ../panel.js)
 cp web/emu/fonts/DotGothic16-subset.woff web/emu/fonts/OFL.txt build/emu/fonts/
 echo "emu: build/emu ($(wc -c < build/emu/felucca.wasm | tr -d ' ') B wasm, $VERSION)"

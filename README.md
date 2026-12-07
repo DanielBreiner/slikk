@@ -5,8 +5,7 @@ illuminus5, which is built on [Felucca](https://github.com/hugelton/Felucca) 1.1
 
 Slikk keeps everything Skiff does (fourteen engines, the 64-step sequencer, patterns, songs, PERFORM, the web
 editor) and goes its own way from there: SONG as a timeline you edit in bars, a calmer screen, and a save format of
-its own. **Skiff's manual describes the rest:** [SKIFF_README.md](SKIFF_README.md) and
-[Learn Skiff](https://illuminus5.github.io/skiff/learn/).
+its own. **Skiff's manual describes the rest:** [SKIFF_README.md](SKIFF_README.md).
 
 Version **0.1.0**. What is new against Skiff 2.7.2: [CHANGELOG.md](CHANGELOG.md).
 
