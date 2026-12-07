@@ -280,7 +280,7 @@ f98b4d5ee40d25d9 SKIFF_song_tl_ins_blk
 8da5bb0f07b5c03e SKIFF_song_tl_rest
 200b338ffa0252f1 SKIFF_song_tl_whole
 9a0cbcd0ba1e1310 SKIFF_song_tl_zoom4
-bbc394aa7867174b SKIFF_splash
+df1db89596d28784 SKIFF_splash
 186d019acd170d1b SKIFF_state_clock
 34f6a371618f3e6a SKIFF_state_nosample
 1e78e7326145cfeb SKIFF_state_ram

@@ -2049,33 +2049,28 @@ static void draw(int s)
     }
     if (s == S_SPLASH) {                          /* the power-on splash (main.c, before the UI): its lines, the version
                                                    * shown FELUCCA_VERSION (run_tests.sh: src/felucca.c's) */
-        static const char WANT[] = "Slikk|" FELUCCA_VERSION "|from Skiff 2.7.2|on Felucca 1.1.5";
+        static const char WANT[] = FELUCCA_VERSION "|from Skiff 2.7.2|on Felucca 1.1.5";
         splash_seen[0] = 0;
         in_splash = 1;
         draw_splash();
         in_splash = 0;
-        {   /* the square whole on the screen (176 x 176 at 32,32, more than the canvas): its edges and square corners
-             * RAISE, BG just outside; its text's ink 16 px in from the left and the top (the bottom: AL_B, the hook) */
-            const int32_t q0 = 32, q1 = 32 + 176 - 1;
-            uint16_t bg = host_screen[0], ra = host_screen[(uint32_t)(q0 + 1) * 240u + (uint32_t)q0 + 1];
-            int32_t i, x, y, ix = 999, iy = 999, bad = ra == bg;
-            for (i = q0 - 1; i <= q1 + 1; i++) {
-                int32_t in = i >= q0 && i <= q1;
-                bad |= host_screen[(uint32_t)(q0 - 1) * 240u + (uint32_t)i] != bg || host_screen[(uint32_t)(q1 + 1) * 240u + (uint32_t)i] != bg
-                    || host_screen[(uint32_t)i * 240u + (uint32_t)(q0 - 1)] != bg || host_screen[(uint32_t)i * 240u + (uint32_t)(q1 + 1)] != bg;
-                if (in)
-                    bad |= host_screen[(uint32_t)q0 * 240u + (uint32_t)i] != ra || host_screen[(uint32_t)q1 * 240u + (uint32_t)i] != ra
-                        || host_screen[(uint32_t)i * 240u + (uint32_t)q0] != ra || host_screen[(uint32_t)i * 240u + (uint32_t)q1] != ra;
-            }
-            for (y = q0; y <= q1; y++)
-                for (x = q0; x <= q1; x++)
-                    if (host_screen[(uint32_t)y * 240u + (uint32_t)x] != ra) {
-                        if (x - q0 < ix) ix = x - q0;
-                        if (y - q0 < iy) iy = y - q0;
-                    }
-            if (bad || ix != 16 || iy != 16) {
-                if (rep) fprintf(rep, "FIND %-26s the splash square not whole (edges %s) or its text not 16 px in (left %d, top %d)\n",
-                                 cur_name, bad ? "off" : "ok", (int)ix, (int)iy);
+        {   /* (Slikk 0.1) the wordmark and the band: their ink centred across (1 px over to the right at most), the
+             * wordmark all TEXT, each of the band's six parallelograms its track's colour, in order */
+            uint16_t bg = host_screen[0];
+            int32_t x, y, l = 240, r = -1, bad = 0, k;
+            for (y = SPL_Y; y < SPL_BAND_Y + 10; y++)
+                for (x = 0; x < 240; x++) {
+                    uint16_t p = swap16(host_screen[(uint32_t)y * 240u + (uint32_t)x]);
+                    if (p == swap16(bg)) continue;
+                    if (x < l) l = x;
+                    if (x > r) r = x;
+                    if (y < SPL_Y + 5 * SPL_U && p != T_TEXT) bad = 1;
+                }
+            for (k = 0; k < (int32_t)NTRK; k++)     /* each one's middle row, its middle */
+                bad |= swap16(host_screen[(uint32_t)(SPL_BAND_Y + 5) * 240u + (uint32_t)(l + 1 + k * 30 + 4 + 13)]) != T_TRK(k);
+            if (bad || (239 - r) - l < 0 || (239 - r) - l > 1) {
+                if (rep) fprintf(rep, "FIND %-26s the splash's wordmark or band off (colours %s, ink %d..%d)\n",
+                                 cur_name, bad ? "off" : "ok", (int)l, (int)r);
                 nfind++;
             }
         }

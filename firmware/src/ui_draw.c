@@ -1120,46 +1120,37 @@ static void draw_columns(void)
 }
 
 
-/* The power-on splash (main.c fm1_main, web/emu felucca_web.c; 1.1.5): a RAISE square centred on the screen, square
- * corners (in every style; LINE too: RAISE from the palette's SURF), in it in AF_M, the ink SPL_PAD in from the left:
- * at the top the name and the version, the first line's capitals' top SPL_PAD down; at the bottom the maker and
- * "with community", the last line's capitals' bottom (its baseline) SPL_PAD up from the square's bottom. Both
- * margins are measured to the capitals (the descender of "community" hangs into the bottom one, as off a baseline).
- * The square (176 x 176) is more than the canvas (CV_MAX, 240 x 124): it is filled straight on the screen and its
- * two text bands drawn on it as canvases, the top one from the square's top edge, the bottom one to its bottom edge.
- * In SKIFF's palette (settings_init before it) */
-#define SPL_SQ 176                                  /* the square (even: centred exactly) */
-#define SPL_X0 ((240u - SPL_SQ) / 2u)               /* its top-left on the screen (x and y) */
-#define SPL_PAD 16                                  /* the text's inset: left (its ink), top and bottom (the capitals) */
-#define SPL_PITCH 20                                /* line to line */
-static const char *const SPLASH_LINES[] = {"Slikk", FELUCCA_VERSION, "from Skiff 2.7.2", "on Felucca 1.1.5"};
-/* a band of two lines, h tall, at y on the screen: the first line's top at ly; the two lines' capitals declared
- * against al0..al1 (mode: AL_V the band centred there, AL_B the last baseline on al1) */
-static void splash_band(uint32_t y, uint32_t h, int32_t ly, const char *const *l, uint32_t mode, int32_t al0,
-                        int32_t al1, const char *tag)
-{
-    cv_begin(SPL_SQ, h, T_RAISE);
-    GFX_HOOK_ALIGN(0, al0, 0, al1, mode | AL_N(2), tag);
-    cv_text_on(SPL_PAD, ly, &AF_M, l[0], T_TEXT, T_RAISE);
-    cv_text_on(SPL_PAD, ly + SPL_PITCH, &AF_M, l[1], T_TEXT, T_RAISE);
-    cv_blit(SPL_X0, y);
-}
+/* The power-on splash (main.c fm1_main, web/emu felucca_web.c; (Slikk 0.1) its own: no longer Skiff's square): on
+ * the background, the wordmark SLIKK in blocks (SPL_U px, five rows, each row SPL_SLANT px right of the one below:
+ * leaning forward), under it the tracks' six colours as a slanted band (a parallelogram each, the same lean), then
+ * the version and, dimmed, what Slikk comes from. In SKIFF's palette (settings_init before it) */
+#define SPL_U 9                                     /* a block of the wordmark */
+#define SPL_SLANT 2                                 /* the lean: px per row (of the wordmark, and per SPL_U of the band) */
+#define SPL_Y 60                                    /* the wordmark's top */
+#define SPL_BAND_Y (SPL_Y + 5 * SPL_U + 14)         /* the band's top: 10 rows */
+#define SPL_TXT_Y 148                               /* the text's canvas: from here to the bottom */
+/* SLIKK, 20 blocks across (S 4, L 3, I 1, K 4, K 4, a block between): a row each, bit c the block in column c */
+static const uint32_t SPL_WORD[5] = {0x94a2fu, 0x52a21u, 0x31a2fu, 0x52a28u, 0x94aefu};
+static const char *const SPLASH_LINES[] = {FELUCCA_VERSION, "from Skiff 2.7.2", "on Felucca 1.1.5"};
 static void draw_splash(void)
 {
-    int32_t h = SPL_PAD - AF_M_CAP_Y + SPL_PITCH + AF_M.h;     /* a band: its two lines, the descenders in */
-    int32_t lb = h - SPL_PAD - AF_M_CAP_H - AF_M_CAP_Y;         /* the bottom band's last line: its top */
+    const int32_t x0 = (240 - 20 * SPL_U - 4 * SPL_SLANT) / 2;    /* the wordmark's lean included: centred */
+    uint32_t r, c, k;
     lcd_fill(0, 0, 240, 240, T_BG);
-    lcd_fill(SPL_X0, SPL_X0, SPL_SQ, SPL_SQ, T_RAISE);
-    splash_band(SPL_X0, (uint32_t)h, SPL_PAD - AF_M_CAP_Y, SPLASH_LINES, AL_V, SPL_PAD,
-                SPL_PAD + SPL_PITCH + AF_M_CAP_H, "splash name + version SPL_PAD from the top");
-    splash_band(SPL_X0 + SPL_SQ - (uint32_t)h, (uint32_t)h, lb - SPL_PITCH, SPLASH_LINES + 2, AL_B, 0, h - SPL_PAD,
-                "splash maker's baseline SPL_PAD from the bottom");
-    {   /* the tracks' colours, a block each, between the bands (centred: 18 px in from each side; (phase 6)
-         * six: 20 px, 24 apart, design/mock_p6.py splash) */
-        uint32_t k;
-        for (k = 0; k < NTRK; k++)
-            lcd_fill(SPL_X0 + 18u + k * 24u, 108, 20, 20, T_TRK(k));
-    }
+    for (r = 0; r < 5u; r++)
+        for (c = 0; c < 20u; c++)
+            if (SPL_WORD[r] >> c & 1u)
+                lcd_fill((uint32_t)(x0 + (int32_t)(c * SPL_U + (4u - r) * SPL_SLANT)), SPL_Y + r * SPL_U, SPL_U, SPL_U,
+                         T_TEXT);
+    for (k = 0; k < NTRK; k++)                      /* the band: 27 px each, 3 apart, under the wordmark's width */
+        for (r = 0; r < 10u; r++)
+            lcd_fill((uint32_t)(x0 + 1 + (int32_t)(k * 30u + (9u - r))), SPL_BAND_Y + r, 27, 1, T_TRK(k));
+    cv_begin(240, 240 - SPL_TXT_Y, T_BG);
+    GFX_HOOK_ALIGN(0, 0, 240, 0, AL_H | AL_N(3), "splash lines centred");
+    cv_text_in(0, 0, 240, &AF_M, SPLASH_LINES[0], T_TEXT, T_BG);
+    cv_text_in(0, 40, 240, &AF_M, SPLASH_LINES[1], T_DIM, T_BG);
+    cv_text_in(0, 60, 240, &AF_M, SPLASH_LINES[2], T_DIM, T_BG);
+    cv_blit(0, SPL_TXT_Y);
     lcd_sync();
 }
 
