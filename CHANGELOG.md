@@ -12,8 +12,10 @@ The first Slikk, from Skiff 2.7.2. Package identity `FM-1_501` (Slikk's are `FM-
   Slikk's.
 
 **The screen**
-- A splash of Slikk's own: the wordmark SLIKK in blocks, leaning forward, over the six track colours as a
-  slanted band; the version and, dimmed, "from Skiff 2.7.2" and "on Felucca 1.1.5" under it.
+- Slikk's mark: the wordmark SLIKK in blocks over the six track colours as a slanted band. On the splash (with
+  the version and, dimmed, "from Skiff 2.7.2" and "on Felucca 1.1.5" under it) and as ABOUT's title.
+- The power-on light sweep is Slikk's own: two lights from the middle key out to both ends, then the buttons
+  swell up and settle as before (the same ~0.7 s).
 - One look (SKIFF's), a pixel font, and a relayout of every band: header, cards, panel, footer; dialogs 224 px.
 - A sky blue accent only for the one thing active now (the cursor, the knob just turned, the playhead). The next
   item on the EDIT and SEL maps and in NAME is white, not blue; the header's beat pips fill with the beat without
@@ -36,6 +38,10 @@ The first Slikk, from Skiff 2.7.2. Package identity `FM-1_501` (Slikk's are `FM-
 - The SONG and BANK pages no longer read past the song lists to decide when to redraw.
 - The web editor shows the device's names and formats; a 2.7 library file keeps its DIST (now DRIVE).
 - RAM: the timeline takes 3.2 KB less (5.1 KB of the FM-1's 94 KB free).
+
+**Web**
+- The installer, the editor and the emulator show Slikk's mark, and share a tab icon of it.
+- The Learn manual (Skiff's) is gone for now.
 
 **Tools**
 - `tools/preflight/`: the checks before an install on a real FM-1 (GO / CHECK / STOP).
