@@ -1,0 +1,132 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- (Slikk) the Pages site's front page: what Slikk is, the editor, the phone, the install. web/make_pages.py fills
+     https://github.com/DanielBreiner/slikk. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slikk: groovebox firmware for the M-VAVE FM-1</title>
+<meta name="description" content="Slikk is a free six-track groovebox firmware for the M-VAVE FM-1, from Skiff on Felucca. With a web editor that runs in the browser, on a phone too.">
+<style>
+  @font-face { font-family: "Barlow Condensed"; src: url("webapp/editor/fonts/BarlowCondensed-Bold.ttf") format("truetype");
+               font-weight: 700; font-display: swap; }
+  :root { --t1: #ff5a36; --t2: #22c3b4; --t3: #ffbf00; --t4: #9580ff; --t5: #ff6fae; --t6: #a3e635;
+          --bg: #0c0c0c; --tile: #1e1e1e; --fg: #ffffff; --dim: #8c8c8c; --line: #3a3a3a; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
+  header { margin-bottom: 40px; }
+  .mark { width: 220px; max-width: 70%; height: auto; display: block; margin-bottom: 20px; }
+  .lede { font-size: 20px; line-height: 1.4; margin: 0 0 8px; }
+  .meta { color: var(--dim); margin: 0 0 24px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 10px; }
+  .cta a { text-decoration: none; padding: 9px 16px; border: 1px solid var(--fg); font-weight: 600; }
+  .cta a.primary { background: var(--fg); color: var(--bg); }
+  h2 { font-family: "Barlow Condensed", -apple-system, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: .04em;
+       text-transform: uppercase; margin: 48px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h2::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; background: var(--c, var(--t1)); }
+  h3 { font-size: 16px; margin: 24px 0 6px; }
+  a { color: inherit; }
+  p, ul, ol { margin: 0 0 12px; }
+  li { margin: 0 0 6px; }
+  .dim { color: var(--dim); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .grid li { background: var(--tile); padding: 14px 16px; margin: 0; border-top: 3px solid var(--c); }
+  .grid b { display: block; margin-bottom: 4px; }
+  .note { background: var(--tile); padding: 12px 16px; border-left: 3px solid var(--t3); }
+  code, pre { font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre { background: var(--tile); padding: 12px 16px; overflow-x: auto; margin: 0 0 12px; }
+  footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <svg class="mark" viewBox="0 0 180 69" role="img" aria-label="Slikk"><path fill="currentColor" d="M9 0h27v9h-27zM45 0h9v9h-9zM81 0h9v9h-9zM99 0h9v9h-9zM126 0h9v9h-9zM144 0h9v9h-9zM171 0h9v9h-9zM0 9h9v9h-9zM45 9h9v9h-9zM81 9h9v9h-9zM99 9h9v9h-9zM117 9h9v9h-9zM144 9h9v9h-9zM162 9h9v9h-9zM0 18h36v9h-36zM45 18h9v9h-9zM81 18h9v9h-9zM99 18h18v9h-18zM144 18h18v9h-18zM27 27h9v9h-9zM45 27h9v9h-9zM81 27h9v9h-9zM99 27h9v9h-9zM117 27h9v9h-9zM144 27h9v9h-9zM162 27h9v9h-9zM0 36h27v9h-27zM45 36h27v9h-27zM81 36h9v9h-9zM99 36h9v9h-9zM126 36h9v9h-9zM144 36h9v9h-9zM171 36h9v9h-9z"/><path fill="#ff5a36" d="M0 69h26l10 -10h-26z"/><path fill="#22c3b4" d="M29 69h26l10 -10h-26z"/><path fill="#ffbf00" d="M58 69h26l10 -10h-26z"/><path fill="#9580ff" d="M87 69h26l10 -10h-26z"/><path fill="#ff6fae" d="M116 69h26l10 -10h-26z"/><path fill="#a3e635" d="M145 69h26l10 -10h-26z"/></svg>
+  <p class="lede">A six-track groovebox firmware for the M-VAVE FM-1.</p>
+  <p class="meta">Free software (GPL-3.0) · from <a href="https://github.com/illuminus5/skiff">Skiff</a> 2.7.2,
+    built on <a href="https://github.com/hugelton/Felucca">Felucca</a> 1.1.5</p>
+  <div class="cta">
+    <a class="primary" href="webapp/editor/">Open the editor</a>
+    <a href="https://github.com/DanielBreiner/slikk/releases">Download</a>
+    <a href="https://github.com/DanielBreiner/slikk">Source on GitHub</a>
+  </div>
+</header>
+
+<h2 style="--c: var(--t1)">What it is</h2>
+<p>Slikk replaces the FM-1's firmware with a groovebox: six tracks, each with its own sound engine, a step
+  sequencer, patterns, songs and effects, all played from the FM-1's own keys and knobs. Slikk keeps everything Skiff
+  does and goes its own way from there.</p>
+<ul class="grid">
+  <li style="--c: var(--t1)"><b>Fourteen engines</b>FM, a six-operator FM, analog, physical models, drums, samples,
+    slices, grains and more, one per track.</li>
+  <li style="--c: var(--t2)"><b>64-step sequencer</b>Patterns per track, automation, chance and flams, a pattern pool
+    shared by every project.</li>
+  <li style="--c: var(--t3)"><b>Songs as a timeline</b>SEQ › SONG shows every track's clips in bars: copy, cut,
+    paste, insert and delete by bars.</li>
+  <li style="--c: var(--t4)"><b>PERFORM</b>Live throws, macros and effects for playing a pattern rather than
+    editing it.</li>
+  <li style="--c: var(--t5)"><b>A calmer screen</b>One look, a pixel font, every refusal saying why and what to do,
+    a visualizer and quick help on HOME.</li>
+  <li style="--c: var(--t6)"><b>Four projects</b>Slots A–D on the FM-1, and as many more as you like kept as files
+    in the editor.</li>
+</ul>
+<p class="dim">The full manual is Skiff's, for everything Slikk did not change:
+  <a href="https://github.com/DanielBreiner/slikk/blob/main/SKIFF_README.md">SKIFF_README.md</a>. What Slikk changed:
+  <a href="https://github.com/DanielBreiner/slikk/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</p>
+
+<h2 style="--c: var(--t2)">The editor</h2>
+<p>The <a href="webapp/editor/">web editor</a> runs in the browser and talks to the FM-1 over its USB cable. Nothing
+  to install. With it you can edit every sound and track, the sequencer, songs and samples; manage projects; and back
+  up or restore the whole FM-1.</p>
+<p><b>Browsers:</b> it needs Web MIDI, so use Chrome or Edge on a computer, or Chrome on Android. Safari, and so every
+  browser on iPhone and iPad, has no Web MIDI.</p>
+<p class="dim">The page asks for MIDI access with SysEx: that is how it reads and writes the FM-1. It sends nothing
+  anywhere else.</p>
+
+<h2 style="--c: var(--t3)">Your phone as storage</h2>
+<p>The FM-1 holds four projects. With an Android phone you can keep any number of them as files and bring them back
+  when you want.</p>
+<ol>
+  <li>Connect the FM-1 to the phone with a USB cable (with an OTG adapter if the phone needs one) and open the
+    <a href="webapp/editor/">editor</a> in Chrome. Allow MIDI.</li>
+  <li>On the <b>Projects</b> tab, <b>Export</b> a slot. The project and the patterns it uses go to one file in
+    Downloads, e.g. <code>slikk-B-MYSONG-2026-12-12.json</code>.</li>
+  <li><b>Remove</b> the slot to make room. Patterns another slot still uses stay.</li>
+  <li>Later, <b>Import</b> the file into any slot. Its patterns go into free places in the pool; one the FM-1 already
+    holds is shared, not copied.</li>
+</ol>
+<p class="note">A project file has the project and its patterns. User sounds, user samples and settings stay on the
+  FM-1 and are not in the file. For a full copy of everything, use <b>Complete backup</b> on the Backup tab. Take one
+  before you start.</p>
+
+<h2 style="--c: var(--t4)">Install</h2>
+<p>Custom firmware, at your own risk. Download the <code>.fwsc</code> package from the
+  <a href="https://github.com/DanielBreiner/slikk/releases/latest">latest release</a>, get the repository's <code>tools/</code> folder, and with the
+  FM-1 on USB run, with Python 3:</p>
+<pre>pip install mido python-rtmidi
+python tools/fm1_install.py slikk-X.Y.Z.fwsc</pre>
+<p>It takes about two minutes and the FM-1 restarts on Slikk. Over Skiff 2.x it keeps your projects, patterns,
+  songs, sounds and settings: Slikk reads Skiff's saves. Going back to Skiff loses what Slikk saved since, so take a
+  backup in the editor first. Going back to the official firmware, or an FM-1 that does not start:
+  <a href="https://github.com/DanielBreiner/slikk/blob/main/SKIFF_README.md#install">see Skiff's manual</a>.</p>
+<p class="dim">Building from source: <a href="https://github.com/DanielBreiner/slikk/blob/main/BUILDING.md">BUILDING.md</a>. How every screen and
+  control behaves: <a href="https://github.com/DanielBreiner/slikk/blob/main/DESIGN.md">DESIGN.md</a>.</p>
+
+<h2 style="--c: var(--t5)">Credits</h2>
+<p>Slikk is Skiff's work, and Felucca's before it, with everyone they credit. If Slikk is useful to you, support
+  Felucca's author: <a href="https://github.com/sponsors/hugelton">sponsor on GitHub</a> or donate on
+  <a href="https://hugelton.itch.io/felucca">itch.io</a>.</p>
+
+<footer>
+  <p>Free software: <a href="https://github.com/DanielBreiner/slikk/blob/main/LICENSE">GPL-3.0-only</a>; bundled fonts and ported DSP keep their own
+    licences (<a href="https://github.com/DanielBreiner/slikk/blob/main/LICENSING.md">LICENSING.md</a>).</p>
+  <p>M-VAVE and FM-1 are trademarks of their respective owners. Slikk, Skiff and Felucca are not affiliated with or
+    endorsed by them, and Slikk is not made or endorsed by illuminus5 or Hügelton Instruments.</p>
+  <p>© 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments (Felucca) · illuminus5 (Skiff) · Daniel Breiner (Slikk)</p>
+</footer>
+</main>
+</body>
+</html>
